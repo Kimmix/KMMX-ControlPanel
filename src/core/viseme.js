@@ -2,7 +2,7 @@
   'use strict';
   const names = ['visemeSettings', 'visemeStatus'];
   function valid(s) {
-    return Number.isFinite(s.threshold) && s.threshold >= 300 && s.threshold <= 10000 &&
+    return Number.isFinite(s.threshold) && s.threshold >= 50 && s.threshold <= 10000 &&
       Number.isFinite(s.gain) && s.gain >= 0.25 && s.gain <= 4 && Number.isInteger(s.response) && s.response >= 0 && s.response <= 2;
   }
   function encodeSettings(s) {
