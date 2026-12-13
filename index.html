@@ -44,7 +44,7 @@
   <link defer rel="stylesheet" href="asset/css/styles-main.css?v=1.0.2" />
   <link defer rel="stylesheet" href="asset/css/high-refresh-rate.css" />
   <link defer rel="stylesheet" href="asset/css/splash.css?v=1.0.10" />
-  <link defer rel="stylesheet" href="asset/css/control-panel.css?v=1.0.18" />
+  <link defer rel="stylesheet" href="asset/css/control-panel.css?v=1.0.19" />
   <link defer rel="stylesheet" href="asset/css/navigation.css" />
   <link defer rel="stylesheet" href="asset/css/pages.css" />
   <style>#appUpdate[hidden] { display: none; }</style>
@@ -161,7 +161,7 @@
                 </svg>
                 <span class="status-content">
                   <span class="status-label">Eye</span>
-                  <span class="status-value" id="currentEyeState">Idle</span>
+                  <span class="status-value" id="currentEyeState">Neutral</span>
                 </span>
               </button>
               <button type="button" class="status-item mouth-status" aria-pressed="false" onclick="switchControlMode('mouth')">
@@ -173,7 +173,7 @@
                 </svg>
                 <span class="status-content">
                   <span class="status-label">Mouth</span>
-                  <span class="status-value" id="currentMouthState">IDLE</span>
+                  <span class="status-value" id="currentMouthState">NEUTRAL</span>
                 </span>
               </button>
             </div>
@@ -1064,7 +1064,7 @@
 
   <!-- Main application files -->
   <script type="module" src="src/core/app.js?v=1.0.11"></script>
-  <script type="module" src="src/core/control.js?v=1.0.12"></script>
+  <script type="module" src="src/core/control.js?v=1.0.14"></script>
   <script defer src="src/core/ble.js?v=1.0.16"></script>
   <script defer src="src/core/navigation.js"></script>
   <script defer src="src/core/fps-graph.js"></script>

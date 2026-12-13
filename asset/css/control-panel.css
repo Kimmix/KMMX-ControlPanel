@@ -383,10 +383,10 @@
 }
 
 /* Expression Grid Layout - Fursuit Friendly */
-.expression-grid {
+.expression-grid, .mouth-state-buttons {
 
   /* Expression buttons use shared .btn-base styles from components.css */
-  >button.exp-btn {
+  >button.btn-base {
     /* Image-only buttons do not need the base content gap. */
     gap: 0; /* Remove gap for image-only buttons */
 
@@ -399,6 +399,27 @@
       filter: invert(1);
       transition: filter 400ms ease,
         transform 300ms ease;
+    }
+
+    /* Quiet caption pinned to the bottom so the icon stays centred. */
+    >.icon-label {
+      position: absolute;
+      bottom: 10px;
+      inset-inline: 8px;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.4;
+      transition: opacity 300ms ease;
+    }
+
+    &.active>.icon-label {
+      opacity: 0.6;
     }
 
     /* Active state: invert background and image */
@@ -423,8 +444,8 @@
 
 /* Responsive adjustments */
 @media (max-width: 480px) {
-  .expression-grid {
-    >button.exp-btn {
+  .expression-grid, .mouth-state-buttons {
+    >button.btn-base {
       >img {
         max-width: 65px;
         max-height: 65px;
@@ -435,8 +456,8 @@
 
 /* Larger screens - bigger buttons */
 @media (min-width: 768px) {
-  .expression-grid {
-    >button.exp-btn {
+  .expression-grid, .mouth-state-buttons {
+    >button.btn-base {
       >img {
         max-width: 100px;
         max-height: 100px;

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
   <title id="title">KMMX Control Panel</title>
-  <desc id="desc">Web Bluetooth control panel for the KMMX-Fursuit. The fursuit's LED face, drawn as a dot matrix using the app's real Idle eye and viseme mouth shapes.</desc>
+  <desc id="desc">Web Bluetooth control panel for the KMMX-Fursuit. The fursuit's LED face, drawn as a dot matrix using the app's real Neutral eye and viseme mouth shapes.</desc>
   <defs>
     <pattern id="led" width="9" height="9" patternUnits="userSpaceOnUse">
       <circle cx="4.5" cy="4.5" r="3.4" fill="#ff446c"/>

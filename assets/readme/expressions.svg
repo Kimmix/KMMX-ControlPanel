@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="250" viewBox="0 0 1200 250" role="img" aria-labelledby="title desc">
   <title id="title">Expressions</title>
-  <desc id="desc">Four of the panel's eye expressions, Idle, Googly, Heart and Smile, drawn as LED dot matrices from the app's own SVG shapes.</desc>
+  <desc id="desc">Four of the panel's eye expressions, Neutral, Googly, Heart and Smile, drawn as LED dot matrices from the app's own SVG shapes.</desc>
   <defs>
     <pattern id="led" width="7" height="7" patternUnits="userSpaceOnUse">
       <circle cx="3.5" cy="3.5" r="2.6" fill="#ff446c"/>
@@ -20,7 +20,7 @@
     <rect x="60" y="30" width="255" height="190" rx="18" fill="#0e0b16" stroke="#16161a" stroke-width="2"/>
     <rect x="74" y="44" width="227" height="124" fill="url(#led-off)"/>
     <rect x="74" y="44" width="227" height="124" fill="url(#led)" clip-path="url(#idle)"/>
-    <text x="187" y="200">Idle</text>
+    <text x="187" y="200">Neutral</text>
 
     <rect x="335" y="30" width="255" height="190" rx="18" fill="#0e0b16" stroke="#16161a" stroke-width="2"/>
     <rect x="349" y="44" width="227" height="124" fill="url(#led-off)"/>

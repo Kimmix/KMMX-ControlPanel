@@ -49,8 +49,11 @@ function createButtonGrid({ containerId, items, buttonClass = 'exp-btn', countEl
         if (item.src) {
             const img = document.createElement('img');
             img.src = item.src;
-            img.alt = item.name;
-            button.appendChild(img);
+            img.alt = '';
+            const label = document.createElement('span');
+            label.className = 'icon-label';
+            label.textContent = item.name;
+            button.append(img, label);
         } else {
             const text = document.createElement('span');
             text.className = 'placeholder-text';
