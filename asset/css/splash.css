@@ -47,7 +47,7 @@
   white-space: nowrap;
 }
 
-/* Only marks an attempt in progress (see the rule hiding the buttons below). */
+/* Only marks an attempt in progress (see the rule hiding Continue offline below). */
 .progress-container {
   display: none;
 }
@@ -77,18 +77,10 @@
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
 
 .splash-log:empty {
   display: none;
-}
-
-.splash-log.open {
-  top: 28%;
-  justify-content: flex-start;
-  overflow-y: auto;
-  background: linear-gradient(#0b0b0c00, #0b0b0cf2 16%);
 }
 
 .splash-log em {
@@ -106,6 +98,10 @@
 
 .splash-log .hint {
   color: #ff87a2;
+}
+
+.splash-log .warn {
+  color: #ffbd86;
 }
 
 .splash-log b {
@@ -203,7 +199,6 @@
   transform: translateY(-2px);
 }
 
-.progress-container.active ~ .reconnect-btn,
 .progress-container.active ~ .skip-pairing-btn {
   opacity: 0;
   pointer-events: none;
@@ -219,4 +214,4 @@
   font-size: 0.9rem;
   line-height: 1.4;
 }
-.splash-notice[hidden], .splash.no-ble .reconnect-btn { display: none; }
+.splash-notice[hidden] { display: none; }

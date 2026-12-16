@@ -1,7 +1,7 @@
 // KMMX Control Panel - Service Worker
-// Version 1.0.89
+// Version 1.0.93
 
-const CACHE_NAME = 'kmmx-control-v1.0.89';
+const CACHE_NAME = 'kmmx-control-v1.0.93';
 
 // Assets to cache on install
 const PRECACHE_ASSETS = [

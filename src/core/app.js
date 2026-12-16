@@ -41,7 +41,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     // Show splash screen and wait for user to tap to connect
     splash.addEventListener('click', async function () {
         // Ignore taps while an attempt is running; a second one would fail with "already in progress"
-        if (progressContainer?.classList.contains('active')) return;
+        if (progressContainer?.classList.contains('active')) {
+            splashScan?.nudge();
+            return;
+        }
 
         // Show progress bar and status text
         if (progressContainer) {
@@ -55,7 +58,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         await startBLEWithProgress();
     });
 
-    window.addEventListener('load', () => reconnectBLEWithProgress(), { once: true });
+    // With Bluetooth off, show that instead of trying to reconnect.
+    window.addEventListener('load', async () => {
+        const on = await navigator.bluetooth?.getAvailability?.().catch(() => true) ?? true;
+        if (on) reconnectBLEWithProgress();
+        else updateProgress(0, 'Bluetooth off');
+    }, { once: true });
+    navigator.bluetooth?.addEventListener?.('availabilitychanged', event => {
+        updateProgress(0, event.value ? 'Bluetooth on' : 'Bluetooth off');
+    });
 });
 
 async function reconnectBLEWithProgress(event) {
@@ -125,7 +136,7 @@ window.splashScan = splashScan;
 function updateProgress(percent, text) {
     const loaderProgress = document.getElementById('loaderProgress');
 
-    // Reconnect and Continue offline stay hidden while an attempt runs and during the hand-off
+    // Continue offline stays hidden while an attempt runs and during the hand-off
     document.getElementById('progressContainer')?.classList.toggle('active', percent > 0);
     if (loaderProgress && (text || !percent)) {
         loaderProgress.textContent = text || '';
@@ -235,7 +246,7 @@ function isStatusConnected(bool) {
             timerValue++;
             updateStatusAndTimer();
         }, 1000);
-        showControlPanel(true);
+        showControlPanel('fly');
         if (statusElement) {
             statusElement.textContent = "Connected";
         }
@@ -365,8 +376,8 @@ function updateStatusAndTimer() {
     }
 }
 
-//? Show control panel; after pairing, the splash hands over by flying its logo into the header
-function showControlPanel(handoff = false) {
+//? Show control panel; the splash exits by flying its logo into the header ('fly') or letting it fall ('fall')
+function showControlPanel(exit) {
     // document.documentElement.requestFullscreen();
     const statusHeader = document.querySelector('.status-header');
     const staticHeader = document.querySelector('.static-header');
@@ -382,8 +393,10 @@ function showControlPanel(handoff = false) {
         staticHeader.style.display = 'block';
     }
 
-    if (handoff && splash.style.display !== 'none' && splashScan) {
+    if (exit === 'fly' && splash.style.display !== 'none' && splashScan) {
         splashScan.handoff(document.querySelector('.static-header .glow-icon'), hideSplash);
+    } else if (exit === 'fall' && splash.style.display !== 'none' && splashScan) {
+        splashScan.dismiss(hideSplash);
     } else {
         hideSplash();
         splashScan?.stop();
@@ -398,7 +411,7 @@ function skipPairing(event) {
     }
 
     vibrateDevice();
-    showControlPanel();
+    showControlPanel('fall');
     console.log('Pairing skipped - running in offline mode');
 }
 window.skipPairing = skipPairing;

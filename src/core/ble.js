@@ -50,7 +50,9 @@ const notifyListeners = Object.fromEntries(Object.entries(notifyFormatters).map(
 }]));
 const resetNotifyValues = () => Object.keys(notifyFormatters).forEach(name => updateBLECharValue(`ble-${name.toLowerCase()}`, '-'));
 
+// Returns the names of optional characteristics the firmware doesn't offer.
 async function discoverCharacteristics(service) {
+  const missing = [];
   for (const [name, uuidKey, required, options, notificationHandler] of characteristicDefinitions) {
     let characteristic;
     try {
@@ -59,6 +61,7 @@ async function discoverCharacteristics(service) {
       if (required) throw error;
       console.warn(`${name} characteristic not available:`, error);
       if (notifyFormatters[name]) updateBLECharValue(`ble-${name.toLowerCase()}`, 'Not found');
+      missing.push(name);
       continue;
     }
 
@@ -76,6 +79,7 @@ async function discoverCharacteristics(service) {
       }
     }
   }
+  return missing;
 }
 
 const readCharacteristic = name => bleManager.enqueue(() => bleManager.get(name)?.readValue());
@@ -250,7 +254,8 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
       updateBLEProgress(75, 'Syncing...');
     }
 
-    await discoverCharacteristics(service);
+    // Suits without a fan don't offer fanSpeed, so it doesn't mean old firmware.
+    const outdated = (await discoverCharacteristics(service)).filter(name => name !== 'fanSpeed');
     await visemeClient.connect();
     await orientationClient.connect();
     settingsStateLoaded = false;
@@ -262,6 +267,10 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
 
     await readFaceState();
 
+    if (outdated.length) {
+      window.splashScan?.log(`firmware lacks ${outdated.length} features, update it`, { warn: true });
+      notify(`Your suit's firmware is missing ${outdated.length} features. Update it to use them.`);
+    }
     if (!isReconnect) {
       updateBLEProgress(100, 'Connected!');
     }
@@ -315,6 +324,7 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
 }
 
 async function startBLE() {
+  let pairing = false; // once connectToDevice runs, it logs and reports its own errors
   try {
     // Progress update helper
     const updateBLEProgress = (percent, text) => {
@@ -337,18 +347,24 @@ async function startBLE() {
     device.addEventListener('gattserverdisconnected', onDisconnected);
 
     // Use the shared connection function
+    pairing = true;
     await connectToDevice(device, false);
 
   } catch (error) {
     // Silently handle user cancellation (when they close the pairing dialog)
     if (error.name === 'NotFoundError' && error.message?.includes('User cancelled the requestDevice() chooser')) {
       console.log('User cancelled device selection');
-      if (typeof updateProgress === 'function') updateProgress(0);
+      if (typeof updateProgress === 'function') updateProgress(0, 'Cancelled');
       return;
     }
 
     console.error('Error:', error);
-    if (typeof updateProgress === 'function') updateProgress(0, 'Connection Failed');
+    // Chrome's own messages are the only way to tell these apart; all are NotFoundError or SecurityError.
+    const message = error.message || String(error);
+    const status = /adapter not available|low energy not available/i.test(message) ? 'Bluetooth off'
+      : /blocked|denied|globally disabled/i.test(message) ? 'Bluetooth blocked' : 'Connection Failed';
+    if (!pairing) window.splashScan?.log(message);
+    if (typeof updateProgress === 'function') updateProgress(0, status);
     notify(`Couldn't connect: ${error.message || error}`);
   }
 }

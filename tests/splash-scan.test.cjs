@@ -16,6 +16,10 @@ test('every progress message app.js and ble.js send maps to the right scan state
     [100, 'Connected!', 'done'],
     [0, 'Connection Failed', 'fail'],
     [0, 'Failed', 'fail'],
+    [0, 'Cancelled', 'cancel'],
+    [0, 'Bluetooth off', 'off'],
+    [0, 'Bluetooth blocked', 'fail'],
+    [0, 'Bluetooth on', 'idle'],
   ];
   for (const [percent, text, stage] of calls) assert.equal(stageFor(percent, text), stage, `${percent} ${text}`);
 });
