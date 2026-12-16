@@ -69,7 +69,8 @@ export function createSplashScan(splash, { vibrate = () => {} } = {}) {
     const width = row => row.length * 6 - 1;
     const rows = width('TAP TO PAIR') <= C * .8 ? ['TAP TO PAIR'] : ['TAP TO', 'PAIR'];
     const k = Math.max(1, Math.min(3, Math.floor(C * .7 / Math.max(...rows.map(width)))));
-    const m = new Float32Array(C * R), top = Math.round(R * .4 - (rows.length * 9 - 2) * k / 2);
+    // Centred low on the screen, where a thumb rests, rather than on the logo's spot.
+    const m = new Float32Array(C * R), top = Math.round(R * .6 - (rows.length * 9 - 2) * k / 2);
     rows.forEach((row, j) => {
       const left = Math.round((C - width(row) * k) / 2);
       [...row].forEach((ch, n) => FONT[ch]?.forEach((bits, gy) => [...bits].forEach((bit, gx) => {
