@@ -1,7 +1,7 @@
 // KMMX Control Panel - Service Worker
-// Version 1.0.85
+// Version 1.0.93
 
-const CACHE_NAME = 'kmmx-control-v1.0.85';
+const CACHE_NAME = 'kmmx-control-v1.0.93';
 
 // Assets to cache on install
 const PRECACHE_ASSETS = [
@@ -29,6 +29,7 @@ const PRECACHE_ASSETS = [
   '/src/config/mouth-states.js',
   '/src/managers/ble-manager.js',
   '/src/core/app.js',
+  '/src/core/splash-scan.js',
   '/src/core/control.js',
   '/src/core/ble.js',
   '/src/core/viseme.js',

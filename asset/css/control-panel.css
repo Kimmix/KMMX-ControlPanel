@@ -1123,7 +1123,7 @@ button.status-item { font: inherit; text-align: left; color: var(--white-color);
 .confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 .confirm-dialog h3 { margin: 0 0 12px; }
 .confirm-dialog p { margin-bottom: 20px; line-height: 1.5; font-weight: 400; }
-.confirm-dialog button { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--white2-color); background: transparent; color: var(--white-color); cursor: pointer; }
+.confirm-dialog button { flex: 1; align-items: center; justify-content: center; font: inherit; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--white2-color); background: transparent; color: var(--white-color); cursor: pointer; }
 .confirm-dialog .danger-btn { background: var(--acc2b-color); border-color: var(--acc2b-color); }
 .app-notice, .offline-notice, .about-version, .disconnect-popup p, .splash-notice { user-select: text; -webkit-user-select: text; }
 

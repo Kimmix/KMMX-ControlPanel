@@ -247,6 +247,24 @@
   border: none;
 }
 
+/* Same as above: these cards match the section's background, so their padding is only empty space. */
+.settings-section-content .effect-panel,
+.settings-section-content .color-picker-container {
+  padding: 0;
+  background: transparent;
+}
+
+/* The section's flex gap already spaces its direct children. */
+.settings-section-content > .effect-panel,
+.settings-section-content > .color-picker-container {
+  margin-top: 0;
+}
+
+/* Sliders are spaced by the section's gap, not their own margin. */
+.settings-section-content .slider-bar {
+  margin-block: 0;
+}
+
 .settings-group-title {
   position: relative;
   margin-bottom: 12px;

@@ -2,6 +2,7 @@ document.getElementById('appUpdate')?.addEventListener('click', () => location.r
 
 // Import utilities
 import { vibrateDevice, clamp } from '../utils/helpers.js';
+import { createSplashScan } from './splash-scan.js';
 
 // Make utilities globally available for non-module scripts
 window.vibrateDevice = vibrateDevice;
@@ -39,6 +40,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     // Show splash screen and wait for user to tap to connect
     splash.addEventListener('click', async function () {
+        // Ignore taps while an attempt is running; a second one would fail with "already in progress"
+        if (progressContainer?.classList.contains('active')) {
+            splashScan?.nudge();
+            return;
+        }
+
         // Show progress bar and status text
         if (progressContainer) {
             progressContainer.classList.add('active');
@@ -51,7 +58,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         await startBLEWithProgress();
     });
 
-    window.addEventListener('load', () => reconnectBLEWithProgress(), { once: true });
+    // With Bluetooth off, show that instead of trying to reconnect.
+    window.addEventListener('load', async () => {
+        const on = await navigator.bluetooth?.getAvailability?.().catch(() => true) ?? true;
+        if (on) reconnectBLEWithProgress();
+        else updateProgress(0, 'Bluetooth off');
+    }, { once: true });
+    navigator.bluetooth?.addEventListener?.('availabilitychanged', event => {
+        updateProgress(0, event.value ? 'Bluetooth on' : 'Bluetooth off');
+    });
 });
 
 async function reconnectBLEWithProgress(event) {
@@ -111,17 +126,22 @@ async function startBLEWithProgress() {
 }
 window.startBLEWithProgress = startBLEWithProgress;
 
-//? Update progress bar and loader text
+//? Splash LED scan; vibrate() is skipped until the first tap, as Chrome blocks it before then
+const splashScan = createSplashScan(document.getElementById('splash'), {
+    vibrate: pattern => navigator.userActivation?.hasBeenActive && vibrateDevice(pattern)
+});
+window.splashScan = splashScan;
+
+//? Update the splash scan and status text
 function updateProgress(percent, text) {
-    const progressBar = document.getElementById('progressBar');
     const loaderProgress = document.getElementById('loaderProgress');
 
-    if (progressBar) {
-        progressBar.style.width = percent + '%';
+    // Continue offline stays hidden while an attempt runs and during the hand-off
+    document.getElementById('progressContainer')?.classList.toggle('active', percent > 0);
+    if (loaderProgress && (text || !percent)) {
+        loaderProgress.textContent = text || '';
     }
-    if (loaderProgress && text) {
-        loaderProgress.textContent = text;
-    }
+    splashScan?.progress(percent, text);
 }
 window.updateProgress = updateProgress;
 
@@ -129,6 +149,7 @@ window.updateProgress = updateProgress;
 const bleSupported = Boolean(navigator.bluetooth);
 if (!bleSupported) {
     document.getElementById('splash')?.classList.add('no-ble');
+    splashScan?.unsupported();
     const notice = document.getElementById('bleUnsupported');
     if (notice) notice.hidden = false;
 }
@@ -225,7 +246,7 @@ function isStatusConnected(bool) {
             timerValue++;
             updateStatusAndTimer();
         }, 1000);
-        showControlPanel();
+        showControlPanel('fly');
         if (statusElement) {
             statusElement.textContent = "Connected";
         }
@@ -355,13 +376,13 @@ function updateStatusAndTimer() {
     }
 }
 
-//? Show control panel
-function showControlPanel() {
+//? Show control panel; the splash exits by flying its logo into the header ('fly') or letting it fall ('fall')
+function showControlPanel(exit) {
     // document.documentElement.requestFullscreen();
     const statusHeader = document.querySelector('.status-header');
     const staticHeader = document.querySelector('.static-header');
+    const hideSplash = () => { splash.style.display = 'none'; };
 
-    splash.style.display = 'none';
     mainContent.style.display = 'flex';
 
     // Show headers with animation
@@ -370,6 +391,15 @@ function showControlPanel() {
     }
     if (staticHeader) {
         staticHeader.style.display = 'block';
+    }
+
+    if (exit === 'fly' && splash.style.display !== 'none' && splashScan) {
+        splashScan.handoff(document.querySelector('.static-header .glow-icon'), hideSplash);
+    } else if (exit === 'fall' && splash.style.display !== 'none' && splashScan) {
+        splashScan.dismiss(hideSplash);
+    } else {
+        hideSplash();
+        splashScan?.stop();
     }
 }
 
@@ -381,7 +411,7 @@ function skipPairing(event) {
     }
 
     vibrateDevice();
-    showControlPanel();
+    showControlPanel('fall');
     console.log('Pairing skipped - running in offline mode');
 }
 window.skipPairing = skipPairing;
