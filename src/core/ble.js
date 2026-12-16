@@ -194,6 +194,7 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
 
   isConnecting = true;
   const MAX_RETRIES = 2;
+  if (retryCount === 0) window.splashScan?.log(`device: ${device.name || 'unnamed'}`);
 
   // Progress update helper
   const updateBLEProgress = (percent, text) => {
@@ -289,6 +290,7 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
 
       // Wait before retrying (exponential backoff)
       const delayMs = 500 * Math.pow(2, retryCount);
+      window.splashScan?.log(`link dropped, retrying in ${delayMs / 1000} s`);
       await new Promise(resolve => setTimeout(resolve, delayMs));
 
       // Retry the connection (don't clear isConnecting flag yet)
@@ -300,9 +302,11 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
 
     if (isDisconnectionError) {
       console.log('Device disconnected during connection process - retries exhausted');
-      if (!isReconnect && typeof updateProgress === 'function') {
-        updateProgress(0, 'Connection Failed');
-      }
+    }
+    // Any error that ends the attempt is a failure, not only a dropped link.
+    window.splashScan?.log(error.message || String(error));
+    if (!isReconnect && typeof updateProgress === 'function') {
+      updateProgress(0, 'Connection Failed');
     }
 
     // Re-throw the error to be handled by the caller
@@ -339,10 +343,12 @@ async function startBLE() {
     // Silently handle user cancellation (when they close the pairing dialog)
     if (error.name === 'NotFoundError' && error.message?.includes('User cancelled the requestDevice() chooser')) {
       console.log('User cancelled device selection');
+      if (typeof updateProgress === 'function') updateProgress(0);
       return;
     }
 
     console.error('Error:', error);
+    if (typeof updateProgress === 'function') updateProgress(0, 'Connection Failed');
     notify(`Couldn't connect: ${error.message || error}`);
   }
 }
