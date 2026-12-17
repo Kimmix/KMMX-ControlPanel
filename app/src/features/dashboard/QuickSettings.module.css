@@ -1,4 +1,4 @@
-/* Quick settings from mockups/nothing-mockup.html (l.148–181, 360–364). */
+/* Quick settings from mockups/nothing-mockup.html (l.148–181, 360–364). Reactions are tiles you add from the tray. */
 .quick { display: grid; gap: 10px }
 .qhead { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-left: 6px }
 .qhead span { font: 12px var(--mono); letter-spacing: .115em; text-transform: uppercase; color: var(--soft) }
@@ -15,21 +15,36 @@
 .tiles :global(.icon) { width: 26px; height: 26px }
 .tiles :is([aria-pressed=true], [data-on=true]) { background: var(--paper); color: var(--ink) }
 .react :global(.icon), .head { color: var(--accent) }
+.tiles .firing { background: var(--accent); color: var(--ink) }
+.tiles .firing :global(.icon) { color: var(--ink) }
 /* A dotted bar drains while a reaction plays. */
 .drain {
   position: absolute; left: 16px; right: 16px; bottom: 9px; height: 3px;
   background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) left center / 6px 3px;
   transform-origin: left; scale: 0 1;
 }
+.firing .drain { animation: drain var(--ms, 1.5s) linear forwards }
+@keyframes drain { from { scale: 1 1 } to { scale: 0 1 } }
 .meter { width: 46px; height: 26px; color: var(--accent) }
 .spinner { animation: turn var(--dur, 2s) linear infinite }
 .spinner.off { animation-play-state: paused; color: var(--paper) }
+.glow { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 1.2px, transparent 1.6px) center / 5px 5px; opacity: var(--glow, .8) }
 @keyframes turn { to { rotate: 1turn } }
+.rm { position: absolute; z-index: 1; top: -7px; right: -7px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--ink) }
+.tiles .rm :global(.icon), .add :global(.icon) { width: 12px; height: 12px }
+.editing .rm { display: grid }
+.editing .slot > :first-child { pointer-events: none; outline: 1px dashed #ffffff40; outline-offset: -1px; animation: wiggle .3s ease-in-out infinite alternate }
+.editing .slot:nth-child(2n) > :first-child { animation-delay: -.15s }
+@keyframes wiggle { from { rotate: -.6deg } to { rotate: .6deg } }
+.tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 22px; border: 1px dashed #ffffff30 }
+.tray:empty::after { content: "Everything is on the panel."; font-size: 13px; color: var(--soft) }
+.tray b { flex: 1 1 100%; font: 400 11px var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--soft) }
+.add { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 10px; border-radius: var(--inner-sm); background: var(--raised); font-size: 13px }
 
 @media (max-width: 500px) {
   .slot > :first-child { min-height: 80px; padding: 13px; gap: 10px; border-radius: 20px; font-size: 14px }
   .tiles small { font-size: 11px }
-  .tiles :global(.icon) { width: 24px; height: 24px }
+  .tiles :global(.icon), .glow { width: 24px; height: 24px }
   .meter { width: 40px; height: 22px }
 }
 /* Touch: stretch the small Edit button's tap area to ~44px without changing how it looks. */

@@ -6,7 +6,7 @@
     flex-direction: column;
     min-height: calc(100svh - env(safe-area-inset-top) - max(32px, env(safe-area-inset-bottom)));
   }
-  .wrap > main { margin-bottom: 16px }
+  .wrap > :is(main, :global(#settings-page)) { margin-bottom: 16px }
 }
 
 .main { display: grid; grid-template-columns: 41fr 56fr; gap: clamp(28px, 4vw, 60px) }
@@ -44,4 +44,14 @@
     border-top: 1px solid var(--line);
   }
   .imprint h3 { font-size: .8rem }
+}
+@media (max-width: 760px) {
+  /* Phone settings list: the imprint sits at the bottom of the screen. */
+  .wrap:has(:global(#settings-page[data-detail="false"]:not([hidden]))) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - env(safe-area-inset-top) - max(32px, env(safe-area-inset-bottom)));
+  }
+  :global(#settings-page[data-detail="false"]:not([hidden])) + .imprint { display: grid; gap: 8px; margin-top: auto; padding: 30px 8px 2px }
+  .imprint h3 { font-size: .95rem }
 }

@@ -1,18 +1,31 @@
+import type { ComponentChildren, TargetedKeyboardEvent, TargetedPointerEvent } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import type { TargetedKeyboardEvent, TargetedPointerEvent } from 'preact';
+import type { DotIconName } from '../../assets/dot-icons';
+import { DotIcon } from './DotIcon';
 import styles from './SlideToggle.module.css';
 
 export interface SlideOption<T extends string> {
   value: T;
   label: string;
+  icon?: DotIconName | undefined;
+  /** Extra content after the label (the lighting zone's level). */
+  extra?: ComponentChildren;
 }
 
 interface SlideToggleProps<T extends string> {
   options: readonly SlideOption<T>[];
-  value: T;
+  /** The pressed side, or null when none matches (a custom fan speed). */
+  value: T | null;
   onChange: (value: T) => void;
-  label: string;
+  label?: string;
+  labelledBy?: string;
+  /** Settings' look: 'raised' two-way track or 'thirds' three-way pill. */
+  variant?: 'raised' | 'thirds';
+  /** The side a drag starts from when none is pressed (the fan preset nearest the current speed). */
+  origin?: number;
   class?: string;
+  id?: string;
+  inert?: boolean;
 }
 
 interface Drag { id: number; start: number; travel: number; moved: boolean }
@@ -21,12 +34,13 @@ interface Drag { id: number; start: number; travel: number; moved: boolean }
  * Sliding segmented control (docs/REFERENCE.md › Library, sliding toggle rules): drag the pill, tap a side,
  * or use ←/→. A drag starts after 6px; a release ≥24px moves at least one side; pointercancel does nothing.
  */
-export function SlideToggle<T extends string>({ options, value, onChange, label, class: className }: SlideToggleProps<T>) {
+export function SlideToggle<T extends string>({ options, value, onChange, label, labelledBy, variant, origin, class: className, id, inert }: SlideToggleProps<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [dragAt, setDragAt] = useState<number | null>(null);
   const last = options.length - 1;
-  const current = Math.max(0, options.findIndex(option => option.value === value));
+  const pressed = options.findIndex(option => option.value === value);
+  const current = pressed >= 0 ? pressed : origin ?? 0;
   const clamp = (index: number) => Math.max(0, Math.min(last, index));
   const buttons = () => [...(ref.current?.querySelectorAll('button') ?? [])];
 
@@ -71,13 +85,16 @@ export function SlideToggle<T extends string>({ options, value, onChange, label,
     select(current + (event.key === 'ArrowRight' ? 1 : -1));
   };
 
-  const style = { '--position': current * 100 + '%', ...(dragAt === null ? {} : { '--drag': dragAt * 100 + '%' }) };
+  const style = { '--position': Math.max(0, pressed) * 100 + '%', ...(dragAt === null ? {} : { '--drag': dragAt * 100 + '%' }) };
   return (
     <div
       ref={ref}
-      class={[styles.modes, dragAt !== null && styles.dragging, className].filter(Boolean).join(' ')}
+      id={id}
+      inert={inert}
+      class={[styles.modes, variant && styles[variant], dragAt !== null && styles.dragging, className].filter(Boolean).join(' ')}
       role="group"
       aria-label={label}
+      aria-labelledby={labelledBy}
       style={style}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -89,11 +106,14 @@ export function SlideToggle<T extends string>({ options, value, onChange, label,
         <button
           key={option.value}
           type="button"
+          value={option.value}
           aria-pressed={option.value === value}
           // Pointer taps are handled on pointerup above; keyboard activation (detail 0) arrives as a click.
           onClick={event => { if (event.detail === 0) select(index); }}
         >
-          {option.label}
+          {option.icon && <DotIcon name={option.icon} />}
+          {option.extra === undefined ? option.label : <span>{option.label}</span>}
+          {option.extra}
         </button>
       ))}
     </div>

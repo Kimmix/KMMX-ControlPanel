@@ -17,7 +17,7 @@ export function Library() {
   const session = useSession();
   // Which list is showing is local to the library.
   const [mode, setMode] = useState<ExpressionPart>('eyes');
-  const lipEnabled = session.lipEnabled.value;
+  const lipEnabled = session.settings.value.lip.lipEnabled;
   const selected = session.expression.value[mode];
   const locked = mode === 'mouth' && lipEnabled;
   const names: readonly (EyeName | MouthName)[] = mode === 'eyes' ? EYES : MOUTHS;

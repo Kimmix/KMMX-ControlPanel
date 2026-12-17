@@ -1,5 +1,5 @@
 import type { Ref } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { DotIcon } from '../ui/DotIcon';
 import { Logo, Mark } from '../ui/Wordmark';
 import styles from './Header.module.css';
@@ -7,17 +7,47 @@ import styles from './Header.module.css';
 /** Every header status shares one cell, sized by the longest, so the button keeps its width. */
 const STATUS_SPACERS = ['Disconnected', 'Update failed', 'Connecting…', 'Restarting…'];
 
+/** Condense past 24px; moving ≥6px down past 24px hides the header, any ≥6px up brings it back. */
+const CONDENSE_AT = 24;
+const SCROLL_STEP = 6;
+
 interface HeaderProps {
   deviceName: string;
   status: { long: string; short: string };
   fps: readonly number[];
   markRef?: Ref<SVGSVGElement>;
-  onHome?: () => void;
+  settingsOpen: boolean;
+  deviceRef?: Ref<HTMLButtonElement>;
+  settingsRef?: Ref<HTMLButtonElement>;
+  onHome: () => void;
+  onDevice: () => void;
+  onSettings: () => void;
 }
 
-export function Header({ deviceName, status, fps, markRef, onHome }: HeaderProps) {
+function useCondensedHeader(): boolean {
+  const [condensed, setCondensed] = useState(() => scrollY > CONDENSE_AT);
+  useEffect(() => {
+    const root = document.documentElement;
+    let last = scrollY;
+    const onScroll = () => {
+      const y = scrollY;
+      setCondensed(y > CONDENSE_AT);
+      if (Math.abs(y - last) < SCROLL_STEP) return;
+      root.classList.toggle('hd-hidden', y > last && y > CONDENSE_AT);
+      last = y;
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    return () => { removeEventListener('scroll', onScroll); root.classList.remove('hd-hidden'); };
+  }, []);
+  return condensed;
+}
+
+export function Header({ deviceName, status, fps, markRef, settingsOpen, deviceRef, settingsRef, onHome, onDevice, onSettings }: HeaderProps) {
+  const condensed = useCondensedHeader();
+  // A hidden header must not hide a focused button.
+  const reveal = () => document.documentElement.classList.remove('hd-hidden');
   return (
-    <header class={styles.header}>
+    <header class={[styles.header, condensed && styles.condensed].filter(Boolean).join(' ')} onFocusIn={reveal}>
       <h1 class={styles.title}>
         <button type="button" class={styles.home} aria-label="KMMX Control Panel, go to Face" onClick={onHome}>
           <Mark class={styles.mark} svgRef={markRef} />
@@ -26,19 +56,18 @@ export function Header({ deviceName, status, fps, markRef, onHome }: HeaderProps
         <span class={styles.tagline} aria-hidden="true" data-boot>Control Panel</span>
       </h1>
       <div class="flex items-center gap-2.5">
-        {/* The device dialog and Settings arrive with milestone 3. */}
-        <button type="button" class={styles.device} aria-haspopup="dialog" aria-label={deviceName + ' · ' + status.long} data-boot>
+        <button ref={deviceRef} type="button" class={styles.device} aria-haspopup="dialog" aria-label={deviceName + ' · ' + status.long} onClick={onDevice} data-boot>
           <SignalBars />
           <span class={styles.name}>
             <b>{deviceName}</b>
-            <span class={styles.statusSlot}>
+            <span class={styles.statusSlot + ' ' + styles.slot}>
               <small>{status.short}</small>
               {STATUS_SPACERS.map(text => <small key={text} aria-hidden="true">{text}</small>)}
             </span>
           </span>
           <FpsGauge history={fps} />
         </button>
-        <button type="button" class={styles.settings} aria-label="Settings" aria-expanded="false" data-boot>
+        <button ref={settingsRef} type="button" class={styles.settings} aria-label="Settings" aria-controls="settings-page" aria-expanded={settingsOpen} onClick={onSettings} data-boot>
           <DotIcon name="gear" />
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createSimulator, WRITE_MS } from './simulator';
+import { CONNECT_MS, createSimulator, initialMicSamples, RESTART_MS, SETTINGS_READ_MS, speechLevel, WRITE_MS } from './simulator';
 import type { Device, DeviceEvent } from './types';
 
 let device: Device;
@@ -19,6 +19,13 @@ afterEach(() => {
 });
 
 const pairingEvents = () => events.filter(({ event }) => event.type !== 'fps' && event.type !== 'lip-meter');
+const types = () => events.map(({ at, event }) => [at, event.type]);
+function paired() {
+  device.pair();
+  vi.advanceTimersByTime(5400);
+  events.length = 0;
+  start = Date.now();
+}
 
 describe('pairing', () => {
   test('runs the mockup sequence with its cumulative timings', () => {
@@ -46,15 +53,12 @@ describe('pairing', () => {
     expect(pairingEvents().filter(({ event }) => event.type === 'pairing-step')).toHaveLength(6);
   });
 
-  test('telemetry starts once connected', () => {
+  test('FPS telemetry starts once connected', () => {
     device.pair();
     vi.advanceTimersByTime(4700);
     expect(events.some(({ event }) => event.type === 'fps')).toBe(false);
     vi.advanceTimersByTime(250);
     expect(events.filter(({ event }) => event.type === 'fps')).toHaveLength(1);
-    const meter = events.find(({ event }) => event.type === 'lip-meter')?.event;
-    expect(meter).toMatchObject({ type: 'lip-meter', level: 50 });
-    if (meter?.type === 'lip-meter') expect(meter.columns).toHaveLength(7);
   });
 
   test('dispose stops every timer', () => {
@@ -91,5 +95,84 @@ describe('writes', () => {
     expect(events).toEqual([]);
     vi.advanceTimersByTime(150);
     expect(events).toEqual([{ at: 750, event: { type: 'write-result', ok: true } }]);
+  });
+});
+
+describe('streams', () => {
+  test('the lip meter streams every 140 ms only while live, and shows one reading when still', () => {
+    paired();
+    device.stream('lip-meter', 'live');
+    const meters = () => events.filter(({ event }) => event.type === 'lip-meter');
+    expect(meters()).toHaveLength(1);
+    const first = meters()[0]?.event;
+    expect(first).toMatchObject({ type: 'lip-meter', level: 50 });
+    if (first?.type === 'lip-meter') expect(first.columns).toHaveLength(7);
+    vi.advanceTimersByTime(140 * 3);
+    expect(meters()).toHaveLength(4);
+    // Reduced motion or a hidden face page: the reading stays, nothing ticks.
+    device.stream('lip-meter', 'still');
+    vi.advanceTimersByTime(2000);
+    expect(meters()).toHaveLength(4);
+    device.stream('lip-meter', 'off');
+    device.stream('lip-meter', 'still');
+    expect(meters()).toHaveLength(5);
+  });
+
+  test('nothing streams without a link', () => {
+    device.stream('lip-meter', 'live');
+    device.stream('mic-sample', 'live');
+    vi.advanceTimersByTime(1000);
+    expect(events).toEqual([]);
+  });
+
+  test('the microphone sample run continues the speech curve every 80 ms', () => {
+    paired();
+    device.stream('mic-sample', 'live');
+    vi.advanceTimersByTime(160);
+    expect(events.filter(({ event }) => event.type === 'mic-sample').map(({ event }) => 'level' in event && event.level)).toEqual([speechLevel(64 * .08), speechLevel(65 * .08)]);
+  });
+
+  test('the sample run starts with 64 samples ending at 1840', () => {
+    const samples = initialMicSamples();
+    expect(samples).toHaveLength(64);
+    expect(samples[0]).toBe(speechLevel(0));
+    expect(samples.at(-1)).toBe(1840);
+  });
+});
+
+describe('connection', () => {
+  test('disconnect stops telemetry; connect takes 600 ms, then 700 ms of reading', () => {
+    paired();
+    device.stream('lip-meter', 'live');
+    device.disconnect();
+    events.length = 0;
+    vi.advanceTimersByTime(1000);
+    expect(events).toEqual([]);
+    device.connect();
+    vi.advanceTimersByTime(CONNECT_MS + SETTINGS_READ_MS);
+    expect(types().filter(([, type]) => type !== 'fps')).toEqual([[1000, 'connecting'], [1600, 'connected'], [2300, 'settings-read']]);
+  });
+
+  test('restart: disconnected now, connecting after 900 ms, connected 600 ms later', () => {
+    paired();
+    device.restart();
+    vi.advanceTimersByTime(RESTART_MS + CONNECT_MS + SETTINGS_READ_MS);
+    expect(types().filter(([, type]) => type !== 'fps')).toEqual([[0, 'disconnected'], [900, 'connecting'], [1500, 'connected'], [2200, 'settings-read']]);
+    expect(events[0]?.event).toEqual({ type: 'disconnected', reason: 'restart' });
+  });
+
+  test('lose connection (demo) drops the link', () => {
+    paired();
+    device.loseConnection();
+    expect(events.map(({ event }) => event)).toEqual([{ type: 'disconnected', reason: 'lost' }]);
+    vi.advanceTimersByTime(1000);
+    expect(events).toHaveLength(1);
+  });
+
+  test('capability toggles report the new set', () => {
+    device.setCapability('fan', false);
+    device.setCapability('fan', false);
+    expect(events.map(({ event }) => event)).toEqual([{ type: 'capabilities', capabilities: { fan: false, faceSize: true } }]);
+    expect(device.capabilities.fan).toBe(false);
   });
 });

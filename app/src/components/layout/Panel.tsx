@@ -3,7 +3,7 @@ import styles from './Panel.module.css';
 
 interface WrapProps {
   children: ComponentChildren;
-  /** Page-level state classes: offline, busy, write-error, loading, boot-pre, booting. */
+  /** Panel boot classes: boot-pre, booting. */
   class: string;
   inert: boolean;
   wrapRef?: Ref<HTMLDivElement>;
@@ -15,8 +15,8 @@ export function PanelWrap({ children, class: className, inert, wrapRef }: WrapPr
 }
 
 /** Face page: dashboard (preview + quick settings) beside or above the library. */
-export function FaceLayout({ children, mainRef }: { children: ComponentChildren; mainRef?: Ref<HTMLElement> }) {
-  return <main id="main" ref={mainRef} class={styles.main} tabIndex={-1}>{children}</main>;
+export function FaceLayout({ children, mainRef, hidden }: { children: ComponentChildren; mainRef?: Ref<HTMLElement>; hidden?: boolean }) {
+  return <main id="main" ref={mainRef} class={styles.main} tabIndex={-1} hidden={hidden}>{children}</main>;
 }
 
 export function Dashboard({ children }: { children: ComponentChildren }) {

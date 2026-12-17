@@ -31,6 +31,7 @@
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
   svg { display: block; flex-shrink: 0 }
   h1, h2, h3 { font-family: var(--heading); font-weight: 900 }
+  h2 { font-size: clamp(32px, 3vw, 42px); letter-spacing: -.015em; line-height: 1.15 }
   @media (max-width: 500px) {
     body { padding-inline: 14px }
   }

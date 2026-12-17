@@ -3,3 +3,5 @@
   width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: var(--inner);
   box-shadow: 0 12px 40px #000a; background: var(--paper); color: var(--ink);
 }
+.raised { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px) }
+.update { background: var(--accent); color: var(--ink); font-weight: 600 }

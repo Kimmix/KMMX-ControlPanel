@@ -1,0 +1,59 @@
+/* Dialogs from mockups/nothing-mockup.html (l.261–301, 366, 725–729). */
+.dialog {
+  /* Preflight zeroes every margin; the UA centres a modal dialog with margin: auto. */
+  margin: auto;
+  width: min(440px, 94vw); max-height: 90dvh; border: 1px solid var(--line); background: var(--tile); color: inherit;
+  padding: 24px; border-radius: 30px;
+}
+.dialog::backdrop { background: #000b; backdrop-filter: blur(5px) }
+.dialog h2 { font-size: 30px }
+.dialog p { color: var(--soft); margin: 16px 0; line-height: 1.5 }
+:global(body:has(dialog[open])) { overflow: hidden }
+
+/* Device connection popup, from nothing-os-02. */
+.dialog.controller {
+  width: min(420px, calc(100vw - 28px)); max-width: none; max-height: calc(100dvh - 32px); padding: clamp(16px, 5vw, 24px);
+  border-radius: var(--radius); box-shadow: 0 20px 70px #0008; overscroll-behavior: contain;
+}
+.controller::backdrop { background: #050508b8; backdrop-filter: blur(8px) }
+.controller .tag { font: 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft) }
+.controller .tag :global(.icon) { width: 22px; height: 22px }
+.controller h2 { font-size: clamp(25px, 7vw, 34px); line-height: 1.15 }
+.controller p { font-size: 15px; margin: 18px 2px 22px }
+.controller .action { margin: 0; min-height: 52px; font-weight: 600 }
+.controller .action:focus-visible { outline-color: var(--paper) }
+
+.round { display: flex; align-items: center; justify-content: center; border-radius: 50%; height: 46px; width: 46px; flex: none; background: var(--raised) }
+.action { background: var(--paper); color: var(--ink); width: 100%; border-radius: var(--inner); min-height: 48px; margin-top: 12px }
+/* Restart and the confirm's Restart are accent; Cancel and Refresh page are dark. */
+.accent { background: var(--accent); color: var(--ink) }
+.dark { background: #303035; color: white }
+.action[aria-disabled=true] { opacity: .45; cursor: not-allowed }
+:global(.offline) .connect:enabled { background: var(--accent); color: var(--ink) }
+.flat .action { margin: 0 }
+
+.panel { margin-top: 16px; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border-radius: var(--inner) }
+.status { display: block; margin-top: 8px; font: 14px var(--mono); color: var(--soft) }
+.status.error { color: var(--accent) }
+.matrix { display: flex; gap: 3px; align-items: end; flex: none }
+.matrix i { width: 7px; height: 56px; background: radial-gradient(circle, #ff446c 2.7px, transparent 3px) center bottom / 7px 8px }
+.matrix i:nth-child(1) { height: 16px }
+.matrix i:nth-child(2) { height: 24px }
+.matrix i:nth-child(3) { height: 32px }
+.matrix i:nth-child(4) { height: 40px }
+.matrix i:nth-child(5) { height: 48px }
+:global(.offline) .matrix i { height: 8px; filter: grayscale(1) }
+
+.demo { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line) }
+.demo summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft) }
+.demo .small { font-size: .85rem }
+
+@media (max-width: 500px) {
+  .dialog { padding: 18px }
+  .dialog.controller { padding: clamp(16px, 5vw, 24px) }
+}
+@media (max-width: 360px) {
+  .panel { padding: 16px }
+  .matrix { gap: 1px }
+  .controller .tag { font-size: 11px }
+}

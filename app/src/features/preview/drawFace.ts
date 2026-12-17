@@ -1,4 +1,5 @@
 import { faceArt, NOSE_PATH, type FacePart } from '../../assets/face-art';
+import type { ReactionName } from '../../device/types';
 import type { DisplaySettings, Expression } from '../../state/defaults';
 
 // Face preview renderer (docs/REFERENCE.md › Preview): rasterise the expression at LED resolution,
@@ -13,6 +14,8 @@ export interface FaceFrame {
   reels: string | null;
   /** Animation time in ms (0 for a still frame). */
   time: number;
+  /** A reaction on the face: hearts swaps the eye, blink squashes it. */
+  reaction?: ReactionName | null;
 }
 
 const ACCENT = [0xff, 0x44, 0x6c];
@@ -105,7 +108,7 @@ export function drawFace(canvas: HTMLCanvasElement, frame: FaceFrame): void {
 }
 
 /** Eye, nose and half mouth of one suit panel, in the mask's LED units. */
-function drawMask(mask: CanvasRenderingContext2D, { expression, display, faceSize }: FaceFrame) {
+function drawMask(mask: CanvasRenderingContext2D, { expression, display, faceSize, reaction }: FaceFrame) {
   // Align the eye with the left edge of the half-mouth.
   mask.scale(1.7, 1.45);
   mask.translate(-25, -17);
@@ -118,8 +121,15 @@ function drawMask(mask: CanvasRenderingContext2D, { expression, display, faceSiz
   };
   mask.save();
   mask.translate(0, 2);
-  const eye = faceArt.eyes[expression.eyes];
+  const eye = faceArt.eyes[reaction === 'hearts' ? 'Heart' : expression.eyes];
   grow(box(eye), size('faceEye'));
+  if (reaction === 'blink') {
+    // Squash the eye to 12% about its vertical centre.
+    const [, top, , tall] = box(eye);
+    mask.translate(0, top + tall / 2);
+    mask.scale(1, .12);
+    mask.translate(0, -top - tall / 2);
+  }
   mask.fill(new Path2D(eye.d));
   mask.restore();
   mask.translate(0, 19);

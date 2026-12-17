@@ -1,0 +1,11 @@
+/* Option buttons and their grid (the live app's .display-color-mode-btn; mockups/nothing-mockup.html l.441–448). */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.option {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 12px;
+  border: 1px solid #ffffff1a; border-radius: 10px; font-size: .9rem; overflow-wrap: anywhere;
+}
+.option :global(.icon) { flex: none; width: 18px; height: 18px }
+.option[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink) }
+@media (hover: hover) {
+  .option:hover:not([aria-pressed="true"]) { background: #ffffff0d; border-color: #ffffff33 }
+}

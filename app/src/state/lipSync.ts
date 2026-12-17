@@ -1,0 +1,36 @@
+import { VISEMES, type LipSettings, type Viseme } from './defaults';
+
+// Lip sync page readings derived from the sample run (docs/REFERENCE.md › Lip sync). Pure, so tests and
+// the Bluetooth details list share them.
+
+const BASE_SCORES: Record<Viseme, number> = { AH: 22, EE: 21, OH: 16, OO: 12, TH: 7 };
+
+/** Mouth-shape scores for the latest level: base × sensitivity, capped at 100; all 0 below the gate. */
+export function visemeScores(level: number, lip: LipSettings): number[] {
+  return VISEMES.map(name => (lip.gate > level ? 0 : Math.min(100, Math.round(BASE_SCORES[name] * lip[name]))));
+}
+
+/** Shapes with a score, highest first (stable for ties, as Array.prototype.sort is). */
+export function rankVisemes(scores: readonly number[]): Viseme[] {
+  return VISEMES.filter((_, i) => scores[i]).sort((a, b) => (scores[VISEMES.indexOf(b)] ?? 0) - (scores[VISEMES.indexOf(a)] ?? 0));
+}
+
+export interface MicStats { min: number; avg: number; max: number }
+
+export function micStats(samples: readonly number[]): MicStats {
+  return {
+    min: Math.min(...samples),
+    max: Math.max(...samples),
+    avg: Math.round(samples.reduce((sum, n) => sum + n, 0) / samples.length),
+  };
+}
+
+export type LipStatusInput = { lipFailed: boolean; lipEnabled: boolean; connected: boolean; gate: number; level: number };
+
+/** Status card text, first match wins. */
+export function lipStatus({ lipFailed, lipEnabled, connected, gate, level }: LipStatusInput): string {
+  if (lipFailed) return "Couldn't save the last lip sync change. Try again.";
+  if (!lipEnabled) return 'Lip sync is off. Manual mouth controls are enabled.';
+  if (!connected) return 'Controller disconnected. Waiting for microphone status.';
+  return gate > level ? 'Sample level is below the noise gate.' : 'Sample level is at or above the noise gate.';
+}

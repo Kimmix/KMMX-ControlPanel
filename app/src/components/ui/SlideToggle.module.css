@@ -1,4 +1,4 @@
-/* Sliding pill (.modes in mockups/nothing-mockup.html). Two sides for now; three-way pills arrive with Settings. */
+/* Sliding pills (.modes and .modes.thirds in mockups/nothing-mockup.html l.211–225, 489–496). */
 .modes {
   display: flex; flex: 0 1 190px; min-width: 0; position: relative; border-radius: var(--inner); padding: 4px;
   background: var(--tile); touch-action: pan-y pinch-zoom; user-select: none;
@@ -16,6 +16,14 @@
 }
 .modes [aria-pressed=true] { color: var(--ink) }
 .dragging button { color: var(--paper); mix-blend-mode: difference; transition: none }
+/* Settings' pills sit on a raised track. */
+.raised { background: var(--raised) }
+.thirds { background: var(--raised) }
+.thirds::before { inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); transition: transform .24s cubic-bezier(.2,.7,.2,1), opacity .2s }
+/* No side pressed (a custom fan speed): the pill hides. */
+.modes:not(.dragging):not(:has([aria-pressed=true]))::before { opacity: 0 }
+.thirds button { min-width: 0; gap: 6px; padding-inline: 10px; font-size: .9rem }
+.thirds :global(.icon) { width: 16px; height: 16px }
 @media (hover: hover) {
   .modes button:not([aria-pressed=true]):hover { color: var(--paper) }
 }
