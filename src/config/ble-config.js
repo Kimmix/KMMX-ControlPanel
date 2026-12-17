@@ -34,7 +34,8 @@ export const bleUUID = {
     visemeStatus: "b9725d03-7546-4e0b-9b91-486e25012a02",
     orientation: "b9725d04-7546-4e0b-9b91-486e25012a02",
     displayFps: "b9725d07-7546-4e0b-9b91-486e25012a02",
-    faceSizes: "b9725d08-7546-4e0b-9b91-486e25012a02"
+    faceSizes: "b9725d08-7546-4e0b-9b91-486e25012a02",
+    firmwareCommit: "b9725d09-7546-4e0b-9b91-486e25012a02"
   }
 };
 

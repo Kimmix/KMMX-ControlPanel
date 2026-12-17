@@ -13,6 +13,7 @@ const characteristicDefinitions = [
   ['cheekBgColor', 'cheekBgColor', true, { isColor: true, throttleMs: 150 }],
   ['cheekFadeColor', 'cheekFadeColor', true, { isColor: true, throttleMs: 150 }],
   ['reboot', 'reboot', true],
+  ['firmwareCommit', 'firmwareCommit', false],
   ['slotMachineEnable', 'slotMachineEnable', false],
   ['displayColorMode', 'displayColorMode', false],
   ['displayEffectColor1', 'displayEffectColor1', false, { isColor: true, throttleMs: 150 }],
@@ -85,6 +86,22 @@ async function discoverCharacteristics(service) {
 
 const readCharacteristic = name => bleManager.enqueue(() => bleManager.get(name)?.readValue());
 window.writeBLE = (name, ...values) => bleManager.write(name, values.length === 1 ? values[0] : values);
+
+async function readFirmwareCommit() {
+  const characteristic = bleManager.get('firmwareCommit');
+  if (!characteristic) return 'Unavailable';
+
+  return bleManager.enqueue(async () => {
+    try {
+      const value = await characteristic.readValue();
+      const commit = new TextDecoder().decode(value);
+      return /^[0-9a-f]{12}(-dirty)?$/.test(commit) ? commit : 'Unavailable';
+    } catch (error) {
+      console.warn('Could not read firmware commit:', error);
+      return 'Unavailable';
+    }
+  });
+}
 
 function setSettingsBleLoading(isLoading) {
   window.setConnectionLoading?.(isLoading);
@@ -259,8 +276,8 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
       updateBLEProgress(75, 'Syncing...');
     }
 
-    // Suits without a fan don't offer fanSpeed, so it doesn't mean old firmware.
-    const outdated = (await discoverCharacteristics(service)).filter(name => name !== 'fanSpeed');
+    const outdated = (await discoverCharacteristics(service))
+      .filter(name => name !== 'fanSpeed' && name !== 'firmwareCommit');
     await visemeClient.connect();
     await orientationClient.connect();
     settingsStateLoaded = false;
@@ -271,6 +288,8 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
     }
 
     await readFaceState();
+    const firmwareCommit = await readFirmwareCommit();
+    if (!server.connected) throw new Error('Device disconnected while reading firmware commit');
 
     if (outdated.length) {
       window.splashScan?.log(`firmware lacks ${outdated.length} features, update it`, { warn: true });
@@ -281,6 +300,7 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
     }
 
     isStatusConnected(true);
+    updateBLECharValue('ble-firmwarecommit', firmwareCommit);
     // Update device info in About page
     if (typeof updateDeviceInfo === 'function') {
       updateDeviceInfo(device);
@@ -297,7 +317,7 @@ async function connectToDevice(device, isReconnect = false, retryCount = 0) {
     window.setDeviceFps?.(null);
 
     // Check if it's a disconnection error and we should retry
-    const isDisconnectionError = /gatt server.*disconnect|device disconnected/i.test(error.message || '');
+    const isDisconnectionError = /^disconnected$|gatt server.*disconnect|device disconnected/i.test(error.message || '');
 
     if (isDisconnectionError && retryCount < MAX_RETRIES) {
       console.log(`Retry attempt ${retryCount + 1}/${MAX_RETRIES}`);
@@ -397,6 +417,7 @@ function onDisconnected(event) {
   window.orientationClient?.disconnect();
   window.setDeviceFps?.(null);
   bleManager.clear();
+  updateBLECharValue('ble-firmwarecommit', '-');
   settingsStateLoaded = false;
   if (isConnecting) return;
 
@@ -495,6 +516,8 @@ async function refreshBLECharacteristics() {
 
     await readFaceState();
     await readSettingsState({ force: true });
+    const firmwareCommit = await readFirmwareCommit();
+    if (bleDevice?.gatt.connected) updateBLECharValue('ble-firmwarecommit', firmwareCommit);
 
     console.log('BLE characteristics refreshed');
     vibrateDevice();
