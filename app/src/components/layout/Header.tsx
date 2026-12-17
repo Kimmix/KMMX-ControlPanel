@@ -1,3 +1,4 @@
+import type { ReadonlySignal } from '@preact/signals';
 import type { Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DotIcon } from '../ui/DotIcon';
@@ -14,7 +15,8 @@ const SCROLL_STEP = 6;
 interface HeaderProps {
   deviceName: string;
   status: { long: string; short: string };
-  fps: readonly number[];
+  /** Read only inside the gauge, so a new sample redraws the gauge and not the whole page. */
+  fps: ReadonlySignal<readonly number[]>;
   markRef?: Ref<SVGSVGElement>;
   settingsOpen: boolean;
   deviceRef?: Ref<HTMLButtonElement>;
@@ -51,7 +53,7 @@ export function Header({ deviceName, status, fps, markRef, settingsOpen, deviceR
       <h1 class={styles.title}>
         <button type="button" class={styles.home} aria-label="KMMX Control Panel, go to Face" onClick={onHome}>
           <Mark class={styles.mark} svgRef={markRef} />
-          <span data-boot><Logo class={styles.logo} /></span>
+          <span data-boot class={styles.brand}><Logo class={styles.logo} /><i class={styles.light} /></span>
         </button>
         <span class={styles.tagline} aria-hidden="true" data-boot>Control Panel</span>
       </h1>
@@ -65,7 +67,7 @@ export function Header({ deviceName, status, fps, markRef, settingsOpen, deviceR
               {STATUS_SPACERS.map(text => <small key={text} aria-hidden="true">{text}</small>)}
             </span>
           </span>
-          <FpsGauge history={fps} />
+          <FpsGauge fps={fps} />
         </button>
         <button ref={settingsRef} type="button" class={styles.settings} aria-label="Settings" aria-controls="settings-page" aria-expanded={settingsOpen} onClick={onSettings} data-boot>
           <DotIcon name="gear" />
@@ -87,7 +89,8 @@ function SignalBars() {
 }
 
 /** FPS line over 30–66 fps for the last 40 samples, and the latest reading ("—" with no data). */
-function FpsGauge({ history }: { history: readonly number[] }) {
+function FpsGauge({ fps }: { fps: ReadonlySignal<readonly number[]> }) {
+  const history = fps.value;
   const canvas = useRef<HTMLCanvasElement>(null);
   const now = history.at(-1);
 

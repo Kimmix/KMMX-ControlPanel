@@ -24,7 +24,7 @@ export function CoolingPanel() {
         <SettingSwitch class={s.fanToggle} control={false} aria-label="Fan power" pressed={fan > 0} onToggle={session.toggleFan} />
       </div>
       <div class={s.fanHero} role="status">
-        <DotIcon name="fan" class={['icon', s.spinner, !fan && s.off].filter(Boolean).join(' ')} style={{ '--dur': (3.2 - fan / 40) + 's' }} />
+        <span class={[s.spinner, !fan && s.off].filter(Boolean).join(' ')} style={{ '--dur': (3.2 - fan / 40) + 's' }}><DotIcon name="fan" /></span>
         <div>
           <strong>{fan ? fan + '%' : 'Off'}</strong>
           <span>{fan ? (preset?.[0] ?? 'Custom') + ' · running' : 'Fan stopped'}</span>

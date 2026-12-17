@@ -24,10 +24,12 @@
 .home { display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 12px 8px; margin: -12px -8px; border-radius: 14px }
 .logo { width: calc(45 * var(--u)); color: var(--paper) }
 .mark { width: calc(11 * var(--u)); color: var(--paper) }
-/* The logo's red dot is the connection light. */
-.logo circle:last-child { animation: pulse 1.6s infinite }
-:global(.busy) .logo circle:last-child { animation-duration: .5s }
-:global(.offline) .logo circle:last-child { fill: var(--muted); animation: none }
+/* The logo's red dot is the connection light: an HTML dot at the lettering's (43, 7.5) r 1.5, since an
+   opacity animation on an SVG circle repaints every frame on the main thread and this one never stops. */
+.brand { position: relative }
+.light { position: absolute; left: calc(41.5 * var(--u)); top: calc(6 * var(--u)); width: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite }
+:global(.busy) .light { animation-duration: .5s }
+:global(.offline) .light { background: var(--muted); animation: none }
 @keyframes pulse { 50% { opacity: .3 } }
 
 .device {

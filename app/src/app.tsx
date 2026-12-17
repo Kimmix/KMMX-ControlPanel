@@ -145,7 +145,7 @@ function Shell() {
         <Header
           deviceName={session.deviceName}
           status={session.status.value}
-          fps={session.fps.value}
+          fps={session.fps}
           markRef={markRef}
           settingsOpen={settingsOpen}
           settingsRef={settingsButton}

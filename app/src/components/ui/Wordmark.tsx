@@ -3,7 +3,7 @@ import { letters, markRows } from '../../assets/wordmark';
 
 const R = .424;
 
-/** KMMX dot lettering; the last circle is the accent dot (the connection light). */
+/** KMMX dot lettering. The accent dot after it (the connection light) is the header's HTML element, so its pulse runs on the compositor. */
 export function Logo({ class: className }: { class?: string }) {
   const dots: { x: number; y: number }[] = [];
   let offset = .5;
@@ -15,7 +15,6 @@ export function Logo({ class: className }: { class?: string }) {
   return (
     <svg class={className} viewBox="0 0 45 9" aria-hidden="true">
       {dots.map(({ x, y }) => <circle key={x + ',' + y} cx={x} cy={y} r={R} fill="currentColor" />)}
-      <circle cx={43} cy={7.5} r={1.5} fill="var(--accent)" />
     </svg>
   );
 }

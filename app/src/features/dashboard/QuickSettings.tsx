@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
+import { useComputed } from '@preact/signals';
 import { useRef, useState } from 'preact/hooks';
 import type { DotIconName } from '../../assets/dot-icons';
 import { DotIcon, DotRows } from '../../components/ui/DotIcon';
@@ -37,11 +38,13 @@ export function QuickSettings() {
 
   const { connected, loading } = session.connection.value;
   const { display, lip, motion, cooling } = session.settings.value;
-  const meter = session.lipMeter.value;
-  const live = lip.lipEnabled && connected && meter;
   const fan = cooling.fan;
   const gestures = GESTURES.filter(key => motion[key]).length;
-  const { pitch, roll, ready } = session.orientation.value;
+  // Live readings are read only in the small components that show them, so a sample redraws those, not every tile.
+  const headLabel = useComputed(() => {
+    const { pitch, roll, ready } = session.orientation.value;
+    return ready ? 'Head: pitch ' + degrees(pitch) + ', roll ' + degrees(roll) + '. Tap to recenter.' : 'Head: no reading.';
+  });
   const reaction = session.reaction.value;
   const layout = prefs.quickLayout.value;
   const unavailable: QuickTile[] = session.capabilities.value.fan ? [] : ['Fan'];
@@ -77,10 +80,7 @@ export function QuickSettings() {
         return [
           { 'data-on': String(lip.lipEnabled), onClick: () => nav.openFromTile('lip') },
           <>
-            <span class="flex items-center justify-between gap-3">
-              <svg class={styles.meter} viewBox="0 0 13 9" aria-hidden="true"><DotRows rows={meterRows(live ? meter.columns : FLAT_METER)} /></svg>
-              <small>{!lip.lipEnabled ? 'Off' : live ? meter.level + '%' : '—'}</small>
-            </span>
+            <LipReading enabled={lip.lipEnabled && connected} />
             Lip sync
           </>,
         ];
@@ -89,7 +89,7 @@ export function QuickSettings() {
           { 'aria-pressed': fan > 0, onClick: session.cycleFan },
           <>
             <span class="flex items-center justify-between gap-3">
-              <DotIcon name="fan" class={['icon', styles.spinner, !fan && styles.off].filter(Boolean).join(' ')} style={{ '--dur': (3.2 - fan / 40) + 's' }} />
+              <span class={[styles.spinner, !fan && styles.off].filter(Boolean).join(' ')} style={{ '--dur': (3.2 - fan / 40) + 's' }}><DotIcon name="fan" /></span>
               <small>{fan ? fan + '%' : 'Off'}</small>
             </span>
             Fan
@@ -97,14 +97,8 @@ export function QuickSettings() {
         ];
       case 'Head':
         return [
-          { 'aria-label': ready ? 'Head: pitch ' + degrees(pitch) + ', roll ' + degrees(roll) + '. Tap to recenter.' : 'Head: no reading.', onClick: session.recenter },
-          <>
-            <span class="flex items-center justify-between gap-3">
-              <svg class={'icon ' + styles.head} viewBox="0 0 9 9" aria-hidden="true"><DotRows rows={horizonRows(pitch, roll)} /></svg>
-              <small>{!ready ? '—' : pitch || roll ? degrees(pitch) + ' ' + degrees(roll) : 'Level'}</small>
-            </span>
-            Head
-          </>,
+          { 'aria-label': headLabel, onClick: session.recenter },
+          <><HeadReading />Head</>,
         ];
       case 'Boop':
         return [
@@ -152,6 +146,28 @@ export function QuickSettings() {
         {groups.reactions.length > 0 && <><b>Reactions</b>{groups.reactions.map(name => <AddButton key={name} name={name} onAdd={add} />)}</>}
       </div>
     </div>
+  );
+}
+
+function LipReading({ enabled }: { enabled: boolean }) {
+  const session = useSession();
+  const meter = session.lipMeter.value;
+  const live = enabled && meter;
+  return (
+    <span class="flex items-center justify-between gap-3">
+      <svg class={styles.meter} viewBox="0 0 13 9" aria-hidden="true"><DotRows rows={meterRows(live ? meter.columns : FLAT_METER)} /></svg>
+      <small>{!session.settings.value.lip.lipEnabled ? 'Off' : live ? meter.level + '%' : '—'}</small>
+    </span>
+  );
+}
+
+function HeadReading() {
+  const { pitch, roll, ready } = useSession().orientation.value;
+  return (
+    <span class="flex items-center justify-between gap-3">
+      <svg class={'icon ' + styles.head} viewBox="0 0 9 9" aria-hidden="true"><DotRows rows={horizonRows(pitch, roll)} /></svg>
+      <small>{!ready ? '—' : pitch || roll ? degrees(pitch) + ' ' + degrees(roll) : 'Level'}</small>
+    </span>
   );
 }
 

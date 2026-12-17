@@ -135,3 +135,30 @@ test('emulated phone: touch drag on the noise gate and a touch scroll', async ({
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect(page.locator('header')).toHaveClass(/condensed/);
 });
+
+test('emulated phone: a swipe that starts on a slider scrolls; a sideways drag or a tap sets it', async ({ page, context }) => {
+  await offline(page);
+  await settingsButton(page).tap();
+  await category(page, 'display').tap();
+  const cdp = await context.newCDPSession(page);
+  const slider = panel(page, 'display').locator('input[type=range]').first();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const start = await slider.inputValue();
+  let box = (await slider.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width * .3, y }] });
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * .3, y: y - step * 25 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  expect(await slider.inputValue()).toBe(start);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  box = (await slider.boundingBox())!;
+  await touchDrag(cdp, { x: box.x + box.width * .9, y }, { x: box.x + box.width * .2, y });
+  await expect.poll(() => slider.inputValue().then(Number)).toBeLessThan(+start);
+  await slider.tap({ position: { x: box.width - 2, y: box.height / 2 } });
+  await expect.poll(() => slider.inputValue().then(Number)).toBeGreaterThan(+(await slider.getAttribute('max'))! * .95);
+});

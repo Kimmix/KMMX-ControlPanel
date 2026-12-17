@@ -4,9 +4,9 @@ import { DotIcon } from '../../components/ui/DotIcon';
 import { SlideToggle } from '../../components/ui/SlideToggle';
 import { useSmoothed } from '../../hooks/useSmoothed';
 import { useSession } from '../../state/context';
-import { formatRange, OPTION_ICONS, RANGES, rangeFill, RESPONSES, VISEMES } from '../../state/defaults';
+import { formatRange, OPTION_ICONS, RANGES, RESPONSES, VISEMES } from '../../state/defaults';
 import { micScale, micStats } from '../../state/lipSync';
-import { Card, SettingSlider, SettingSwitch, Stats } from './controls';
+import { Card, RangeInput, SettingSlider, SettingSwitch, Stats } from './controls';
 import s from './Settings.module.css';
 
 // Lip sync (docs/REFERENCE.md › Lip sync): status, the microphone level with its noise gate, mouth-shape
@@ -147,8 +147,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
                   <ScoreFill score={score} />
                 </span>
                 <label class={s.scale} hidden={!editing}>
-                  <input id={name} type="range" min={0} max={5} step={.01} aria-label={RANGES[name].label} value={value} style={{ '--lit': rangeFill(name, value) }}
-                    onInput={event => session.dragSetting(name, +event.currentTarget.value, 'visemes')} onChange={() => session.commitSetting(name, 'visemes')} />
+                  <RangeInput id={name} min={0} max={5} step={.01} aria-label={RANGES[name].label} value={value} source="visemes" />
                   <output for={name}>{formatRange(name, value)}</output>
                 </label>
               </div>

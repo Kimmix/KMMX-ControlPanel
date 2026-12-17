@@ -141,6 +141,8 @@ The 35 px are anti-aliasing of the "Face 80%" label in the Display zone picker a
 8. Custom palettes persist (the mockup keeps them in memory). The header FPS reading renders at 14 px as the mockup's cascade does (see REFERENCE.md).
 9. The microphone gauge and history scale to the recent readings and the gate (`micScale` in `src/state/lipSync.ts`, 100–10000 on round steps, top value shown in the history's corner; the mockup is fixed at 10000). The scale holds still while a gate marker is dragged. Lip sync views differ from the mockup by ≤ 0.01 % (the label).
 10. Sliders, the gate markers and the mouth-shape sensitivities send to the device while they move: at most one write per setting every `LIVE_WRITE_MS` (100 ms, latest value), and the release always writes and is the only value saved. The Bluetooth queue merges a newer write into one still waiting for the same characteristic, so a drag never builds a backlog (mockup: writes on release only).
+11. Sliders use `touch-action: pan-y` (mockup: `pan-x`), and on touch they wait for a sideways drag (`useTouchSlider`): a vertical swipe that starts on a slider scrolls the page without changing it, and a tap still sets the value where it lands.
+12. Phone smoothness: live readings (FPS, mic meter, head angle) re-render only the element that shows them, dot icons skip unchanged re-renders, and the logo light and fan spin on HTML elements so their endless animations stay on the compositor. Never import `preact/compat`: it makes every `onChange` fire on input, which saves slider values mid-drag.
 
 ## 9. Manual checks for the user
 

@@ -26,7 +26,8 @@
 .firing .drain { animation: drain var(--ms, 1.5s) linear forwards }
 @keyframes drain { from { scale: 1 1 } to { scale: 0 1 } }
 .meter { width: 46px; height: 26px; color: var(--accent) }
-.spinner { animation: turn var(--dur, 2s) linear infinite }
+/* Spun on an HTML wrapper: a rotation on the <svg> itself is not composited and restyles every frame. */
+.spinner { display: grid; animation: turn var(--dur, 2s) linear infinite }
 .spinner.off { animation-play-state: paused; color: var(--paper) }
 .glow { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 1.2px, transparent 1.6px) center / 5px 5px; opacity: var(--glow, .8) }
 @keyframes turn { to { rotate: 1turn } }

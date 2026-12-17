@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { DotIcon } from '../../components/ui/DotIcon';
+import { useTouchSlider } from '../../hooks/useTouchSlider';
 import { useSession } from '../../state/context';
 import { formatRange, RANGES, rangeFill, type RangeKey, type RangeSpec, type SettingKey } from '../../state/defaults';
 import type { FlatSettings, WriteSource } from '../../state/session';
@@ -66,13 +67,22 @@ export function SettingSlider({ id, source, hidden, disabled }: SliderProps) {
     <div class={s.slider} hidden={hidden}>
       {icon && <DotIcon name={icon} />}
       <div class={s.row}><label for={id}>{label}</label><output for={id}>{formatRange(id, value)}</output></div>
-      <input
-        id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled}
-        style={{ '--lit': rangeFill(id, value) }}
-        onInput={event => session.dragSetting(id, +event.currentTarget.value, source)}
-        onChange={() => session.commitSetting(id, source)}
-      />
+      <RangeInput id={id} min={min} max={max} step={step} value={value} disabled={disabled} source={source} />
     </div>
+  );
+}
+
+/** A setting's range input: sends while dragging, saves on release; a vertical swipe on it scrolls instead. */
+export function RangeInput({ id, value, source, ...rest }: { id: NumberKey; value: number; source?: WriteSource; min: number; max: number; step: number; disabled?: boolean; 'aria-label'?: string }) {
+  const session = useSession();
+  const touch = useTouchSlider(at => { session.dragSetting(id, at, source); session.commitSetting(id, source); });
+  return (
+    <input
+      id={id} type="range" value={value} {...rest} {...touch.props}
+      style={{ '--lit': rangeFill(id, value) }}
+      onInput={event => touch.allow(event.currentTarget, value) && session.dragSetting(id, +event.currentTarget.value, source)}
+      onChange={() => session.commitSetting(id, source)}
+    />
   );
 }
 

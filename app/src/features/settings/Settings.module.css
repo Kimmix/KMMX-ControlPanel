@@ -55,7 +55,9 @@
 .slider .row { position: absolute; inset: 0 14px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; color: #fff; mix-blend-mode: difference; pointer-events: none }
 .content .slider output { color: inherit }
 .slider input {
-  appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; margin: 0; border-radius: var(--inner-sm); touch-action: pan-x;
+  appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 36px; margin: 0; border-radius: var(--inner-sm);
+  /* pan-y, not the mockup's pan-x: a vertical swipe that starts on a slider scrolls the page instead of changing it. */
+  touch-action: pan-y;
   background: linear-gradient(to right, var(--paper) var(--lit, 0%), #ffffff1a var(--lit, 0%));
 }
 .slider input::-webkit-slider-runnable-track { height: 36px; background: transparent }
@@ -162,7 +164,9 @@
 .fanTune[inert], .fanPresets.fanPresets[inert] { opacity: .45; filter: grayscale(1) }
 .fanTune summary { cursor: pointer; width: fit-content; color: var(--soft); font-size: .875rem }
 .fanTune[open] summary { margin-bottom: 12px }
-.spinner { animation: turn var(--dur, 2s) linear infinite }
+/* Spun on an HTML wrapper: a rotation on the <svg> itself is not composited and restyles every frame. */
+.spinner { display: grid; animation: turn var(--dur, 2s) linear infinite }
+.spinner > :global(.icon) { width: 100%; height: 100% }
 .spinner.off { animation-play-state: paused; color: var(--paper) }
 @keyframes turn { to { rotate: 1turn } }
 .glitchDemo.glitchDemo { min-height: 65px; display: grid; place-items: center; text-align: center; padding: 8px; background: var(--card); border-radius: var(--inner); color: var(--soft); font: .8rem var(--body) }
