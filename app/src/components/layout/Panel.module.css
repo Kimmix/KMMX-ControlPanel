@@ -1,0 +1,47 @@
+/* Page column and face-page grid from mockups/nothing-mockup.html (l.61–87, 145–147, 308–338). */
+.wrap { width: min(100%, 1140px); margin-inline: auto }
+@media (min-width: 761px) {
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - env(safe-area-inset-top) - max(32px, env(safe-area-inset-bottom)));
+  }
+  .wrap > main { margin-bottom: 16px }
+}
+
+.main { display: grid; grid-template-columns: 41fr 56fr; gap: clamp(28px, 4vw, 60px) }
+.main:focus { outline: none }
+.dashboard { display: grid; min-width: 0; gap: var(--gap); grid-template-rows: 1fr auto }
+
+@media (max-width: 1020px) {
+  .main { gap: 24px; grid-template-columns: 40fr 60fr }
+}
+@media (max-width: 820px) {
+  .wrap { max-width: 610px }
+  .main { grid-template-columns: 1fr; grid-template-rows: clamp(215px, 55vw, 310px) auto; margin-top: 20px; gap: var(--gap); padding-bottom: 35svh }
+  .dashboard { display: contents }
+}
+@media (max-width: 820px) and (min-height: 570px) {
+  :global(:root) { --stage: clamp(185px, min(57vw, 30svh), 310px); scroll-padding-top: calc(var(--stage) + 22px + var(--hd)) }
+  .main { grid-template-rows: var(--stage) auto }
+}
+
+.imprint { display: none; text-align: center }
+.imprint h3, .imprint dl, .imprint dd { margin: 0 }
+.release, .credits { color: var(--soft) }
+.release { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: .75rem/1.4 var(--mono) }
+.release div { display: inline-flex; align-items: baseline; gap: 5px }
+.credits { font-size: .76rem }
+@media (min-width: 761px) {
+  .imprint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px 14px;
+    margin-top: auto;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+  .imprint h3 { font-size: .8rem }
+}

@@ -1,0 +1,26 @@
+/* Shared animation rules (docs/REFERENCE.md › Animations). Feature-only keyframes live in the feature's CSS module. */
+
+/* Dot dissolve: content shows through a dot grid whose dots grow (utils/dissolve.ts drives --r and --sweep). */
+@property --r { syntax: '<length>'; inherits: false; initial-value: 10px }
+.dotmask {
+  mask-image: radial-gradient(circle, #000 var(--r), #0000 calc(var(--r) + .5px)), var(--sweep, linear-gradient(#000, #000));
+  mask-size: 14px 14px, 168px 168px;
+  mask-repeat: repeat;
+  mask-position: 0 0;
+  mask-composite: intersect;
+}
+
+/* Panel boot: hidden under the splash, then each [data-boot] block flickers on like an LED panel warming up. */
+@media (prefers-reduced-motion: no-preference) {
+  .boot-pre [data-boot] { opacity: 0 }
+  .booting [data-boot] { animation: boot-power 560ms linear both; animation-delay: var(--boot, 0ms) }
+}
+@keyframes boot-power {
+  0% { opacity: 0; filter: brightness(2.4) }
+  8% { opacity: .9 } 16% { opacity: .1 } 28% { opacity: 1 } 36% { opacity: .35 }
+  100% { opacity: 1; filter: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important }
+}

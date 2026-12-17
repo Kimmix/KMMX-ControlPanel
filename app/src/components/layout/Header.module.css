@@ -1,0 +1,74 @@
+/* Header from mockups/nothing-mockup.html (l.88–144, breakpoints l.317–366). */
+.header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: clamp(84px, 11.5vh, 112px); position: sticky; top: 0; z-index: 3; background: var(--base);
+  clip-path: inset(0 0 -1px); transition: min-height .2s, clip-path .2s;
+}
+.header > * { position: relative }
+/* --u is one dot of the wordmark, so the mark matches KMMX exactly. */
+.title {
+  --u: 2.8px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  font-size: 18px; letter-spacing: -.45px;
+}
+.tagline { padding-left: 2px; font: 400 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
+/* Bigger tap area without moving the logo. */
+.home { display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 12px 8px; margin: -12px -8px; border-radius: 14px }
+.logo { width: calc(45 * var(--u)); color: var(--paper) }
+.mark { width: calc(11 * var(--u)); color: var(--paper) }
+/* The logo's red dot is the connection light. */
+.logo circle:last-child { animation: pulse 1.6s infinite }
+:global(.busy) .logo circle:last-child { animation-duration: .5s }
+:global(.offline) .logo circle:last-child { fill: var(--muted); animation: none }
+@keyframes pulse { 50% { opacity: .3 } }
+
+.device {
+  display: flex; align-items: center; gap: 14px; height: 54px; padding: 0 6px 0 16px;
+  border-radius: var(--inner); background: var(--tile); text-align: left;
+}
+.device b { display: block; font: 14px var(--mono); letter-spacing: .02em; font-weight: 400 }
+.device small { color: var(--soft); font-size: 12px }
+:global(.write-error) .device small { color: var(--accent) }
+.statusSlot { display: grid }
+.statusSlot > * { grid-area: 1 / 1 }
+.statusSlot [aria-hidden] { visibility: hidden }
+.settings { display: flex; align-items: center; justify-content: center; flex: none; width: 54px; height: 54px; border-radius: var(--inner); background: var(--tile) }
+.settings[aria-expanded=true] { background: var(--paper); color: var(--ink) }
+
+/* Instrument pill: FPS line and reading in an inset gauge. */
+.gauge {
+  display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 10px; row-gap: 3px;
+  height: 42px; padding: 0 12px 0 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+}
+.gauge canvas { width: 64px; height: 26px; grid-row: span 2; align-self: center }
+/* Two digits reserved so 9 → 60 leaves the layout still. The mockup's #device b rule outranks its .gauge b
+   size (19px, 16px on phones), so the reading renders at the device-name size; match what it shows. */
+.gauge b { display: block; min-width: 2ch; text-align: right; font: 14px var(--mono); letter-spacing: .02em }
+.gauge i { font: normal 9px/1 var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .12em; text-align: right }
+:global(.offline) .gauge { border-style: dashed }
+:global(.offline) .gauge canvas { visibility: hidden }
+
+.bars { width: 14px; height: 18px; fill: var(--accent) }
+:global(.offline) .bars { fill: var(--muted) }
+:global(.offline) .bars circle:not(.b1) { opacity: .3 }
+
+@media (max-width: 820px) {
+  .header { min-height: 76px }
+  .title { --u: calc(104px / 45) }
+}
+@media (max-width: 500px) {
+  .title { --u: calc(91px / 45) }
+  /* Phones keep the bars and the gauge; the name moves to the device dialog. */
+  .device { height: 46px; padding: 0 5px 0 12px; gap: 8px }
+  .name { display: none }
+  .gauge { height: 36px; padding: 0 8px; column-gap: 6px }
+  .gauge canvas { width: 32px; height: 22px }
+  .settings { width: 46px; height: 46px }
+}
+@media (max-width: 420px) {
+  .tagline { font-size: 9px }
+}
+@media (max-width: 360px) {
+  .device { padding-left: 9px }
+  .gauge canvas { width: 22px }
+}

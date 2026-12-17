@@ -1,0 +1,39 @@
+/* Quick settings from mockups/nothing-mockup.html (l.148–181, 360–364). */
+.quick { display: grid; gap: 10px }
+.qhead { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding-left: 6px }
+.qhead span { font: 12px var(--mono); letter-spacing: .115em; text-transform: uppercase; color: var(--soft) }
+.edit { height: 32px; padding: 0 14px; border-radius: var(--inner-sm); background: var(--raised); font-size: 13px }
+.edit[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) }
+:global(.loading) .tiles { opacity: .5 }
+.slot { position: relative; display: grid; min-width: 0 }
+.slot > :first-child {
+  position: relative; overflow: hidden; display: grid; align-content: space-between; gap: 14px; min-width: 0;
+  min-height: 92px; padding: 16px; border-radius: 24px; background: var(--tile); font-size: 15px; text-align: left;
+}
+.tiles small { font: 12px var(--mono); opacity: .7 }
+.tiles :global(.icon) { width: 26px; height: 26px }
+.tiles :is([aria-pressed=true], [data-on=true]) { background: var(--paper); color: var(--ink) }
+.react :global(.icon), .head { color: var(--accent) }
+/* A dotted bar drains while a reaction plays. */
+.drain {
+  position: absolute; left: 16px; right: 16px; bottom: 9px; height: 3px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) left center / 6px 3px;
+  transform-origin: left; scale: 0 1;
+}
+.meter { width: 46px; height: 26px; color: var(--accent) }
+.spinner { animation: turn var(--dur, 2s) linear infinite }
+.spinner.off { animation-play-state: paused; color: var(--paper) }
+@keyframes turn { to { rotate: 1turn } }
+
+@media (max-width: 500px) {
+  .slot > :first-child { min-height: 80px; padding: 13px; gap: 10px; border-radius: 20px; font-size: 14px }
+  .tiles small { font-size: 11px }
+  .tiles :global(.icon) { width: 24px; height: 24px }
+  .meter { width: 40px; height: 22px }
+}
+/* Touch: stretch the small Edit button's tap area to ~44px without changing how it looks. */
+@media (pointer: coarse) {
+  .edit { position: relative }
+  .edit::after { content: ''; position: absolute; inset: -6px }
+}

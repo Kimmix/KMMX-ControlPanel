@@ -1,0 +1,49 @@
+/* Design tokens from mockups/nothing-mockup.html (:root, l.13). See docs/REFERENCE.md › Design tokens. */
+:root {
+  --paper: #ffffff;
+  --ink: #0b0b0c;
+  --base: #101014;
+  --tile: #16161a;
+  --card: #0b0b0e;
+  --soft: #c6c6c6;
+  --muted: #606060;
+  --accent: #ff446c;
+  --accent-dark: #cb2040;
+  --line: #ffffff20;
+  --raised: #ffffff12;
+  --gap: 14px;
+  --radius: 28px;
+  /* Panels, buttons and sliders: everything that is not a card or a circle. */
+  --inner: 16px;
+  /* The same look on short controls (under 40px), where 16px would read as a pill. */
+  --inner-sm: 10px;
+  --heading: "Doto", sans-serif;
+  --body: "Space Grotesk", Arial, sans-serif;
+  --mono: "Space Mono", Consolas, monospace;
+  /* Space pinned panels leave for the header; 0 when it hides on scroll. */
+  --hd: 64px;
+}
+:root.hd-hidden { --hd: 0px }
+
+@media (max-width: 1020px) { :root { --gap: 10px } }
+@media (max-width: 500px) { :root { --radius: 23px } }
+
+/* Tailwind utilities (bg-tile, text-soft, font-mono …) read the same tokens. */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-base: var(--base);
+  --color-tile: var(--tile);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-line: var(--line);
+  --color-raised: var(--raised);
+  --font-heading: var(--heading);
+  --font-body: var(--body);
+  --font-mono: var(--mono);
+  --radius-inner: var(--inner);
+  --radius-inner-sm: var(--inner-sm);
+  --radius-card: var(--radius);
+}

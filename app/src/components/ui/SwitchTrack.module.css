@@ -1,0 +1,4 @@
+.switch { display: block; width: 46px; height: 26px; border-radius: 36px; background: var(--muted); padding: 4px; transition: background .2s }
+.switch::after { content: ""; display: block; width: 18px; height: 18px; background: var(--paper); border-radius: 50%; transition: transform .2s }
+:global([aria-pressed=true]) > .switch { background: var(--accent) }
+:global([aria-pressed=true]) > .switch::after { transform: translateX(20px) }

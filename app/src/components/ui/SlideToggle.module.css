@@ -1,0 +1,28 @@
+/* Sliding pill (.modes in mockups/nothing-mockup.html). Two sides for now; three-way pills arrive with Settings. */
+.modes {
+  display: flex; flex: 0 1 190px; min-width: 0; position: relative; border-radius: var(--inner); padding: 4px;
+  background: var(--tile); touch-action: pan-y pinch-zoom; user-select: none;
+}
+.modes::before {
+  content: ""; position: absolute; inset: 4px 50% 4px 4px;
+  border-radius: calc(var(--inner) - 4px); background: var(--paper); pointer-events: none;
+  transform: translateX(var(--drag, var(--position, 0%)));
+  transition: transform .24s cubic-bezier(.2,.7,.2,1);
+}
+.dragging::before { transition: none }
+.modes button {
+  position: relative; flex: 1; display: flex; align-items: center; gap: 10px; justify-content: center;
+  border-radius: calc(var(--inner) - 4px); height: 40px; color: var(--soft); font-size: 15px;
+}
+.modes [aria-pressed=true] { color: var(--ink) }
+.dragging button { color: var(--paper); mix-blend-mode: difference; transition: none }
+@media (hover: hover) {
+  .modes button:not([aria-pressed=true]):hover { color: var(--paper) }
+}
+@media (max-width: 500px) {
+  .modes button { height: 38px }
+}
+/* Touch: stretch the tap area to ~44px without changing the look. */
+@media (pointer: coarse) {
+  .modes button::after { content: ''; position: absolute; inset: -3px 0 }
+}

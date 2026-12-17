@@ -1,0 +1,4 @@
+/* Local copies of mockups/fonts (SIL Open Font License; OFL.txt sits beside each file in public/fonts). */
+@font-face { font-family: "Doto"; src: url("/fonts/doto/doto.ttf") format("truetype"); font-weight: 100 900; font-display: swap }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/spacegrotesk/spacegrotesk.ttf") format("truetype"); font-weight: 300 700; font-display: swap }
+@font-face { font-family: "Space Mono"; src: url("/fonts/spacemono/spacemono.ttf") format("truetype"); font-weight: 400; font-display: swap }

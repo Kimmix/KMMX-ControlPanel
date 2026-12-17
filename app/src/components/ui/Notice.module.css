@@ -1,0 +1,5 @@
+.notice {
+  position: fixed; z-index: 15; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0;
+  width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: var(--inner);
+  box-shadow: 0 12px 40px #000a; background: var(--paper); color: var(--ink);
+}

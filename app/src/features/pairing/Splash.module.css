@@ -1,0 +1,71 @@
+/* Pairing splash from mockups/nothing-mockup.html (l.650–703). The live LED field fills the screen and the boot log leads. */
+.splash { position: fixed; inset: 0; z-index: 20; background: var(--base) }
+.matrix { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer }
+/* Handoff: the status fades, the logo's dots fly into the header mark, then the field fades to reveal the panel. */
+.flying .info { opacity: 0; transition: opacity .25s }
+.fading { opacity: 0; transition: opacity .4s }
+.info {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: grid; gap: 16px; max-height: 100%; overflow: auto;
+  padding: 72px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: linear-gradient(#10101400, var(--base) 22%);
+}
+.status { display: grid; gap: 6px }
+/* h2 letter-spacing from the mockup's global h2 rule. */
+.state { font: 900 clamp(36px, 9vw, 56px)/1 var(--heading); letter-spacing: -.015em; overflow-wrap: anywhere }
+.body { color: var(--soft); max-width: 46ch; min-height: 2.7em }
+.unsupported { max-width: 46ch; color: var(--accent); font-size: .875rem }
+.track { display: grid; gap: 9px }
+.readout { display: flex; justify-content: space-between; gap: 12px; font: 13px var(--mono); color: var(--soft) }
+.percent { min-width: 4ch; text-align: right; color: var(--paper) }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px }
+.steps li { display: grid; gap: 7px; font: 11px var(--mono); color: var(--muted) }
+.steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--raised); transition: background .18s }
+.steps .done { color: var(--soft) }
+.steps .done::before { background: var(--paper) }
+.steps .now { color: var(--paper) }
+.steps .now::before { background: var(--accent); animation: splash-blink 1s steps(2) infinite }
+@keyframes splash-blink { 50% { opacity: .35 } }
+.actions { display: grid; gap: 10px }
+.action {
+  background: var(--paper); color: var(--ink); width: 100%; border-radius: var(--inner);
+  margin: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px;
+  font-weight: 600; white-space: nowrap;
+}
+.action.offline { background: #24242a; color: var(--paper) }
+.log {
+  --lines: 5; list-style: none; margin: 0; padding: 0; height: calc(var(--lines) * 1.6em); overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end; font: 13px/1.6 var(--mono); color: #a3a1b2;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.log:empty::before { content: "—" }
+.log em { font-style: normal; color: var(--accent) }
+.log .fin { color: var(--paper) }
+.logTitle { margin: 0 0 6px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+@media (min-width: 560px) { .actions { grid-template-columns: 1fr 1fr } }
+/* Phone: the log runs down from the top and keeps every line of the run. */
+@media (max-width: 899px) {
+  .info {
+    top: 0; display: flex; flex-direction: column; padding-top: max(16px, env(safe-area-inset-top)); pointer-events: none;
+    background: linear-gradient(var(--base), #10101400 24%), linear-gradient(0deg, var(--base) 40%, #10101400 60%);
+  }
+  .info > * { pointer-events: auto }
+  .logBox { order: -1; margin-bottom: auto; pointer-events: none }
+  .logTitle { display: none }
+  .log { height: auto; justify-content: flex-start; font-size: 12px }
+}
+/* Desktop: the log and a step checklist take the left side, and the logo moves right. */
+@media (min-width: 900px) {
+  .info {
+    --edge: max(20px, env(safe-area-inset-left), (100vw - 1140px) / 2);
+    top: 0; right: auto; width: calc(var(--edge) + min(560px, 46vw) + 48px); align-content: end; gap: 22px;
+    padding: 96px 48px 40px var(--edge); background: linear-gradient(90deg, var(--base) 72%, #10101400);
+  }
+  .log { --lines: 10; font-size: 14px }
+  .steps { grid-template-columns: 1fr 1fr; gap: 6px 24px }
+  .steps li { grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; font-size: 13px }
+  .steps li::before { height: 10px; border-radius: 2px }
+  .steps li::after { content: "--"; color: var(--muted) }
+  .steps .done::after { content: "ok"; color: var(--accent) }
+  .steps .now::after { content: "··"; color: var(--paper) }
+}
+@media (prefers-reduced-motion: reduce) { .steps .now::before { animation: none } }

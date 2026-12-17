@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./fonts.css";
+@import "./animations.css";
+
+/* Base rules from mockups/nothing-mockup.html (l.13–60), after Tailwind's preflight. */
+@layer base {
+  :root {
+    color-scheme: dark;
+    font: 16px/1.35 var(--body);
+    background: var(--base);
+    color: var(--paper);
+    -webkit-tap-highlight-color: transparent;
+    /* No anchoring: the header shrinking must not read as an upward scroll. */
+    overflow-anchor: none;
+  }
+  ::selection { background: var(--paper); color: var(--accent-dark) }
+  [hidden] { display: none !important }
+  /* Scrolling still works (wheel, touch, keys); only the bar is hidden. */
+  * { scrollbar-width: none }
+  ::-webkit-scrollbar { display: none }
+  body {
+    padding: max(0px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  /* The pairing splash covers the panel; the page behind it must not scroll. */
+  body:has([data-splash]) { overflow: hidden }
+  button, input, select { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
+  button { border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:enabled:active { transform: scale(.97) }
+  button:disabled { opacity: .45; cursor: not-allowed }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  h1, h2, h3 { font-family: var(--heading); font-weight: 900 }
+  @media (max-width: 500px) {
+    body { padding-inline: 14px }
+  }
+  @media (hover: hover) {
+    button:enabled:hover { filter: brightness(1.24) }
+    button[aria-pressed=true]:hover { filter: brightness(.92) }
+  }
+}
+
+/* Shared one-off utilities that many features use, as in the mockup. */
+@layer components {
+  .icon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .skip-link { position: fixed; z-index: 30; top: 8px; left: 8px; padding: 12px 16px; border-radius: var(--inner-sm); background: var(--paper); color: var(--ink); transform: translateY(-200%) }
+  .skip-link:focus { transform: none }
+}

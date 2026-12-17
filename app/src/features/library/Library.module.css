@@ -1,0 +1,71 @@
+/* Expression library from mockups/nothing-mockup.html (l.209–260, 308–365). */
+.library { display: grid; min-width: 0; grid-template-rows: auto 1fr; gap: 20px }
+.head h2 { font-size: clamp(32px, 3vw, 42px); letter-spacing: -.015em; line-height: 1.15 }
+.choices {
+  --tile-height: clamp(100px, 12.9vh, 128px);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.mouthChoices { min-height: calc(4 * var(--tile-height) + 36px) }
+.sync {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; min-height: 64px;
+  padding: 10px 18px; border-radius: 24px; background: var(--tile); text-align: left; font-size: 16px;
+}
+.sync[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+.sync :global(.icon) { width: 26px; height: 26px }
+.sync small { display: block; margin-top: 2px; font-size: 12px; opacity: .7 }
+.grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--tile-height), 1fr);
+  gap: 12px;
+  align-content: start;
+}
+.grid button {
+  border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; position: relative; background: var(--tile); font-size: 14px;
+}
+.art { width: 76px; height: 36px; max-width: 82%; fill: currentColor }
+.grid [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+.grid [aria-pressed=true]::after { content: ""; width: 7px; height: 7px; position: absolute; top: 15px; right: 16px; background: var(--accent); border-radius: 100% }
+.grid .shuffle {
+  grid-column: span 2; flex-direction: row; gap: 12px; font-size: 16px;
+  border: 1px solid var(--line); background: var(--ink); overflow: hidden; isolation: isolate;
+}
+.shuffle::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: radial-gradient(circle, var(--muted) 1.25px, transparent 1.6px) center / 9px 9px;
+  background-position: calc(50% + var(--tilt-x, 0px)) calc(50% + var(--tilt-y, 0px));
+  mask-image: linear-gradient(100deg, #000, transparent 31% 69%, #000);
+}
+.shuffle :global(.icon) { width: 24px; height: 24px }
+@media (hover: hover) {
+  .grid .shuffle:enabled:hover { background: var(--tile) }
+}
+
+@media (max-width: 1020px) {
+  .grid, .choices { gap: 9px }
+  .choices { --tile-height: 103px }
+  .mouthChoices { min-height: calc(4 * var(--tile-height) + 27px) }
+  .grid button { font-size: 13px; border-radius: 21px }
+  .library { gap: 16px }
+}
+@media (max-width: 820px) {
+  .mouthChoices { min-height: 0 }
+  .library { gap: 12px; margin-top: 16px }
+}
+@media (max-width: 820px) and (min-height: 570px) {
+  .head { position: sticky; top: calc(var(--stage) + 16px + var(--hd)); z-index: 1; transition: top .2s; background: var(--base); box-shadow: 0 0 0 5px var(--base) }
+  .choices button { scroll-margin-top: 68px }
+}
+@media (max-width: 500px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(clamp(82px, (100svh - var(--stage, 215px) - 152px) / 5, 95px), 1fr);
+  }
+  .grid .shuffle { grid-column: span 1; flex-direction: column; font-size: 13px; gap: 10px }
+  .grid.mouth .shuffle { grid-column: span 2 }
+  .shuffle :global(.icon) { height: 36px }
+  .grid [aria-pressed=true]::after { top: 11px; right: 12px; width: 6px; height: 6px }
+  .art { width: 65px }
+}
