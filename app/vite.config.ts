@@ -29,7 +29,7 @@ export default defineConfig({
         id: './kmmx-panel',
         name: 'KMMX Control Panel',
         short_name: 'KMMX Panel',
-        description: 'KMMX face panel controller (simulated devices).',
+        description: 'KMMX face panel controller over Web Bluetooth, with a demo mode.',
         start_url: './',
         scope: './',
         display: 'standalone',

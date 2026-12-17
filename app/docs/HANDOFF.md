@@ -1,4 +1,6 @@
-# Handoff: KMMX Control Panel PWA (first release, simulated devices)
+# Handoff: KMMX Control Panel PWA
+
+First release (simulated devices) and the live-hardware phase (Web Bluetooth, section 14; hardware checklist in [`HARDWARE-TEST.md`](HARDWARE-TEST.md)).
 
 Milestone 6 of [`KMMX-PWA-PLAN.md`](../../KMMX-PWA-PLAN.md). Branch `pwa-app`, commits M1 `aebad79`, M2 `9d35867`, M3 `e88bcce` / `d7f1339` / `08ca69a`, M4 `793cbe7`, M5 `4cb6b11`, M6 (this document). Mockup spec: [`REFERENCE.md`](REFERENCE.md). Everyday usage: [`../README.md`](../README.md).
 
@@ -26,7 +28,7 @@ Evidence below was produced on Windows 11 Pro (10.0.26300), Node 26.14.0, npm 11
 
 | Script | Does |
 | --- | --- |
-| `npm run dev` | Dev server, http://localhost:5183, also on the LAN as `http://<PC-IP>:5183` (no service worker) |
+| `npm run dev` | Dev server, http://localhost:5183, also on the LAN as `http://<PC-IP>:5183` (no service worker). The LAN address is not a secure origin, so a phone there gets demo mode (no Web Bluetooth); use USB port forwarding for a real suit |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts`) |
@@ -57,7 +59,7 @@ Run one project with `npx playwright test --project=msedge`. Visual images land 
 
 | Path | Owns |
 | --- | --- |
-| `src/main.tsx` | Startup: loads saved preferences, creates the simulator and **injects it** into `createSession`, creates navigation, starts the PWA, renders `<App>` |
+| `src/main.tsx` | Startup: loads saved preferences, picks the device (`device/select.ts`: real suit or demo) and **injects it** into `createSession`, creates navigation, starts the PWA, renders `<App>` |
 | `src/app.tsx` | Composes the features; splash, panel boot, body state classes, history and Settings transitions |
 | `src/components/ui/` | Shared controls: dot icons, wordmark, sliding toggle, switch track, option button, dialog, notice |
 | `src/components/layout/` | Header, page column, face-page grid, imprint |
@@ -66,15 +68,15 @@ Run one project with `npx playwright test --project=msedge`. Visual images land 
 | `src/features/library/` | Eye/Mouth tiles, Shuffle, lip sync row |
 | `src/features/preview/` | Face canvas (`drawFace.ts`), slots, reactions |
 | `src/features/settings/` | Settings page, the five category panels, building blocks in `controls.tsx` |
-| `src/features/connection/` | Device, restart-confirm and disconnected dialogs, demo (Simulate) controls |
-| `src/device/` | `types.ts` (the `Device` interface, commands, events) and `simulator.ts` (timers, telemetry, capabilities, write results) |
+| `src/features/connection/` | Device, restart-confirm and disconnected dialogs (opens on every dropped link), demo (Simulate) controls (demo mode only) |
+| `src/device/` | `types.ts` (the `Device` interface, commands, events); `simulator.ts` (demo mode: timers, telemetry, capabilities, write results); `bluetooth.ts` (the Web Bluetooth adapter); `protocol.ts` (UUIDs, encoders, decoders); `settingsCodec.ts` (panel settings ↔ GATT writes and reads); `webBluetooth.ts` (API types); `select.ts` (real or demo); `debug.ts` (`?debug=ble` log); `support.ts` (feature detection). Only `src/state/session.ts` uses a Device |
 | `src/state/` | `session.ts` (signals and actions; views call these, never the device), `defaults.ts` (mockup defaults and ranges), `navigation.ts` (history levels), `preferences.ts` + `storage.ts` (the saved subset), `lipSync.ts`, `connection.ts`, `pairing.ts`, `context.ts` |
 | `src/hooks/` | `useReducedMotion` |
 | `src/styles/` | Tokens, fonts, global rules, shared keyframes |
 | `src/utils/` | `dissolve.ts` (dot dissolve), `haptics.ts` (vibration) |
 | `src/pwa.ts` | Service worker registration and automatic update |
 | `public/` | Fonts with OFL licences, install icons, favicons, maker GIF |
-| `tests/` | Playwright specs; `tests/support/` holds the test-only page setup and static servers |
+| `tests/` | Playwright specs (existing specs run in demo mode, `/?demo`; `hardware.spec.ts` runs real-suit mode against a fake Bluetooth stack); `tests/support/` holds the test-only page setup, static servers and `fakeBluetooth.ts` (fake GATT server, shared with Vitest) |
 
 ## 4. How to add a control (walk-through: Tap sensitivity)
 
@@ -92,13 +94,9 @@ Run one project with `npx playwright test --project=msedge`. Visual images land 
 
 **Manual**: see 9c below.
 
-## 6. Where a future Web Bluetooth adapter belongs
+## 6. The Web Bluetooth adapter
 
-- Implement the `Device` interface from `src/device/types.ts` in a new file, e.g. `src/device/webBluetooth.ts`. Map `pair()` to `navigator.bluetooth.requestDevice(...)` and GATT connect, emit the same `pairing-step` / `connected` / `settings-read` / `write-result` / `fps` / `disconnected` events, and turn each `DeviceWrite` into characteristic writes per [`BLE_INTERFACE.md`](../../BLE_INTERFACE.md) (the root controller's `src/core/ble.js` is the working reference).
-- Swap it in at the **single injection point** in `src/main.tsx`: `createSession(createSimulator(), …)` → `createSession(createWebBluetoothDevice(), …)`. Views and state stay unchanged; views never call browser BLE or microphone APIs.
-- `requestDevice` must run in the foreground page, directly from a user gesture: call it from the splash Connect / Reconnect click handlers' path to `device.pair()` / `connect()` with no `await` before the chooser opens (check this path when wiring the adapter).
-- Before connecting real hardware, check the [Chrome Web Bluetooth guide](https://developer.chrome.com/docs/capabilities/bluetooth) and the [MDN Web Bluetooth API reference](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API), and review V2 and V4 capabilities (including V4 fan support) against the repository protocol. Real microphone access is also out of this release.
-- Note: an automatic PWA update reloads every window and would drop a live BLE connection.
+Done in the live-hardware phase: `src/device/bluetooth.ts`, injected at the single injection point through `src/device/select.ts`. See section 14.
 
 ## 7. Acceptance checklist
 
@@ -217,4 +215,95 @@ Also noted, not changed (outside `app/`): the Pages staging step also uploads `.
 - **Browser install UI** (Chrome, Edge): not exercised; installability is checked through CDP. Manual check 9a.
 - **Two installed app windows** (standalone): automated with two browser tabs, not installed windows. Manual check 9c.
 - **Tablet 768×1024 on a touch device**, high-DPI desktop screens: pixel comparisons ran at device scale factor 1 only.
-- **Real KMMX controller over BLE, microphone**: out of scope for this release (simulator only).
+- **Real KMMX controller over BLE**: implemented (section 14) and tested against a fake GATT server only. First real-hardware run: [`HARDWARE-TEST.md`](HARDWARE-TEST.md).
+
+## 14. Live hardware (Web Bluetooth)
+
+Branch `pwa-ble` (from `pwa-app`). The panel drives a real KMMX controller over Web Bluetooth; the simulator stays as demo mode. Nothing outside `app/` changed.
+
+### Device modes
+
+| Mode | Chosen when | Device |
+| --- | --- | --- |
+| Real suit (default) | `navigator.bluetooth` exists (Chrome / Edge on a secure origin: `localhost` or `https://`) | `createBleDevice` (`src/device/bluetooth.ts`) |
+| Demo | the address has `?demo` (the splash link **No suit nearby? Try the demo**), or the browser has no Web Bluetooth (Firefox, Safari, the LAN `http://` dev address) | `createSimulator` (`src/device/simulator.ts`), exactly the mockup |
+
+`src/device/select.ts` decides once at startup; switching reloads the page. In demo mode the page is pixel-identical to the mockup (the demo link, real-suit wording and Bluetooth behaviour only exist in real-suit mode). The Simulate demo controls show in demo mode only.
+
+### Wiring
+
+- `src/device/protocol.ts`: UUIDs (from `src/config/ble-config.js`), required/optional characteristics (from `src/core/ble.js`), pure encoders and decoders.
+- `src/device/settingsCodec.ts`: `planWrites(change, known)` turns each `DeviceWrite` into GATT writes; `decodeRead(raw)` turns a settings read into panel values; `READ_ORDER` follows the root's `readFaceState` / `readSettingsState`.
+- `src/device/bluetooth.ts`: `pair()` emits "Searching..." and calls `requestDevice({ filters: [{ services: [SERVICE] }] })` synchronously inside the Connect tap; then `gatt.connect()` (2 retries with 500 ms / 1 s backoff on a dropped link, 200 ms settle), `getPrimaryService`, discovery of 29 characteristics (9 required), notifications for Display FPS, Orientation, Viseme status and Viseme scores (listener attached before `startNotifications` and the first read), firmware commit, then `connected` and a full settings read (`settings-read` with the values). One GATT operation in flight with a 50 ms gap (`BLECharacteristicManager`); queued operations are dropped on disconnect. Writes report one `write-result` when the queue drains (busy / failure notice UX unchanged). `connect()` (Reconnect) reuses the in-memory device, else `getDevices()`, else the chooser; a remembered device that cannot be reached makes the next Reconnect open the chooser. `restart()` writes `reboot = 01`, waits 3 s and reconnects (up to 6 tries, 2.5 s apart). An unexpected `gattserverdisconnected` emits `disconnected: lost`, which opens Device disconnected. `dispose()` removes every listener and closes the link.
+- `src/state/session.ts`: read values replace the mockup defaults (not saved: the noise gate preference is only written by a user commit); device name (`KMMX V4` / `KMMX V2` from the fan characteristic, `KMMX` before pairing), id and firmware commit come from the device; orientation is the live reading minus the Recenter pose, `ready: false` shows "—"; lip-sync scores and microphone level come from the suit for a real device; mic faults change the Lip sync status text.
+- Views never call Bluetooth or microphone APIs.
+
+### Lip sync: the suit's microphone, not the browser's
+
+The root controller never calls `getUserMedia`: the firmware analyses its **own** microphone and drives the mouth itself while the Viseme characteristic is 1 (BLE_INTERFACE.md › Facial Expressions). The panel turns lip sync on/off (`viseme`), tunes it (`visemeSettings`: noise gate = threshold, Mouth size = gain, Response; `visemeScales`: AH–TH sensitivities in hundredths) and shows what the controller reports: Viseme status RMS → microphone level and history (Lip sync page), mouth opening 0–60 → Lip sync tile meter, Viseme scores → mouth-shape bars, mic 1/2 → "isn't responding" / "didn't start" status text. The browser microphone is therefore not used; there is no microphone permission to deny. This is a deliberate deviation from the phase brief (which asked for getUserMedia), because streaming browser-made mouth writes would fight the firmware's own lip sync.
+
+### Protocol coverage
+
+| Characteristic | Read | Write | Notify | Panel control |
+| --- | --- | --- | --- | --- |
+| Eye state / Mouth state | ✓ | ✓ u8 index | | Library |
+| Viseme | ✓ | ✓ 0/1 | | Lip sync switch |
+| Display brightness | ✓ | ✓ 0–100 | | Face brightness, Brightness tile |
+| Horn brightness | ✓ | ✓ 0–100 | | Horn brightness |
+| Cheek brightness | ✓ | ✓ 0–255 (= % × 2.55) | | Cheek brightness |
+| Cheek background / fade colour | ✓ | ✓ RGB | | Cheek colour, Sparkle colour |
+| Display colour mode | ✓ | ✓ 0–5 | | Effect |
+| Effect colour 1 / 2 | ✓ | ✓ RGB | | Face colours, palettes |
+| Effect option 1 / 2 / 3 | ✓ | ✓ 0–255, 0–255, 0/1 | | Thickness, Speed, Direction |
+| Motion enable flags | ✓ | ✓ bits 0–4 | | Gestures, Boop / Gestures tiles |
+| Tap sensitivity / Glitch intensity | ✓ | ✓ 0–100 | | Sliders |
+| Glitch trigger | | ✓ 0–100 (Manual effect strength) | | Glitch tile, Trigger glitch |
+| Slot machine enable | ✓ | ✓ 0/1 | | Slots |
+| Fan speed (V4) | ✓ | ✓ 0–100 | | Fan tile, Cooling fan |
+| Face sizes (V4 vector face) | ✓ | ✓ 3 bytes 50–200 | | Face size card |
+| Viseme settings v2 | ✓ | ✓ 10 bytes, read back + status | | Noise gate, Mouth size, Response |
+| Viseme scales v2 | ✓ | ✓ 11 bytes, read back | | AH–TH sensitivities |
+| Viseme status v3 | ✓ | | ✓ | Mic level, tile meter, mic faults |
+| Viseme scores | ✓ | | ✓ | Mouth-shape bars |
+| Orientation v2 | ✓ | | ✓ (2 s stale) | Head tile, Motion page |
+| Display FPS | ✓ | | ✓ | Header FPS gauge |
+| Firmware commit | ✓ | | | Device information |
+| Reboot | | ✓ 01 | | Restart |
+
+No characteristic exists for **Spin**, **Blink**, **Hearts** (preview only, the write reports success) or **Recenter** (panel-side offset). **Manual effect strength** is the Glitch trigger's value, not a stored setting.
+
+### BLE_INTERFACE.md vs the root code (root code followed)
+
+1. Viseme settings: the spec gives default threshold 700 and range 50–10000, but its "default golden bytes" `02 00 00 50 41 …` encode threshold **13**, and "every reboot restores threshold 13". The root (`viseme.js`, commit "Update noise rejection threshold range") rejects anything below 50 and its tests use 700. The adapter follows the root (50–10000); a suit that really reports 13 would show the panel defaults and fail tuning writes. Worth checking on hardware.
+2. Characteristic count: the spec says V2 24 / V4 26; the root knows 29 (the spec's summary omits Viseme scales/scores, Firmware commit, Glitch trigger etc.), and the mockup shows 25. The panel logs the real count.
+3. Required characteristics: the root requires Display brightness although its own UI never writes it; the panel does write it (Face brightness).
+4. Brightness scales: cheek brightness and effect options 1–2 are 0–255 on the wire (root sliders `max=255`); the spec only says "range depends". Horn and display brightness are 0–100.
+5. Outdated-firmware notice: the root counts a missing Face sizes characteristic on V2 boards as outdated firmware; the spec lists Face sizes as V4-only, so the panel does not warn about it on a V2 (fan absent).
+6. The spec has no Spin, Blink, Hearts or recenter command (see above); the slot machine spins only on a boop.
+
+### Auto-update during a live connection
+
+An automatic update reloads the page (M5, unchanged, no prompt), which drops the GATT link: the panel comes back at the pairing splash, as the plan accepts. Reconnect paths after the reload: **Connect** (device chooser, one click), or **Continue offline** › device button › **Reconnect** (no chooser, through `getDevices()`). `tests/hardware.spec.ts` › "after a reload (an automatic update), Reconnect finds the suit without the chooser" covers the second path; HARDWARE-TEST.md step 25–28 covers a real update.
+
+### Debug log
+
+`?debug=ble` or `localStorage['kmmx-panel:debug'] = 'ble'`: `[kmmx-ble] +1.23s …` lines for the chooser, device, discovery, every read and write (hex), notifications (at most once a second each), disconnects and failures. Off by default; nothing is logged otherwise.
+
+### Tests
+
+- Vitest: `src/device/protocol.test.ts` (every encoder/decoder, the root tests' golden packets, write plans for every control area, settings read), `src/device/bluetooth.test.ts` (adapter + session against `tests/support/fakeBluetooth.ts`: chooser in the gesture, read values, byte-exact writes, serialized writes with one result, write failure and recovery, viseme read-back mismatch, Refresh, suit microphone level / scores / faults, orientation stale and Recenter, lost link and reconnect without chooser and without duplicate listeners, getDevices after reload, unreachable → chooser, Disconnect, Restart, V2, dispose).
+- Playwright: `tests/hardware.spec.ts` (Chromium and Edge) injects the fake into the page; every other spec runs `/?demo`.
+
+### Deviations to accept
+
+1. No browser microphone (see above).
+2. Demo mode is a URL switch (`?demo`, link on the splash) rather than a toggle; the installed app starts in real-suit mode.
+3. Spin, Blink and Hearts stay preview-only on a real suit; Recenter is panel-side.
+4. Real-suit wording: device dialog note, restart text, "Bluetooth controller", "Live readings from the suit's microphone", "Pause/Resume readings" (demo mode keeps the mockup's text).
+5. The manifest description no longer says "simulated devices".
+
+### Gate results (2026-12-18, Windows 11, Node 26.14)
+
+`npm run typecheck` exit 0, `npm run lint` exit 0, `npm test` 119/119 (8 files), `npm run build` ok (precache 15 entries, 1325 KiB), `npm run test:e2e` **106/106** (the 92 earlier tests, now on `/?demo`, plus 7 hardware tests × Chromium and Edge; pixel comparisons unchanged: 77 identical, 3 at 0.003 %). Root `node --test tests/*.test.cjs` 21/21. Leak check: `grep -rlE "__fakeBt|createFakeBluetooth|fAkEiD|ignoreNextWrite|holdWrites|__permissionCalls|setFixedTime|2f6b1d|3107613|playwright|FROZEN_TIME" dist` finds nothing.
+
+Not verified: any real KMMX board, real Chrome/Edge chooser UI, Android hardware. Follow [`HARDWARE-TEST.md`](HARDWARE-TEST.md).
