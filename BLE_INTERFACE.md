@@ -193,6 +193,25 @@ and motion-feature enable flags.
 
 Notifies every 250 ms while connected. Optional: panels hide the device reading when it is absent.
 
+### Face size
+
+| Characteristic | UUID | Properties | Length |
+|---|---|---|---|
+| Face Sizes | `b9725d08-7546-4e0b-9b91-486e25012a02` | READ, WRITE | 3 bytes |
+
+| Offset | Type | Meaning |
+|---|---|---|
+| 0 | uint8 | Eye size, percent (50–200, 100 = as drawn) |
+| 1 | uint8 | Mouth size, percent (50–200) |
+| 2 | uint8 | Nose size, percent (50–200) |
+
+Always write all three bytes. A write that is not exactly 3 bytes, or has a byte outside 50–200, is rejected and
+changes nothing; after any write the readable value is the sizes in use. The controller saves the sizes in flash, so
+they survive a restart: read them on connect rather than writing defaults. Eyes scale about their own centre, the
+mouth and nose about the centre seam so their mirrored halves stay joined. The heart and googly eyes, and the
+tear, blush and spiral effects, keep their size. Optional: vector-face firmware only; panels hide the control
+when it is absent.
+
 ### LED Brightness Control
 
 | Name | UUID | Properties | Data Format | Description |
@@ -279,10 +298,11 @@ While game mode is enabled, a completed proximity boop spins the three reels. Ho
 
 ### V4 Only
 🆕 Fan Speed
+🆕 Face Sizes (vector-face firmware)
 
 **Total Characteristics:**
 - V2: 24 characteristics
-- V4: 25 characteristics (24 + fan control)
+- V4: 26 characteristics (24 + fan control + face sizes)
 
 ---
 
@@ -293,5 +313,6 @@ While game mode is enabled, a completed proximity boop spins the three reels. Ho
 | 1.0 | Initial | Original KMMX-Fursuit BLE specification (V2 hardware) |
 | 2.0 | 2026-06 | Added V4 hardware support, fan control characteristics, hardware version documentation |
 | 2.1 | 2026-07 | Added BLE-controlled slot machine game mode |
+| 2.2 | 2026-12 | Added face sizes (eye, mouth and nose size, saved on the controller) |
 
 Viseme session-only tuning revision: 2026-11-07. See protocol and compatibility above.

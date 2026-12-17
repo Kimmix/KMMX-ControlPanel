@@ -325,6 +325,51 @@
             </div>
           </div>
 
+            <!-- Face size (hidden until the firmware offers it) -->
+            <div id="faceSizeSection" class="settings-section settings-section-spaced" hidden>
+              <h3 class="section-title color-section-title">Face size</h3>
+              <button id="resetFaceSizesBtn" class="reset-colors-btn" type="button" title="Reset face size" aria-label="Reset face size" onclick="resetFaceSizes()">
+                <svg class="icon-18" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+              </button>
+              <div class="display-mode-section mt-20">
+                <div class="slider-bar">
+                  <div class="slider-label">
+                    <label for="faceEyeSlider">Eyes</label>
+                    <output id="faceEyeValue" for="faceEyeSlider">100%</output>
+                  </div>
+                  <input type="range" id="faceEyeSlider" aria-label="Eyes size" class="spiral-thickness-slider full-width" min="50" max="200" step="5"
+                  value="100">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </div>
+              </div>
+              <div class="display-mode-section mt-20">
+                <div class="slider-bar">
+                  <div class="slider-label">
+                    <label for="faceMouthSlider">Mouth</label>
+                    <output id="faceMouthValue" for="faceMouthSlider">100%</output>
+                  </div>
+                  <input type="range" id="faceMouthSlider" aria-label="Mouth size" class="spiral-thickness-slider full-width" min="50" max="200" step="5"
+                  value="100">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10c2 5 14 5 16 0"/><path d="M4 10c4 1.5 12 1.5 16 0"/></svg>
+                </div>
+              </div>
+              <div class="display-mode-section mt-20">
+                <div class="slider-bar">
+                  <div class="slider-label">
+                    <label for="faceNoseSlider">Nose</label>
+                    <output id="faceNoseValue" for="faceNoseSlider">100%</output>
+                  </div>
+                  <input type="range" id="faceNoseSlider" aria-label="Nose size" class="spiral-thickness-slider full-width" min="50" max="200" step="5"
+                  value="100">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11c0-2 2.5-3 6-3s6 1 6 3-2.5 4-6 4-6-2-6-4z"/><path d="M10 11.5h.01M14 11.5h.01"/></svg>
+                </div>
+              </div>
+            </div>
+
             <!-- Face display colors -->
             <div class="settings-section settings-section-spaced">
               <h3 class="section-title color-section-title">Face display colors</h3>

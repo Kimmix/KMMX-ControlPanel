@@ -719,6 +719,27 @@ const tapSensitivitySlider = bindSlider({
 setTapSensitivityValue = value => tapSensitivitySlider.setValue(value);
 window.setTapSensitivityValue = setTapSensitivityValue;
 
+// Face size: eyes, mouth and nose in percent (50-200, 100 = as drawn), always written together.
+const faceSizes = [100, 100, 100];
+const faceSizeSliders = ['faceEye', 'faceMouth', 'faceNose'].map((name, i) => bindSlider({
+    sliderId: `${name}Slider`,
+    valueDisplayId: `${name}Value`,
+    valueSuffix: '%',
+    onChange: value => {
+        faceSizes[i] = value;
+        window.throttledAndDebouncedSetFaceSizes?.([...faceSizes]);
+    }
+}));
+window.setFaceSizesValue = sizes => sizes.forEach((value, i) => {
+    faceSizes[i] = value;
+    faceSizeSliders[i].setValue(value);
+});
+window.resetFaceSizes = () => {
+    window.setFaceSizesValue([100, 100, 100]);
+    window.throttledAndDebouncedSetFaceSizes?.([...faceSizes]);
+    vibrateDevice();
+};
+
 const glitchIntensitySlider = bindSlider({
     sliderId: 'glitchIntensitySlider',
     valueDisplayId: 'glitchIntensityValue',

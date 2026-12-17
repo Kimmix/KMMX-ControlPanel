@@ -25,6 +25,7 @@ const characteristicDefinitions = [
   ['tapSensitivity', 'tapSensitivity', false],
   ['glitchIntensity', 'glitchIntensity', false],
   ['fanSpeed', 'fanSpeed', false],
+  ['faceSizes', 'faceSizes', false, { throttleMs: 150 }],
   ['visemeSettings', 'visemeSettings', false],
   ['visemeScales', 'visemeScales', false],
   ['visemeScores', 'visemeScores', false],
@@ -138,6 +139,7 @@ async function readSettingsState({ force = false } = {}) {
       const tapSensitivityValue = await readCharacteristic('tapSensitivity');
       const glitchIntensityValue = await readCharacteristic('glitchIntensity');
       const fanSpeedValue = await readCharacteristic('fanSpeed');
+      const faceSizesValue = await readCharacteristic('faceSizes');
 
       setHornLedBrightnessValue(hornLedBrightnessValue.getUint8(0));
       setCheekPanelBrightnessValue(cheekPanelBrightnessValue.getUint8(0));
@@ -154,6 +156,9 @@ async function readSettingsState({ force = false } = {}) {
       if (tapSensitivityValue) setTapSensitivityValue(tapSensitivityValue.getUint8(0));
       if (glitchIntensityValue) setGlitchIntensityValue(glitchIntensityValue.getUint8(0));
       if (fanSpeedValue) setFanSpeedValue(fanSpeedValue.getUint8(0));
+      const faceSizeSection = document.getElementById('faceSizeSection');
+      if (faceSizeSection) faceSizeSection.hidden = faceSizesValue?.byteLength !== 3;
+      if (faceSizesValue?.byteLength === 3) window.setFaceSizesValue?.([0, 1, 2].map(i => faceSizesValue.getUint8(i)));
 
       if (typeof updateFanControlVisibility === 'function') {
         updateFanControlVisibility(Boolean(bleManager.get('fanSpeed')));
@@ -416,6 +421,7 @@ const throttledAndDebouncedSetDisplayEffectOption2 = throttledWrite('displayEffe
 const throttledAndDebouncedSetDisplayEffectOption3 = throttledWrite('displayEffectOption3');
 const throttledAndDebouncedSetTapSensitivity = throttledWrite('tapSensitivity');
 const throttledAndDebouncedSetGlitchIntensity = throttledWrite('glitchIntensity');
+const throttledAndDebouncedSetFaceSizes = throttledWrite('faceSizes');
 Object.assign(window, {
   throttledAndDebouncedSetDisplayBrightness,
   throttledAndDebouncedSetHornLedBrightness,
@@ -428,7 +434,8 @@ Object.assign(window, {
   throttledAndDebouncedSetDisplayEffectOption2,
   throttledAndDebouncedSetDisplayEffectOption3,
   throttledAndDebouncedSetTapSensitivity,
-  throttledAndDebouncedSetGlitchIntensity
+  throttledAndDebouncedSetGlitchIntensity,
+  throttledAndDebouncedSetFaceSizes
 });
 
 // Update BLE characteristics display on About page
