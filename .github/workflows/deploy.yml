@@ -136,13 +136,20 @@ jobs:
           echo "HTML: $(wc -c < index.html) bytes"
           echo "JS total: $(find . -name "*.js" -not -path "./node_modules/*" -exec wc -c {} + | tail -1 | awk '{print $1}') bytes"
 
+      # Copy the site, minus the local-only app/ preview and its plan, into its own folder; only that folder is uploaded.
+      - name: Stage production files
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          tar --exclude=./.git --exclude=./.github --exclude=./app --exclude=./KMMX-PWA-PLAN.md --exclude=./node_modules -cf - . | tar -xf - -C "$RUNNER_TEMP/site"
+          if [ -e "$RUNNER_TEMP/site/app" ]; then echo "app/ leaked into the site"; exit 1; fi
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: ${{ runner.temp }}/site
 
       - name: Deploy to GitHub Pages
         id: deployment
