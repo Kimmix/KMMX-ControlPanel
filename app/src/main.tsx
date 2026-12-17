@@ -3,6 +3,7 @@ import { App } from './app';
 import { createSimulator } from './device/simulator';
 import { createNavigation } from './state/navigation';
 import { createPreferences } from './state/preferences';
+import { startPwa } from './pwa';
 import { createSession } from './state/session';
 import { browserStorage, loadPrefs, persistPreferences } from './state/storage';
 import './styles/global.css';
@@ -18,5 +19,8 @@ const session = createSession(createSimulator(), {
   onCommit: changes => { if (changes.gate !== undefined) preferences.micSensitivity.value = changes.gate; },
 });
 const navigation = createNavigation(window.history, () => matchMedia('(max-width: 760px)').matches);
+
+document.documentElement.dataset.build = __APP_BUILD__;
+startPwa();
 
 render(<App session={session} navigation={navigation} preferences={preferences} />, document.getElementById('app')!);

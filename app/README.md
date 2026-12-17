@@ -26,7 +26,7 @@ npx playwright install chromium   # once, for npm run test:e2e
 | `npm run preview` | Serve `dist/` at http://localhost:4183 |
 | `npm run test:e2e` | Build, start the preview, run Playwright (Chromium) tests in `tests/`. Also serves the repository root on port 4184 so the mockup can be screenshotted next to the app; comparison images land in `test-results/visual/` |
 
-Both ports are fixed (`strictPort`); stop whatever holds them if a server refuses to start. The build uses a relative base, so `dist/` works from any path.
+Both ports are fixed (`strictPort`); stop whatever holds them if a server refuses to start. The update test in `tests/pwa.spec.ts` also serves its own builds on port 4185. The build uses a relative base, so `dist/` works from any path.
 
 ## Structure
 
@@ -41,9 +41,23 @@ Both ports are fixed (`strictPort`); stop whatever holds them if a server refuse
 | `src/styles/` | Tokens, fonts, global base rules and shared animations |
 | `src/assets/` | Face artwork, dot icons and wordmark bitmaps (extracted from the mockup) |
 | `public/fonts/` | Doto, Space Grotesk and Space Mono with their OFL licences |
+| `public/icons/` | Install icons (192, 512, maskable 512, apple-touch 180), rendered from `public/favicon.png` by `node scripts/make-icons.mjs` |
+| `src/pwa.ts` | Service worker registration and automatic update |
 
 `src/main.tsx` creates the simulator and injects it into the session at startup.
 
 ## Saved preferences
 
 `src/state/storage.ts` keeps one localStorage entry, `kmmx-panel:prefs:v1` (`{ version: 1, quickLayout: { order, hidden }, customPalettes, micSensitivity }`). Only these are saved: the quick-tile order and hidden tiles, up to 8 custom palettes (`#rrggbb` for led, led2, cheekColor, sparkle) and the microphone sensitivity (the Lip sync noise gate, integer 50–10000). Each field is validated on load and falls back to its default on its own; malformed JSON, another version or unavailable storage give the defaults, and a failed write keeps the in-memory values. Changes are written as they are committed (a noise gate drag only on release). Connection, expression, device levels, readings, timers and navigation are never saved: every launch starts at the pairing splash with the mockup defaults, and history entries from an earlier launch never reopen Settings.
+
+## Install, offline and updates
+
+`vite-plugin-pwa` (generateSW) writes `manifest.webmanifest` and `sw.js` into `dist/`. The dev server has no service worker; use `npm run build` and `npm run preview` to try the PWA.
+
+- **Manifest:** id `./kmmx-panel`, standalone, theme and background `#101014`, start URL and scope `./` (the app's own folder).
+- **Offline:** the worker precaches everything startup needs (HTML, JS, CSS, the three fonts, icons, favicons and the maker GIF; not the licence texts), so after one successful load the app opens with no server.
+- **Caches:** named `kmmx-panel-precache-v2-…`; only this app's older precaches are removed. The root controller's `sw.js` and its `kmmx-control-*` caches are never touched.
+- **Updates:** `src/pwa.ts` checks for a new worker on launch and whenever the app becomes visible or focused. A new worker skips waiting and claims every window; each open window then reloads once, without a prompt (an unsaved session is lost; saved preferences stay). The reloaded page is already controlled by the new worker, so it cannot reload again. The demo "Offer an update" button is unrelated and only shows the mockup's refresh notice.
+- **Build marker:** `<html data-build>` shows `KMMX_BUILD` (or the build time); the update test builds A and B into one folder and checks two windows move from A to B.
+
+To test an update by hand: `npm run build && npm run preview`, open http://localhost:4183 in two windows, then stop the preview, run `npm run build && npm run preview` again and switch back to a window. Both reload to the new build.
