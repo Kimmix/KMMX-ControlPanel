@@ -57,7 +57,7 @@ interface SliderProps {
   disabled?: boolean;
 }
 
-/** Live app slider bar: label and value inside, inverted over the white fill. Moves locally, writes on release. */
+/** Live app slider bar: label and value inside, inverted over the white fill. Sends while moving (throttled), saves on release. */
 export function SettingSlider({ id, source, hidden, disabled }: SliderProps) {
   const session = useSession();
   const { label, min, max, step, icon }: RangeSpec = RANGES[id];
@@ -69,7 +69,7 @@ export function SettingSlider({ id, source, hidden, disabled }: SliderProps) {
       <input
         id={id} type="range" min={min} max={max} step={step} value={value} disabled={disabled}
         style={{ '--lit': rangeFill(id, value) }}
-        onInput={event => session.setSetting(id, +event.currentTarget.value)}
+        onInput={event => session.dragSetting(id, +event.currentTarget.value, source)}
         onChange={() => session.commitSetting(id, source)}
       />
     </div>

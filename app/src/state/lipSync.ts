@@ -26,6 +26,17 @@ export function micStats(samples: readonly number[]): MicStats {
   };
 }
 
+/**
+ * Top of the microphone gauge and history: room above the loudest recent reading and the noise gate,
+ * rounded up to a round step so the scale doesn't jitter, from 100 to the full 10000.
+ */
+export function micScale(samples: readonly number[], gate: number): number {
+  const need = Math.max(100, gate * 1.25, ...samples.map(n => n * 1.1));
+  const power = 10 ** Math.floor(Math.log10(need));
+  const step = [1, 1.5, 2, 3, 5, 7.5, 10].find(m => m * power >= need)! * power;
+  return Math.min(10000, step);
+}
+
 export type LipStatusInput = {
   lipFailed: boolean; lipEnabled: boolean; connected: boolean; gate: number; level: number;
   /** The suit's microphone fault (real controllers only). */

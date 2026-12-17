@@ -19,6 +19,8 @@ import { addLog, addStep, failPairing, PAIRING_IDLE, stageFor } from './pairing'
 export const FPS_HISTORY = 120;
 /** Microphone readings kept for the Lip sync page's history (the mockup's sample run length). */
 export const MIC_HISTORY = 64;
+/** While a slider moves, at most one write per setting this often (the latest value; the release always writes). */
+export const LIVE_WRITE_MS = 100;
 
 /** Degrees to one decimal (BLE_INTERFACE.md › Live orientation), without a negative zero. */
 const tenth = (angle: number) => Math.round(angle * 10) / 10 || 0;
@@ -115,6 +117,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   let pairingStarted = false;
   let lastFanSpeed = SETTINGS_DEFAULTS.cooling.fan;
   let reactionTimers: ReturnType<typeof setTimeout>[] = [];
+  const liveWrites = new Map<keyof FlatSettings, { last: number; timer?: ReturnType<typeof setTimeout>; source: WriteSource }>();
   let reactionShot = 0;
 
   const status = computed(() => connectionStatus(connection.value));
@@ -295,6 +298,40 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     return changes;
   }
 
+  /** Live edit (a colour being picked): local only; commit writes it. */
+  function setLocal<K extends keyof FlatSettings>(key: K, value: FlatSettings[K]) {
+    apply(typeof value === 'string' && key.match(/^(led|led2|cheekColor|sparkle)$/) ? colorChanges(key, value) : { [key]: value } as Partial<FlatSettings>);
+  }
+
+  /** What a write of `key` sends: its value, and both colours plus the effect for a colour (the colour rules). */
+  function changesFor(key: keyof FlatSettings): Partial<FlatSettings> {
+    const now = current();
+    const changes: Partial<FlatSettings> = { [key]: now[key] } as Partial<FlatSettings>;
+    if (key === 'led' || key === 'led2') Object.assign(changes, { led: now.led, led2: now.led2, effect: now.effect });
+    return changes;
+  }
+
+  /** Throttled write while dragging: leading edge now, then the latest value at most every LIVE_WRITE_MS. Not saved. */
+  function liveWrite(key: keyof FlatSettings, source: WriteSource) {
+    const entry = liveWrites.get(key) ?? { last: -Infinity, source };
+    entry.source = source;
+    liveWrites.set(key, entry);
+    if (entry.timer) return;
+    const send = () => {
+      entry.timer = undefined;
+      entry.last = Date.now();
+      write({ setting: 'config', changes: changesFor(key) as Record<string, SettingValue> }, entry.source);
+    };
+    const wait = entry.last + LIVE_WRITE_MS - Date.now();
+    if (wait <= 0) send();
+    else entry.timer = setTimeout(send, wait);
+  }
+
+  function cancelLiveWrite(key: keyof FlatSettings) {
+    clearTimeout(liveWrites.get(key)?.timer);
+    liveWrites.delete(key);
+  }
+
   function endReaction() {
     reactionTimers.forEach(clearTimeout);
     reactionTimers = [];
@@ -362,16 +399,16 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
       reels.value = value;
     },
 
-    /** Live edit (a slider moving, a colour being picked): local only. Use commit for the write. */
-    setSetting<K extends keyof FlatSettings>(key: K, value: FlatSettings[K]) {
-      apply(typeof value === 'string' && key.match(/^(led|led2|cheekColor|sparkle)$/) ? colorChanges(key, value) : { [key]: value } as Partial<FlatSettings>);
+    setSetting: setLocal,
+    /** A slider or marker moving: shown at once and sent to the device throttled; commit on release saves it. */
+    dragSetting<K extends keyof FlatSettings>(key: K, value: FlatSettings[K], source: WriteSource = null) {
+      setLocal(key, value);
+      liveWrite(key, source);
     },
     /** A finished edit (change event, option click): write the setting's current value. */
     commitSetting(key: keyof FlatSettings, source: WriteSource = null) {
-      const now = current();
-      const changes: Partial<FlatSettings> = { [key]: now[key] } as Partial<FlatSettings>;
-      if (key === 'led' || key === 'led2') Object.assign(changes, { led: now.led, led2: now.led2, effect: now.effect });
-      write(config(changes), source);
+      cancelLiveWrite(key);
+      write(config(changesFor(key)), source);
     },
     /** Set and write in one go (options, pills, switches). */
     changeSetting<K extends keyof FlatSettings>(key: K, value: FlatSettings[K], source: WriteSource = null) {
@@ -477,6 +514,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
 
     dispose() {
       endReaction();
+      for (const key of [...liveWrites.keys()]) cancelLiveWrite(key);
       stopLipMeter();
       stopMic();
       unsubscribe();

@@ -139,6 +139,8 @@ The 35 px are anti-aliasing of the "Face 80%" label in the Display zone picker a
 6. The per-sound mouth-shape sensitivities (AH, EE, OH, OO, TH) are live device values and are not persisted.
 7. "UI preferences" = quick-tile order and visibility only.
 8. Custom palettes persist (the mockup keeps them in memory). The header FPS reading renders at 14 px as the mockup's cascade does (see REFERENCE.md).
+9. The microphone gauge and history scale to the recent readings and the gate (`micScale` in `src/state/lipSync.ts`, 100–10000 on round steps, top value shown in the history's corner; the mockup is fixed at 10000). The scale holds still while a gate marker is dragged. Lip sync views differ from the mockup by ≤ 0.01 % (the label).
+10. Sliders, the gate markers and the mouth-shape sensitivities send to the device while they move: at most one write per setting every `LIVE_WRITE_MS` (100 ms, latest value), and the release always writes and is the only value saved. The Bluetooth queue merges a newer write into one still waiting for the same characteristic, so a drag never builds a backlog (mockup: writes on release only).
 
 ## 9. Manual checks for the user
 

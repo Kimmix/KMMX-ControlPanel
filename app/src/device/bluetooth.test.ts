@@ -151,10 +151,33 @@ describe('writes', () => {
     const results = () => events.filter(event => event.type === 'write-result');
     for (let i = 0; i < 3; i++) { fake.state.release(); await vi.advanceTimersByTimeAsync(100); }
     await settle();
-    expect(fake.state.writes).toEqual([['eyeState', '05'], ['eyeState', '08'], ['hornLedBrightness', '5a']]);
+    // Sad was still waiting when Cry came, so only the latest eye is sent.
+    expect(fake.state.writes).toEqual([['eyeState', '08'], ['hornLedBrightness', '5a']]);
     expect(fake.state.maxInFlight).toBe(1);
     expect(results()).toEqual([{ type: 'write-result', ok: true }]);
     expect(session.connection.value.busy).toBe(false);
+  });
+
+  test('a slider drag sends throttled writes and never builds a backlog', async () => {
+    await paired();
+    fake.state.holdWrites = true;
+    // 30 input events over 300 ms while the suit is slow to answer.
+    for (let i = 0; i < 30; i++) {
+      session.dragSetting('horn', 10 + i);
+      await vi.advanceTimersByTimeAsync(10);
+    }
+    // The first write is in flight; everything after it merged into one queued write.
+    expect(fake.state.inFlight).toBe(1);
+    for (let i = 0; i < 5; i++) { fake.state.release(); await vi.advanceTimersByTimeAsync(100); }
+    session.commitSetting('horn');
+    for (let i = 0; i < 3; i++) { fake.state.release(); await vi.advanceTimersByTimeAsync(100); }
+    await settle();
+    const horn = fake.state.writes.filter(([name]) => name === 'hornLedBrightness').map(([, hex]) => parseInt(hex, 16));
+    expect(horn[0]).toBe(10);
+    expect(horn.at(-1)).toBe(39);
+    expect(horn.length).toBeLessThanOrEqual(4);
+    expect(fake.state.maxInFlight).toBe(1);
+    expect(session.connection.value).toMatchObject({ busy: false, writeError: false });
   });
 
   test('a failed write shows the notice; the next change succeeds', async () => {

@@ -1,10 +1,10 @@
 import type { TargetedPointerEvent } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { DotIcon } from '../../components/ui/DotIcon';
 import { SlideToggle } from '../../components/ui/SlideToggle';
 import { useSession } from '../../state/context';
 import { formatRange, OPTION_ICONS, RANGES, rangeFill, RESPONSES, VISEMES } from '../../state/defaults';
-import { micStats } from '../../state/lipSync';
+import { micScale, micStats } from '../../state/lipSync';
 import { Card, SettingSlider, SettingSwitch, Stats } from './controls';
 import s from './Settings.module.css';
 
@@ -14,8 +14,8 @@ import s from './Settings.module.css';
 
 const GATE_MIN = RANGES.gate.min;
 const GATE_MAX = RANGES.gate.max;
-/** History bars: x = 26 + 5i, y = 110 − 88·v/10000. */
-const barY = (value: number) => 110 - 88 * value / 10000;
+/** History bars: x = 26 + 5i, y = 110 − 88·v/scale. */
+const barY = (value: number, scale: number) => 110 - 88 * Math.min(value, scale) / scale;
 const SHAPE_SLOTS = [[0, 38], [40, 24], [66, 34]] as const;
 
 export function LipPanel({ visible }: { visible: boolean }) {
@@ -32,32 +32,43 @@ export function LipPanel({ visible }: { visible: boolean }) {
   const open = level >= lip.gate;
   const gateState = open ? 'Gate open' : 'Gate closed';
   const stats = micStats(samples);
-  const bars = samples.map((n, i) => `M${26 + i * 5} 110V${barY(n)}`);
+  // The scale follows the readings and the gate, but holds still while a marker is dragged so it doesn't run away.
+  const dragScale = useRef<number | null>(null);
+  const scale = dragScale.current ?? micScale([...samples, level], lip.gate);
+  const bars = samples.map((n, i) => `M${26 + i * 5} 110V${barY(n, scale)}`);
 
   // The sample run only plays while this page shows.
   useEffect(() => { session.setView({ lipPage: visible }); }, [session, visible]);
   useEffect(() => () => session.setView({ lipPage: false }), [session]);
 
-  /** Drag on the gauge (x) or the history (y) sets the noise gate; it is written on release. */
+  /** Drag on the gauge (x) or the history (y) sets the noise gate: sent while dragging (throttled), saved on release. */
   const dragGate = (event: TargetedPointerEvent<Element>, axis: 'x' | 'y') => {
     const view = event.currentTarget;
     const rect = view.getBoundingClientRect();
     const fraction = axis === 'x'
       ? (event.clientX - rect.left) / rect.width
       : (110 - (event.clientY - rect.top) * (view as SVGSVGElement).viewBox.baseVal.height / rect.height) / 88;
-    session.setSetting('gate', Math.max(GATE_MIN, Math.min(GATE_MAX, Math.round(fraction * 10000))));
+    session.dragSetting('gate', Math.max(GATE_MIN, Math.min(GATE_MAX, Math.round(fraction * (dragScale.current ?? scale)))), 'lip-page');
   };
   const gateHandlers = (axis: 'x' | 'y') => ({
     onPointerDown: (event: TargetedPointerEvent<Element>) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
+      dragScale.current = scale;
       dragGate(event, axis);
     },
     onPointerMove: (event: TargetedPointerEvent<Element>) => {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) dragGate(event, axis);
     },
     onPointerUp: (event: TargetedPointerEvent<Element>) => {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) session.commitSetting('gate', 'lip-page');
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+      dragScale.current = null;
+      session.commitSetting('gate', 'lip-page');
+    },
+    onPointerCancel: () => {
+      if (dragScale.current === null) return;
+      dragScale.current = null;
+      session.commitSetting('gate', 'lip-page');
     },
   });
 
@@ -75,9 +86,9 @@ export function LipPanel({ visible }: { visible: boolean }) {
             <span>Level <output aria-live="off">{level}</output></span>
             <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{session.demo ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
           </div>
-          <div class={s.gauge} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={level}
-            aria-valuetext={level + ' of 10000, noise gate ' + lip.gate + ', ' + gateState} data-open={String(open)}
-            style={{ '--level': level / 100 + '%', '--gate': lip.gate / 100 + '%' }} {...gateHandlers('x')}>
+          <div class={s.gauge} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={Math.min(level, scale)}
+            aria-valuetext={level + ' of ' + scale + ', noise gate ' + lip.gate + ', ' + gateState} data-open={String(open)}
+            style={{ '--level': Math.min(100, level / scale * 100) + '%', '--gate': Math.min(100, lip.gate / scale * 100) + '%' }} {...gateHandlers('x')}>
             <div class={s.meter}><span class={s.fill} /><i class={s.marker} /></div>
           </div>
           <div class={s.gateState}><span>Noise gate · {lip.gate}</span><span>{gateState}</span></div>
@@ -88,8 +99,9 @@ export function LipPanel({ visible }: { visible: boolean }) {
                 <path d={bars.filter((_, i) => (samples[i] ?? 0) >= lip.gate).join('')} stroke="white" />
               </g>
             </g>
-            <path d={`M21 ${barY(lip.gate)}H347`} stroke="var(--accent)" stroke-width="2" />
-            <path transform={`translate(352 ${barY(lip.gate)})`} d="M0 0L6 -3.5V3.5Z" fill="var(--accent)" />
+            <path d={`M21 ${barY(lip.gate, scale)}H347`} stroke="var(--accent)" stroke-width="2" />
+            <path transform={`translate(352 ${barY(lip.gate, scale)})`} d="M0 0L6 -3.5V3.5Z" fill="var(--accent)" />
+            <text x="347" y="12" text-anchor="end" fill="#77777f" font-size="10" aria-hidden="true">{scale}</text>
           </svg>
           <p>Drag either pink marker to set the noise gate. White dots show when the gate is open.</p>
           <Stats entries={[['Minimum', stats.min], ['Average', stats.avg], ['Maximum', stats.max]]} />
@@ -117,7 +129,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
                 </span>
                 <label class={s.scale} hidden={!editing}>
                   <input id={name} type="range" min={0} max={5} step={.01} aria-label={RANGES[name].label} value={value} style={{ '--lit': rangeFill(name, value) }}
-                    onInput={event => session.setSetting(name, +event.currentTarget.value)} onChange={() => session.commitSetting(name, 'visemes')} />
+                    onInput={event => session.dragSetting(name, +event.currentTarget.value, 'visemes')} onChange={() => session.commitSetting(name, 'visemes')} />
                   <output for={name}>{formatRange(name, value)}</output>
                 </label>
               </div>

@@ -1,7 +1,16 @@
 import { expect, test } from 'vitest';
 import { initialMicSamples } from '../device/simulator';
 import { SETTINGS_DEFAULTS } from './defaults';
-import { lipStatus, micStats, rankVisemes, visemeScores } from './lipSync';
+import { lipStatus, micScale, micStats, rankVisemes, visemeScores } from './lipSync';
+
+test('mic scale: room above the readings and the gate, on a round step, 100 to 10000', () => {
+  expect(micScale([0, 13, 9], 50)).toBe(100);
+  expect(micScale([13], 700)).toBe(1000);
+  expect(micScale([1700], 700)).toBe(2000);
+  expect(micScale([1840], 700)).toBe(3000);
+  expect(micScale([4800], 50)).toBe(7500);
+  expect(micScale([20000], 10000)).toBe(10000);
+});
 
 test('scores at the defaults: base × sensitivity, ranked', () => {
   const scores = visemeScores(1840, SETTINGS_DEFAULTS.lip);

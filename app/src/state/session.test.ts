@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createSimulator } from '../device/simulator';
 import type { Device } from '../device/types';
 import { connectionStatus, DISCONNECTED } from './connection';
-import { createSession, type Session } from './session';
+import { createSession, LIVE_WRITE_MS, type Session } from './session';
 import { SETTINGS_DEFAULTS } from './defaults';
 
 let device: Device;
@@ -232,6 +232,30 @@ describe('settings', () => {
     expect(write).not.toHaveBeenCalled();
     session.commitSetting('horn');
     expect(write).toHaveBeenCalledWith({ setting: 'config', changes: { horn: 40 } });
+  });
+
+  test('dragging writes at once, then at most every LIVE_WRITE_MS with the latest value; commit saves', () => {
+    const saved: unknown[] = [];
+    session.dispose();
+    session = createSession(device, { onCommit: changes => saved.push(changes) });
+    connect();
+    const write = vi.spyOn(device, 'write');
+    const sent = () => write.mock.calls.map(([change]) => (change as unknown as { changes: { horn: number } }).changes.horn);
+    session.dragSetting('horn', 10);
+    expect(sent()).toEqual([10]);
+    session.dragSetting('horn', 11);
+    vi.advanceTimersByTime(50);
+    session.dragSetting('horn', 12);
+    expect(sent()).toEqual([10]);
+    vi.advanceTimersByTime(LIVE_WRITE_MS - 50);
+    expect(sent()).toEqual([10, 12]);
+    // Release before the next tick: the pending throttled write is replaced by the commit.
+    session.dragSetting('horn', 13);
+    session.commitSetting('horn');
+    vi.advanceTimersByTime(LIVE_WRITE_MS * 3);
+    expect(sent()).toEqual([10, 12, 13]);
+    // Only the release is saved as a preference.
+    expect(saved).toEqual([{ horn: 13 }]);
   });
 
   test('colour rules: led follows into led2 under Gradient; a colour ends a rainbow effect', () => {

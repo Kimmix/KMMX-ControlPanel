@@ -77,6 +77,8 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
   let disposed = false;
   let chain: Promise<unknown> = Promise.resolve();
   let pendingWrites = 0;
+  /** Writes waiting in the queue, by characteristic: a newer write replaces the bytes instead of queueing again. */
+  const queuedOps = new Map<CharacteristicName, WriteOp>();
   let writeFailed = false;
   let orientationTimer: ReturnType<typeof setTimeout> | undefined;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
@@ -192,6 +194,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     chars.clear();
     clearTimeout(orientationTimer);
     pendingWrites = 0;
+    queuedOps.clear();
     writeFailed = false;
     lastMic = 'ok';
     stillSent['lip-meter'] = stillSent['mic-sample'] = false;
@@ -461,7 +464,20 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       pendingWrites++;
       if (!ops.length) { log('write', change.setting, '(no characteristic, preview only)'); queueMicrotask(() => finishWrite(true)); return; }
       const gen = generation;
-      void enqueue(async () => { for (const op of ops) await runOp(op); }).then(
+      // A slider drag sends a stream of writes: one still waiting for the same characteristic just takes the newer bytes.
+      const fresh = ops.filter(op => { const waiting = queuedOps.has(op.name); queuedOps.set(op.name, op); return !waiting; });
+      if (!fresh.length) {
+        log('write', change.setting, '(merged into the queued write)');
+        void chain.then(() => { if (gen === generation) finishWrite(true); });
+        return;
+      }
+      void enqueue(async () => {
+        for (const op of fresh) {
+          const latest = queuedOps.get(op.name) ?? op;
+          queuedOps.delete(op.name);
+          await runOp(latest);
+        }
+      }).then(
         () => { if (gen === generation) finishWrite(true); },
         error => {
           if (error instanceof Disconnected || gen !== generation) return;
