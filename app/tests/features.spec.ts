@@ -337,10 +337,11 @@ test.describe('dialogs and demo controls', () => {
     const dialog = await openSimulate(page);
     await dialog.getByRole('button', { name: 'Fail next change' }).click();
     await expect(dialog.getByRole('button', { name: 'Fail next change' })).toHaveAttribute('aria-pressed', 'true');
-    await dialog.getByRole('button', { name: 'Offer an update' }).click();
     await dialog.getByRole('button', { name: 'Fan fitted' }).click();
     await dialog.getByRole('button', { name: 'Face size support' }).click();
-    await closeDialog(page);
+    // Offer an update closes the device dialog (as in the mockup), so it goes last.
+    await dialog.getByRole('button', { name: 'Offer an update' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
 
     await expect(page.getByRole('button', { name: 'Update ready — refresh panel' })).toBeVisible();
     await expect(page.locator('[data-name="Fan"]')).toBeHidden();

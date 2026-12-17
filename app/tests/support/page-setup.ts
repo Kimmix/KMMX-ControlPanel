@@ -1,12 +1,18 @@
 import type { Page } from '@playwright/test';
 
 export const MOCKUP_URL = 'http://localhost:4184/mockups/nothing-mockup.html';
+/** The wall-clock time every test page sees (Date.now / new Date); timers keep running. */
+export const FROZEN_TIME = new Date('2026-12-17T12:00:00Z');
 
 /**
- * Test-only: replace Math.random with a seeded generator so splash seeds, sparkle masks and shuffles
- * repeat, and record any call that would need a hardware permission.
+ * Test-only: freeze the wall clock (Date) with Playwright's clock, replace Math.random with a seeded
+ * generator so splash seeds, sparkle masks and shuffles repeat, and record any call that would need a
+ * hardware permission. Nothing here ships in the app: it is injected into the page by Playwright.
+ * Simulated timers (pairing steps, writes, telemetry) still run at normal speed; Vitest checks their
+ * timing with fake timers.
  */
 export async function preparePage(page: Page): Promise<void> {
+  await page.clock.setFixedTime(FROZEN_TIME);
   await page.addInitScript(() => {
     let seed = 0x2f6b1d;
     Math.random = () => {

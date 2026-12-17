@@ -10,10 +10,11 @@ import { serveDir, type DirServer } from './support/serve-dir';
 
 // Milestone 5: install and update the PWA (KMMX-PWA-PLAN.md › Install and update the PWA).
 // The first tests use the production preview (npm run preview); the update test builds two versions
-// into one directory of its own and serves them in turn at http://localhost:4185.
+// into one directory of its own and serves them in turn at http://localhost:4185 (Edge: 4186).
 
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
-const UPDATE_PORT = 4185;
+/** 4185 for Chromium; each other browser project names its own port (playwright.config.ts metadata), so projects can run side by side. */
+const updatePort = () => (test.info().project.metadata as { updatePort?: number }).updatePort ?? 4185;
 const FONTS = ['900 40px Doto', '16px "Space Grotesk"', '600 16px "Space Grotesk"', '13px "Space Mono"'];
 
 const controlled = (page: Page) => page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -87,7 +88,9 @@ test('the manifest is installable and the service worker controls the page', asy
   // Chromium's own installability check and manifest parser.
   const cdp = await context.newCDPSession(page);
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-  expect(installabilityErrors).toEqual([]);
+  // Edge reports "in-incognito" for Playwright's off-the-record test profile (Chromium does not); that is the
+  // test browser, not the app. Real installs are checked by hand (docs/HANDOFF.md › Manual checks).
+  expect(installabilityErrors.filter(error => error.errorId !== 'in-incognito')).toEqual([]);
   const parsed = await cdp.send('Page.getAppManifest', {});
   expect(parsed.errors).toEqual([]);
   expect(parsed.url).toBe('http://localhost:4183/manifest.webmanifest');
@@ -140,8 +143,9 @@ test.describe('automatic update', () => {
   });
 
   function buildInto(marker: string): void {
+    // --bypass-lock: the Chromium and Edge update tests build at the same time, each into its own temp dir.
     const vite = join(APP_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
-    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], {
+    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error', '--bypass-lock'], {
       cwd: APP_DIR, env: { ...process.env, KMMX_BUILD: marker }, encoding: 'utf8',
     });
     if (result.status !== 0) throw new Error('vite build failed: ' + result.stderr + result.stdout);
@@ -152,7 +156,7 @@ test.describe('automatic update', () => {
     watchErrors(page);
     await preparePage(page);
     page.on('load', () => { loads[index] = (loads[index] ?? 0) + 1; });
-    await page.goto(`http://localhost:${UPDATE_PORT}/`);
+    await page.goto(`http://localhost:${updatePort()}/`);
     await controlled(page);
     return page;
   }
@@ -160,7 +164,7 @@ test.describe('automatic update', () => {
   test('two open windows reload once to the new build, keep preferences and start offline', async ({ context }) => {
     test.setTimeout(120_000);
     buildInto('build-A');
-    server = await serveDir(dir, UPDATE_PORT);
+    server = await serveDir(dir, updatePort());
     const loads: number[] = [];
     const first = await open(context, loads, 0);
     const second = await open(context, loads, 1);
@@ -178,7 +182,7 @@ test.describe('automatic update', () => {
     // Version B replaces A in the same directory, served again at the same origin.
     await server.close();
     buildInto('build-B');
-    server = await serveDir(dir, UPDATE_PORT);
+    server = await serveDir(dir, updatePort());
     expect(loads).toEqual([1, 1]);
 
     // Returning to the app checks for an update; nothing is clicked or confirmed.

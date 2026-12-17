@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { permissionCalls, preparePage } from './support/page-setup';
+import { FROZEN_TIME, permissionCalls, preparePage } from './support/page-setup';
 
 // Milestone 2: both entry paths reach the face page with no permission prompt, and a library
 // selection reaches the face preview (offline: locally only; paired: with a simulated write).
@@ -19,6 +19,20 @@ test.beforeEach(async ({ page, context }) => {
 test.afterEach(async ({ page }) => {
   expect(await permissionCalls(page)).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('tests run with a frozen wall clock and seeded randomness', async ({ page }) => {
+  const sample = () => page.evaluate(() => ({ now: Date.now(), date: new Date().toISOString() }));
+  const first = await sample();
+  await page.waitForTimeout(300);
+  expect(await sample()).toEqual(first);
+  expect(first.date).toBe(FROZEN_TIME.toISOString());
+  // The seeded generator restarts on every load, so a reload repeats the same sequence.
+  const draw = () => page.evaluate(() => [Math.random(), Math.random(), Math.random()]);
+  await page.reload();
+  const a = await draw();
+  await page.reload();
+  expect(await draw()).toEqual(a);
 });
 
 test('Continue offline, then choose an eye', async ({ page }) => {
