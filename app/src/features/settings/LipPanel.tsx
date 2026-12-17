@@ -8,8 +8,9 @@ import { micStats } from '../../state/lipSync';
 import { Card, SettingSlider, SettingSwitch, Stats } from './controls';
 import s from './Settings.module.css';
 
-// Lip sync (docs/REFERENCE.md › Lip sync): status, the simulated microphone sample with its noise gate,
-// mouth-shape scores with their sensitivities, and tuning. No microphone is used.
+// Lip sync (docs/REFERENCE.md › Lip sync): status, the microphone level with its noise gate, mouth-shape
+// scores with their sensitivities, and tuning. Demo: the mockup's sample run. A real suit: the suit's own
+// microphone, reported by the controller (viseme status and scores); the browser's microphone is never used.
 
 const GATE_MIN = RANGES.gate.min;
 const GATE_MAX = RANGES.gate.max;
@@ -68,11 +69,11 @@ export function LipPanel({ visible }: { visible: boolean }) {
       </Card>
 
       <Card title="Microphone level" reset={['gate']} source="lip-page" off={off}>
-        <p>{connected ? 'Sample readings · no microphone access' : 'Unavailable'}</p>
+        <p>{!connected ? 'Unavailable' : session.demo ? 'Sample readings · no microphone access' : 'Live readings from the suit’s microphone'}</p>
         <div class={s.micSample} hidden={!connected}>
           <div class={'flex items-center justify-between gap-3 ' + s.control}>
             <span>Level <output aria-live="off">{level}</output></span>
-            <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{playing ? 'Pause sample' : 'Play sample'}</button>
+            <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{session.demo ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
           </div>
           <div class={s.gauge} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={level}
             aria-valuetext={level + ' of 10000, noise gate ' + lip.gate + ', ' + gateState} data-open={String(open)}

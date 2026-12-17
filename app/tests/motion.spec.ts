@@ -26,7 +26,7 @@ test.afterAll(() => {
 
 test('splash: idle breath, pairing run and handoff at normal speed', async ({ page }) => {
   await preparePage(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   const field = '[data-splash] canvas';
   await expect(page.locator(field)).toBeVisible();
   const idleA = await canvasImage(page, field);
@@ -64,7 +64,7 @@ test('splash: idle breath, pairing run and handoff at normal speed', async ({ pa
 
 test('Settings dissolve and the logo pulse run at normal speed', async ({ page }) => {
   await preparePage(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await page.getByRole('button', { name: 'Continue offline' }).click();
   await expect(page.locator('[data-splash]')).toHaveCount(0);
   await page.waitForTimeout(1600);

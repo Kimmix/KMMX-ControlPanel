@@ -41,7 +41,7 @@ export function QuickSettings() {
   const live = lip.lipEnabled && connected && meter;
   const fan = cooling.fan;
   const gestures = GESTURES.filter(key => motion[key]).length;
-  const { pitch, roll } = session.orientation.value;
+  const { pitch, roll, ready } = session.orientation.value;
   const reaction = session.reaction.value;
   const layout = prefs.quickLayout.value;
   const unavailable: QuickTile[] = session.capabilities.value.fan ? [] : ['Fan'];
@@ -97,11 +97,11 @@ export function QuickSettings() {
         ];
       case 'Head':
         return [
-          { 'aria-label': 'Head: pitch ' + degrees(pitch) + ', roll ' + degrees(roll) + '. Tap to recenter.', onClick: session.recenter },
+          { 'aria-label': ready ? 'Head: pitch ' + degrees(pitch) + ', roll ' + degrees(roll) + '. Tap to recenter.' : 'Head: no reading.', onClick: session.recenter },
           <>
             <span class="flex items-center justify-between gap-3">
               <svg class={'icon ' + styles.head} viewBox="0 0 9 9" aria-hidden="true"><DotRows rows={horizonRows(pitch, roll)} /></svg>
-              <small>{pitch || roll ? degrees(pitch) + ' ' + degrees(roll) : 'Level'}</small>
+              <small>{!ready ? '—' : pitch || roll ? degrees(pitch) + ' ' + degrees(roll) : 'Level'}</small>
             </span>
             Head
           </>,

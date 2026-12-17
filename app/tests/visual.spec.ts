@@ -128,7 +128,7 @@ async function capture(browser: Browser, viewport: Viewport, kind: Kind, path: t
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'reduce', colorScheme: 'dark', baseURL: 'http://localhost:4183/' });
   const page = await context.newPage();
   await preparePage(page);
-  await page.goto(kind === 'app' ? '/' : MOCKUP_URL);
+  await page.goto(kind === 'app' ? '/?demo' : MOCKUP_URL);
   await settle(page);
   const shots: Shot[] = [];
   await path(page, kind, shots).catch(error => { throw new Error(`${kind} at ${shots.at(-1)?.view ?? 'start'}: ${String(error)}`); });

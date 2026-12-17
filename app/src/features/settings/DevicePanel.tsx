@@ -23,7 +23,7 @@ export function bleRows(session: Session, fps: number | undefined): BleRow[] {
   const d = session.settings.value.display, lip = session.settings.value.lip, motion = session.settings.value.motion;
   const caps = session.capabilities.value;
   const { eyes, mouth } = session.expression.value;
-  const { pitch, roll } = session.orientation.value;
+  const { pitch, roll, ready } = session.orientation.value;
   return [
     ['Firmware commit', 'b9725d09-7546-4e0b-9b91-486e25012a02', () => session.firmwareCommit],
     ['Eye state', '49a36bb2-1c66-4e5c-8ff3-28e55a64beb3', () => EYES.indexOf(eyes)],
@@ -47,7 +47,7 @@ export function bleRows(session: Session, fps: number | undefined): BleRow[] {
     ['Fan speed', 'f1f2f3f4-a1a2-4b1b-c1c2-d1d2d3d4d5f1', () => session.settings.value.cooling.fan, () => caps.fan],
     ['Face sizes', 'b9725d08-7546-4e0b-9b91-486e25012a02', () => [d.faceEye, d.faceMouth, d.faceNose].join(' / '), () => caps.faceSize],
     ['Display FPS', 'b9725d07-7546-4e0b-9b91-486e25012a02 · notify', () => fps ?? '—'],
-    ['Orientation', 'b9725d04-7546-4e0b-9b91-486e25012a02 · notify', () => degrees(pitch) + ' ' + degrees(roll)],
+    ['Orientation', 'b9725d04-7546-4e0b-9b91-486e25012a02 · notify', () => (ready ? degrees(pitch) + ' ' + degrees(roll) : '—')],
     ['Viseme scores', 'b9725d05-7546-4e0b-9b91-486e25012a02 · notify', () => session.scores.value.join(' ') || '—'],
     ['Viseme status', 'b9725d03-7546-4e0b-9b91-486e25012a02 · notify', () => (lip.lipEnabled ? 'On' : 'Off')],
   ];
@@ -91,7 +91,7 @@ export function DevicePanel() {
   return (
     <>
       <Card title={session.deviceName}>
-        <p>Simulated controller</p>
+        <p>{session.demo ? 'Simulated controller' : 'Bluetooth controller'}</p>
         <Stats entries={[['Device name', session.deviceName], ['Connection', session.status.value.long, true]]} />
         <button type="button" class={s.build} onClick={() => { if (paired) setFullId(on => !on); }}>
           <span>Device ID</span>
@@ -128,7 +128,7 @@ export function DevicePanel() {
             ))}
           </dl>
           <Option class={s.option} icon="reset" disabled={!connected}
-            onClick={() => { setRefreshCount(n => n + 1); setRefreshed('Values refreshed at ' + new Date().toLocaleTimeString()); }}>Refresh values</Option>
+            onClick={() => { session.refresh(); setRefreshCount(n => n + 1); setRefreshed('Values refreshed at ' + new Date().toLocaleTimeString()); }}>Refresh values</Option>
           <p class={s.bleStatus} role="status">{refreshed}</p>
         </div>
       </details>

@@ -7,7 +7,7 @@ const REFERENCE_URL = 'http://localhost:4184/';
 /** Specs for the Android emulation projects only. */
 const MOBILE = /mobile\.spec\.ts$/;
 /** Functional specs that also run in Edge: flows, features (incl. keyboard and touch), persistence, PWA. */
-const EDGE = /(smoke|flows|features|persistence|pwa)\.spec\.ts$/;
+const EDGE = /(smoke|flows|features|persistence|pwa|hardware)\.spec\.ts$/;
 /** Android Chrome emulation: Playwright's Pixel 7 profile (Android UA, touch, isMobile) at the phone reference sizes. */
 const pixel7 = (width: number, height: number) => ({ ...devices['Pixel 7'], viewport: { width, height }, screen: { width, height } });
 

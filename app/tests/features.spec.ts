@@ -56,7 +56,7 @@ test.describe('dashboard', () => {
   test.use({ viewport: PHONE });
 
   test('quick tiles change the device and Edit reorders what shows', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await connect(page);
     const fan = tiles(page).getByRole('button', { name: /% Fan$|^Off Fan$/ });
     await expect(fan).toHaveAccessibleName('35% Fan');
@@ -88,7 +88,7 @@ test.describe('dashboard', () => {
   });
 
   test('the Lip sync tile opens Settings › Lip sync without a phone history entry', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await tiles(page).getByRole('button', { name: /Lip sync$/ }).click();
     await expect(panel(page, 'lip')).toBeVisible();
@@ -104,7 +104,7 @@ test.describe('dashboard', () => {
       const context = await browser.newContext({ viewport: PHONE, reducedMotion });
       const page = await context.newPage();
       await preparePage(page);
-      await page.goto('/');
+      await page.goto('/?demo');
       await connect(page);
       const reading = page.locator('[aria-labelledby=quickTitle] [data-name="Lip sync"] button span').first();
       const seen = new Set<string>();
@@ -122,7 +122,7 @@ test.describe('dashboard', () => {
 test.describe('Settings navigation', () => {
   test('phone: list and category are history levels, Back walks them in order', async ({ page }) => {
     await page.setViewportSize(PHONE);
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await settingsButton(page).click();
     await expect(page.locator('main')).toBeHidden();
@@ -151,7 +151,7 @@ test.describe('Settings navigation', () => {
 
   test('desktop: categories beside the list, one history level; the home mark closes Settings', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await settingsButton(page).click();
     await expect(panel(page, 'display')).toBeVisible();
@@ -173,7 +173,7 @@ test.describe('Settings navigation', () => {
 test.describe('Settings categories', () => {
   test.use({ viewport: DESKTOP });
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await connect(page);
     await settingsButton(page).click();
   });
@@ -290,7 +290,7 @@ test.describe('dialogs and demo controls', () => {
   test.use({ viewport: PHONE });
 
   test('device dialog traps focus and returns it to the device button', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await device(page).focus();
     await page.keyboard.press('Enter');
@@ -309,7 +309,7 @@ test.describe('dialogs and demo controls', () => {
   });
 
   test('restart confirm, lose connection and reconnect', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await connect(page);
     await device(page).click();
     await page.getByRole('button', { name: 'Restart', exact: true }).click();
@@ -332,7 +332,7 @@ test.describe('dialogs and demo controls', () => {
   });
 
   test('fail next change, offer an update, and capability toggles', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?demo');
     await connect(page);
     const dialog = await openSimulate(page);
     await dialog.getByRole('button', { name: 'Fail next change' }).click();
@@ -358,7 +358,7 @@ test.describe('dialogs and demo controls', () => {
 test.describe('keyboard, sticky regions and touch', () => {
   test('tab order reaches header, preview and tiles with a visible focus ring', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await page.locator('.skip-link').focus();
     const order: string[] = [];
@@ -378,7 +378,7 @@ test.describe('keyboard, sticky regions and touch', () => {
 
   test('phone: header hides while scrolling down, preview and the library head stay stuck', async ({ page }) => {
     await page.setViewportSize(PHONE);
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     const preview = page.locator('main canvas').first();
     await page.mouse.wheel(0, 600);
@@ -393,7 +393,7 @@ test.describe('keyboard, sticky regions and touch', () => {
 
   test('desktop Settings: the category list stays beside a long category', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 700 });
-    await page.goto('/');
+    await page.goto('/?demo');
     await offline(page);
     await settingsButton(page).click();
     const nav = page.getByRole('navigation', { name: 'Settings categories' });
@@ -409,7 +409,7 @@ test.describe('keyboard, sticky regions and touch', () => {
     const context = await browser.newContext({ viewport: DESKTOP, hasTouch: true });
     const page = await context.newPage();
     await preparePage(page);
-    await page.goto('/');
+    await page.goto('/?demo');
     await connect(page);
     await settingsButton(page).click();
     await category(page, 'lip').click();

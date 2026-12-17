@@ -1,6 +1,6 @@
 import { render } from 'preact';
 import { App } from './app';
-import { createSimulator } from './device/simulator';
+import { chooseDevice } from './device/select';
 import { createNavigation } from './state/navigation';
 import { createPreferences } from './state/preferences';
 import { startPwa } from './pwa';
@@ -13,8 +13,8 @@ const storage = browserStorage();
 const preferences = createPreferences(loadPrefs(storage));
 persistPreferences(preferences, storage);
 
-// The simulator is the device for this release; a Web Bluetooth adapter can be injected here later.
-const session = createSession(createSimulator(), {
+// The single injection point: a real suit over Web Bluetooth, or the simulator in demo mode (device/select.ts).
+const session = createSession(chooseDevice(), {
   initial: { gate: preferences.micSensitivity.peek() },
   onCommit: changes => { if (changes.gate !== undefined) preferences.micSensitivity.value = changes.gate; },
 });

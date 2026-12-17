@@ -8,7 +8,8 @@ import { createLedField, FLY_DELAY, FLY_MS, type LedField } from './ledField';
 import styles from './Splash.module.css';
 
 // Pairing splash (03 Console in splash-ideas.html): the LED field with readable status, six steps and the
-// boot log. Connect runs the simulated pairing; Continue offline goes straight to the panel.
+// boot log. Connect pairs (the browser's device chooser for a real suit, the simulated run in demo mode);
+// Continue offline goes straight to the panel. With a real suit a link opens the demo (?demo).
 
 const SPLASH_EXIT_MS = 300;
 const REDUCED_LEAVE_MS = 600;
@@ -28,7 +29,7 @@ interface SplashProps {
 
 export function Splash({ deviceName, markBox, onRelease, onBoot, onClosed }: SplashProps) {
   const session = useSession();
-  const { percent, lines } = session.pairing.value;
+  const { percent, lines, error } = session.pairing.value;
   const stage = session.pairingStage.value;
   const busy = stage !== 'idle';
   const [phase, setPhase] = useState<'shown' | 'flying' | 'fading'>('shown');
@@ -73,7 +74,7 @@ export function Splash({ deviceName, markBox, onRelease, onBoot, onClosed }: Spl
 
   const pair = () => { if (!session.pair()) field.current?.nudge(); };
   const step = PAIRING_STEPS.indexOf(percent as (typeof PAIRING_STEPS)[number]);
-  const [title, body] = copy(stage, percent, deviceName);
+  const [title, body] = copy(stage, percent, deviceName, error);
 
   return (
     <section ref={section} class={[styles.splash, phase !== 'shown' && styles.flying, phase === 'fading' && styles.fading].filter(Boolean).join(' ')}
@@ -110,6 +111,7 @@ export function Splash({ deviceName, markBox, onRelease, onBoot, onClosed }: Spl
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
           </button>
         </div>
+        {!session.demo && <a class={styles.demo} href="?demo">No suit nearby? Try the demo</a>}
         <div class={styles.logBox} aria-hidden="true">
           <p class={styles.logTitle}>Boot log</p>
           <ol class={styles.log}>
@@ -125,9 +127,9 @@ export function Splash({ deviceName, markBox, onRelease, onBoot, onClosed }: Spl
 
 const LOADING: Record<number, string> = { 65: 'Reading the suit’s services.', 75: 'Syncing your settings.', 90: 'Reading face and fan state.' };
 
-function copy(stage: PairingStage, percent: number, deviceName: string): [string, string] {
+function copy(stage: PairingStage, percent: number, deviceName: string, error?: string): [string, string] {
   switch (stage) {
-    case 'idle': return ['Tap to pair', "Turn on the suit, then choose it from your browser's device list."];
+    case 'idle': return ['Tap to pair', error ?? "Turn on the suit, then choose it from your browser's device list."];
     case 'search': return ['Searching', "Choose your suit in the browser's device list."];
     case 'connect': return ['Connecting', 'Opening a link to ' + deviceName + '.'];
     case 'load': return ['Loading', LOADING[percent] ?? ''];

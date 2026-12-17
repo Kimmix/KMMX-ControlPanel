@@ -41,7 +41,7 @@ test.afterEach(async ({ page }) => {
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test('palette, layout and sensitivity survive a reload; connection, levels and navigation reset', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?demo');
   await atSplash(page);
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.locator('[data-splash]')).toHaveCount(0, { timeout: 12_000 });
@@ -118,7 +118,7 @@ test('a corrupted stored value gives a clean start and is replaced', async ({ pa
       sessionStorage.setItem('seeded', '1');
     }
   }, KEY);
-  await page.goto('/');
+  await page.goto('/?demo');
   await atSplash(page);
   await offline(page);
   expect(await shownTiles(page)).toEqual(['Lip sync', 'Fan', 'Glitch', 'Head']);
@@ -135,7 +135,7 @@ test('invalid fields fall back alone', async ({ page }) => {
       micSensitivity: 99999,
     }));
   }, KEY);
-  await page.goto('/');
+  await page.goto('/?demo');
   await offline(page);
   expect(await shownTiles(page)).toEqual(['Fan', 'Lip sync', 'Glitch', 'Head']);
   await settingsButton(page).click();
@@ -149,7 +149,7 @@ test('blocked storage: the app starts with defaults and keeps changes in memory'
     Storage.prototype.getItem = () => { throw new DOMException('blocked', 'SecurityError'); };
     Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
   });
-  await page.goto('/');
+  await page.goto('/?demo');
   await atSplash(page);
   await offline(page);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();

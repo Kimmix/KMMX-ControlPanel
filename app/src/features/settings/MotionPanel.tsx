@@ -16,7 +16,7 @@ const SHAKE_MS = 260;
 export function MotionPanel({ visible }: { visible: boolean }) {
   const session = useSession();
   const motion = session.settings.value.motion;
-  const { pitch, roll } = session.orientation.value;
+  const { pitch, roll, ready } = session.orientation.value;
   const [glitch, setGlitch] = useState<number | null>(null);
   const demo = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -51,9 +51,9 @@ export function MotionPanel({ visible }: { visible: boolean }) {
   return (
     <>
       <Card title="Head orientation">
-        <p>Sample angles from the motion sensor.</p>
+        <p>{session.demo ? 'Sample angles from the motion sensor.' : ready ? 'Live angles from the motion sensor.' : 'Head movement readings are unavailable.'}</p>
         <Horizon pitch={pitch} roll={roll} />
-        <Stats entries={[['Pitch', degrees(pitch), true], ['Roll', degrees(roll), true]]} />
+        <Stats entries={[['Pitch', ready ? degrees(pitch) : '—', true], ['Roll', ready ? degrees(roll) : '—', true]]} />
         <Option class={s.option} onClick={session.recenter}>Recenter</Option>
       </Card>
 

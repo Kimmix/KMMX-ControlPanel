@@ -43,7 +43,7 @@ test.beforeEach(async ({ page, context }) => {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await preparePage(page);
-  await page.goto('/');
+  await page.goto('/?demo');
 });
 test.afterEach(async ({ page }) => {
   expect(await permissionCalls(page)).toEqual([]);

@@ -61,7 +61,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('the manifest is installable and the service worker controls the page', async ({ page, context }) => {
   watchErrors(page);
   await preparePage(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await controlled(page);
 
   const href = await page.locator('link[rel=manifest]').getAttribute('href');
@@ -109,7 +109,7 @@ test('the manifest is installable and the service worker controls the page', asy
 test('after the first load the app starts offline, with fonts, Continue offline and pairing', async ({ page, context }) => {
   watchErrors(page);
   await preparePage(page);
-  await page.goto('/');
+  await page.goto('/?demo');
   await controlled(page);
   // Precaching finished: the worker only activates once every file is cached.
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -156,7 +156,7 @@ test.describe('automatic update', () => {
     watchErrors(page);
     await preparePage(page);
     page.on('load', () => { loads[index] = (loads[index] ?? 0) + 1; });
-    await page.goto(`http://localhost:${updatePort()}/`);
+    await page.goto(`http://localhost:${updatePort()}/?demo`);
     await controlled(page);
     return page;
   }

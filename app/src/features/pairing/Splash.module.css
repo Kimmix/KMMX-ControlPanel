@@ -32,6 +32,9 @@
   font-weight: 600; white-space: nowrap;
 }
 .action.offline { background: #24242a; color: var(--paper) }
+/* Real-suit mode only (not in the mockup): the way into the simulator. */
+.demo { justify-self: start; font: 13px var(--mono); color: var(--soft); text-decoration: underline; text-underline-offset: 3px }
+.demo:hover { color: var(--paper) }
 .log {
   --lines: 5; list-style: none; margin: 0; padding: 0; height: calc(var(--lines) * 1.6em); overflow: hidden;
   display: flex; flex-direction: column; justify-content: flex-end; font: 13px/1.6 var(--mono); color: #a3a1b2;
