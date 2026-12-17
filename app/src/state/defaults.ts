@@ -55,6 +55,9 @@ export interface DeviceSettings {
   cooling: CoolingSettings;
 }
 
+/** Every setting in one flat record (keys are unique across categories). */
+export type FlatSettings = DisplaySettings & LipSettings & MotionSettings & CoolingSettings;
+
 export type SettingsCategory = keyof DeviceSettings;
 /** Every setting key, across categories (keys are unique, as in the mockup). */
 export type SettingKey = { [C in SettingsCategory]: keyof DeviceSettings[C] }[SettingsCategory];
