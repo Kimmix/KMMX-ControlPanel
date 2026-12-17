@@ -27,10 +27,12 @@ Open it in the browser, tap to connect, and drive the suit's face. No app store,
 Use the hosted app at **[kimmix-control.anthro.asia](https://kimmix-control.anthro.asia)**, or run it locally:
 
 ```bash
-python -m http.server 8000
+cd app
+npm ci
+npm run dev
 ```
 
-Open `http://localhost:8000`, tap the splash screen, and pick the **KMMX** device.
+Open `http://localhost:5183`, tap **Connect**, and pick the **KMMX** device. Add `?demo` to try it without a suit.
 
 > [!NOTE]
 > Web Bluetooth needs Chrome, Edge, or Opera and a secure context. `localhost` counts as secure for development.
@@ -63,25 +65,20 @@ notice. No settings are migrated from the old RAM-only adaptive system.
 
 ## Development
 
-```bash
-node --test tests/*.test.cjs
-```
-
-Covers session settings, status decoding, and panel feedback (Node 24 or newer; no package install).
+The app is a Vite + Preact + TypeScript PWA in [`app/`](app/). Scripts, structure and testing are in
+[app/README.md](app/README.md) and [app/docs/HANDOFF.md](app/docs/HANDOFF.md). Pushing to `main`
+builds `app/` and deploys it to GitHub Pages.
 
 ```text
 KMMX-ControlPanel/
-├── index.html · manifest.json · sw.js
-├── src/
-│   ├── config/     BLE UUIDs, expressions, mouth states
-│   ├── core/       app, BLE, controls, navigation, viseme
-│   ├── managers/
-│   └── utils/
-└── asset/          css, svg
+├── app/            the PWA (source, tests, docs)
+├── mockups/        design references (the visual tests compare against nothing-mockup.html)
+├── asset/ · favicon*.png   artwork the mockups load
+└── assets/         README images
 ```
 
-BLE UUIDs live in `src/config/ble-config.js`. Byte layouts and compatibility are in
-[BLE_INTERFACE.md](BLE_INTERFACE.md).
+BLE UUIDs live in `app/src/device/protocol.ts`. Byte layouts and compatibility are in
+[BLE_INTERFACE.md](BLE_INTERFACE.md). The previous plain-JS controller is at tag `1.0`.
 
 ---
 

@@ -70,7 +70,7 @@ test('the manifest is installable and the service worker controls the page', asy
   expect(response.ok()).toBe(true);
   const manifest = await response.json();
   expect(manifest).toMatchObject({
-    id: './kmmx-panel', name: 'KMMX Control Panel', short_name: 'KMMX Panel', start_url: './', scope: './',
+    id: '/', name: 'KMMX Control Panel', short_name: 'KMMX Panel', start_url: './', scope: './',
     display: 'standalone', theme_color: '#101014', background_color: '#101014',
   });
   const icons = manifest.icons as { src: string; sizes: string; purpose: string }[];
@@ -104,6 +104,17 @@ test('the manifest is installable and the service worker controls the page', asy
   expect(worker.script).toBe('http://localhost:4183/sw.js');
   expect(worker.caches.length).toBeGreaterThan(0);
   expect(worker.caches.every(name => name.startsWith('kmmx-panel-'))).toBe(true);
+});
+
+test("the previous controller's caches are removed once this worker takes over", async ({ page }) => {
+  watchErrors(page);
+  await preparePage(page);
+  await page.goto('/?demo');
+  await controlled(page);
+  await page.evaluate(async () => { await caches.open('kmmx-control-v1.0.95'); await caches.open('kmmx-runtime-v1'); });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => caches.keys())).not.toContainEqual(expect.stringMatching(/^kmmx-(control|runtime)-/));
+  expect(await page.evaluate(() => caches.keys())).toContainEqual(expect.stringMatching(/^kmmx-panel-/));
 });
 
 test('after the first load the app starts offline, with fonts, Continue offline and pairing', async ({ page, context }) => {

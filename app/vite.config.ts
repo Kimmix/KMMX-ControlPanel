@@ -25,8 +25,8 @@ export default defineConfig({
       // The glob below already lists the icons; the plugin adds manifest.webmanifest itself.
       includeManifestIcons: false,
       manifest: {
-        // Stable identity, separate from the root controller (whose id is its start_url, "/").
-        id: './kmmx-panel',
+        // Same identity as the previous controller (its id was its start_url, "/"), so existing installs update in place.
+        id: '/',
         name: 'KMMX Control Panel',
         short_name: 'KMMX Panel',
         description: 'KMMX face panel controller over Web Bluetooth, with a demo mode.',

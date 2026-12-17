@@ -1,6 +1,6 @@
 # KMMX Control Panel app (preview)
 
-Preact + TypeScript + Tailwind rebuild of [`mockups/nothing-mockup.html`](../mockups/nothing-mockup.html), following [`KMMX-PWA-PLAN.md`](../KMMX-PWA-PLAN.md). It controls a real KMMX suit over Web Bluetooth and keeps the mockup's simulator as a demo mode. It runs locally only: the GitHub Pages workflow leaves `app/` out of the deployed site. The root controller (`../index.html`, `../src`, `../sw.js`) is unchanged.
+Preact + TypeScript + Tailwind rebuild of [`mockups/nothing-mockup.html`](../mockups/nothing-mockup.html), following [`KMMX-PWA-PLAN.md`](../KMMX-PWA-PLAN.md). It controls a real KMMX suit over Web Bluetooth and keeps the mockup's simulator as a demo mode. Since 2.0 it is the deployed site: the GitHub Pages workflow builds `app/` and publishes `app/dist` (plus `CNAME`) at the site root. The previous plain-JS controller was removed from the repo; it is available at git tag `1.0`.
 
 The mockup's screens, ranges, timings, breakpoints and assets are recorded in [`docs/REFERENCE.md`](docs/REFERENCE.md).
 
@@ -62,9 +62,9 @@ Both ports are fixed (`strictPort`); stop whatever holds them if a server refuse
 
 `vite-plugin-pwa` (generateSW) writes `manifest.webmanifest` and `sw.js` into `dist/`. The dev server has no service worker; use `npm run build` and `npm run preview` to try the PWA.
 
-- **Manifest:** id `./kmmx-panel`, standalone, theme and background `#101014`, start URL and scope `./` (the app's own folder).
+- **Manifest:** id `/` (the previous controller's identity, so its installs update in place), standalone, theme and background `#101014`, start URL and scope `./`.
 - **Offline:** the worker precaches everything startup needs (HTML, JS, CSS, the three fonts, icons, favicons and the maker GIF; not the licence texts), so after one successful load the app opens with no server.
-- **Caches:** named `kmmx-panel-precache-v2-…`; only this app's older precaches are removed. The root controller's `sw.js` and its `kmmx-control-*` caches are never touched.
+- **Caches:** named `kmmx-panel-precache-v2-…`; this app's older precaches are removed. On the live site this worker replaces the previous controller's `/sw.js`, and the app deletes that controller's leftover `kmmx-control-*` and `kmmx-runtime-*` caches.
 - **Updates:** `src/pwa.ts` checks for a new worker on launch and whenever the app becomes visible or focused. A new worker skips waiting and claims every window; each open window then reloads once, without a prompt (an unsaved session is lost and a live Bluetooth link drops; saved preferences stay; reconnect from the splash's Connect, or Continue offline › device button › Reconnect, which needs no chooser). The reloaded page is already controlled by the new worker, so it cannot reload again. The demo "Offer an update" button is unrelated and only shows the mockup's refresh notice.
 - **Build marker:** `<html data-build>` shows `KMMX_BUILD` (or the build time); the update test builds A and B into one folder and checks two windows move from A to B.
 

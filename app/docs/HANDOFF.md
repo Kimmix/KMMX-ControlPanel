@@ -207,7 +207,7 @@ None in the final run (92/92). Fixed during M6, all in tests, none in the app:
 
 `npm audit`: 9 moderate, all in build-time dev dependencies (`css-what` / `css-select` / `node-html-parser` via `vite-prerender-plugin` from `@preact/preset-vite`; `glob` / `minimatch` via `workbox-build` from `vite-plugin-pwa`). `npm audit --omit=dev`: **0 vulnerabilities** (nothing reaches the shipped files). The offered `npm audit fix --force` downgrades `@preact/preset-vite` and `workbox-build` (breaking), so it was not applied; revisit when those packages update.
 
-Also noted, not changed (outside `app/`): the Pages staging step also uploads `.claude/launch.json`, `.vscode/settings.json` and `.gitignore`, as before M1.
+Since 2.0, `.github/workflows/deploy.yml` builds `app/` (after typecheck, lint and unit tests) and uploads only `app/dist` plus `CNAME`, so the root controller, `.claude/`, `.vscode/` and `.gitignore` are no longer published. Playwright does not run in CI; run `npm run test:e2e` locally before releasing.
 
 ## 13. Untested physical devices and hardware
 

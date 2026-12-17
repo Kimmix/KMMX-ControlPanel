@@ -21,6 +21,10 @@ export function startPwa(): void {
     onRegisteredSW(_url, r) {
       registration = r;
       check();
+      // The previous controller's worker (same /sw.js) is replaced by this one; drop the caches it left behind.
+      caches.keys()
+        .then((names) => Promise.all(names.filter((n) => /^kmmx-(control|runtime)-/.test(n)).map((n) => caches.delete(n))))
+        .catch(() => { /* storage unavailable: nothing to clean */ });
     },
     onNeedReload() {
       if (reloading) return;

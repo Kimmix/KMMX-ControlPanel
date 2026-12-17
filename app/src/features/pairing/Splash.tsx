@@ -86,7 +86,10 @@ export function Splash({ deviceName, markBox, onRelease, onBoot, onClosed }: Spl
           <p class={styles.body}>{body}</p>
         </div>
         <p class={styles.unsupported} role="alert" hidden={browserHasBluetooth()}>
-          This browser can't use Bluetooth. Open the panel in Chrome or Edge on Android, Windows, macOS or ChromeOS. The simulated controller still works here.
+          {/* Chrome hides navigator.bluetooth on plain-http LAN addresses, which looks like an unsupported browser. */}
+          {isSecureContext
+            ? "This browser can't use Bluetooth. Open the panel in Chrome or Edge on Android, Windows, macOS or ChromeOS. The simulated controller still works here."
+            : `Bluetooth needs a secure address. Open the panel at localhost or over HTTPS instead of ${location.host}. The simulated controller still works here.`}
         </p>
         <div class={styles.track}>
           <div class={styles.readout}>

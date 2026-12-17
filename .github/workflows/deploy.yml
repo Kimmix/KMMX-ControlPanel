@@ -1,10 +1,13 @@
 name: Deploy to GitHub Pages
 
+# Builds the Preact PWA in app/ and publishes app/dist as the site root.
+# The previous plain-JS controller is at git tag 1.0.
+
 on:
   push:
     branches:
-      - main  # Change to 'master' if that's your default branch
-  workflow_dispatch:  # Allows manual trigger from Actions tab
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,127 +24,35 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Get current date and version
-        id: date
-        run: |
-          echo "BUILD_DATE=$(date +'%B %d, %Y')" >> $GITHUB_OUTPUT
-          echo "CACHE_VERSION=v$(date +'%Y%m%d-%H%M%S')" >> $GITHUB_OUTPUT
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
 
-      - name: Test viseme behavior
-        run: node --test tests/*.test.cjs
+      - name: Install
+        run: npm ci
 
-      - name: Install minification tools
-        run: npm install -g html-minifier-terser clean-css-cli terser
-
-      - name: Update service worker cache version
+      - name: Typecheck, lint and unit tests
         run: |
-          CACHE_VER="${{ steps.date.outputs.CACHE_VERSION }}"
-          sed -i "s/const CACHE_NAME = 'kmmx-control-v[^']*'/const CACHE_NAME = 'kmmx-control-$CACHE_VER'/g" sw.js
-          sed -i "s/const RUNTIME_CACHE = 'kmmx-runtime-v[^']*'/const RUNTIME_CACHE = 'kmmx-runtime-$CACHE_VER'/g" sw.js
-          sed -i "s/\/\/ Version [0-9.]\+/\/\/ Version $CACHE_VER/g" sw.js
-          echo "Cache version updated to: $CACHE_VER"
+          npm run typecheck
+          npm run lint
+          npm test
 
-      - name: Check file sizes before minification
-        run: |
-          echo "=== File sizes BEFORE minification ==="
-          echo "HTML: $(wc -c < index.html) bytes"
-          echo "JS total: $(find . -name "*.js" -not -path "./node_modules/*" -exec wc -c {} + | tail -1 | awk '{print $1}') bytes"
+      - name: Build
+        # Shown as <html data-build>, so the live build can be identified.
+        run: KMMX_BUILD="${GITHUB_REF_NAME}-${GITHUB_SHA::7}" npm run build
 
-      - name: Skip CSS minification
-        run: |
-          echo "CSS minification skipped (preserving nested CSS syntax)"
-
-      - name: Minify JavaScript files
-        run: |
-          echo "Starting JavaScript minification..."
-
-          # Minify src directory JS files using find with -exec
-          if [ -d "src" ]; then
-            find src -name "*.js" -type f -print0 | while IFS= read -r -d '' file; do
-              echo "Processing: $file"
-              if terser "$file" --compress --mangle --output "$file.min.js"; then
-                mv "$file.min.js" "$file"
-                echo "✓ Minified: $file"
-              else
-                echo "✗ Failed to minify $file"
-                rm -f "$file.min.js"
-              fi
-            done
-          fi
-
-          # Minify root JS files (carousel.js, sw.js)
-          for file in *.js; do
-            if [ -f "$file" ]; then
-              echo "Processing: $file"
-              if terser "$file" --compress --mangle --output "$file.min.js"; then
-                mv "$file.min.js" "$file"
-                echo "✓ Minified: $file"
-              else
-                echo "✗ Failed to minify $file"
-                rm -f "$file.min.js"
-              fi
-            fi
-          done
-
-          echo "JavaScript minification complete"
-
-          # Verify minification worked
-          echo "Checking if files are minified..."
-          if grep -q "async function connectToDevice" sw.js; then
-            echo "⚠️  WARNING: sw.js appears to still be formatted (not minified)"
-          else
-            echo "✓ sw.js appears minified"
-          fi
-
-      - name: Minify HTML
-        run: |
-          echo "Starting HTML minification..."
-          html-minifier-terser \
-            --collapse-whitespace \
-            --conservative-collapse \
-            --remove-comments \
-            --minify-css true \
-            --minify-js true \
-            --keep-closing-slash \
-            --preserve-line-breaks \
-            -o index.html.tmp \
-            index.html
-
-          if [ -f "index.html.tmp" ]; then
-            mv index.html.tmp index.html
-            echo "HTML minified successfully"
-          else
-            echo "HTML minification failed, using original"
-          fi
-
-      - name: Inject build date into HTML (after minification)
-        run: |
-          sed -i "s/__BUILD_DATE__/${{ steps.date.outputs.BUILD_DATE }}/g" index.html
-          echo "Build date injected: ${{ steps.date.outputs.BUILD_DATE }}"
-          # Verify it was replaced
-          grep "Build:" index.html || echo "WARNING: Build date not found in HTML"
-
-      - name: Check file sizes after minification
-        run: |
-          echo "=== File sizes AFTER minification ==="
-          echo "HTML: $(wc -c < index.html) bytes"
-          echo "JS total: $(find . -name "*.js" -not -path "./node_modules/*" -exec wc -c {} + | tail -1 | awk '{print $1}') bytes"
-
-      # Copy the site, minus the local-only app/ preview and its plan, into its own folder; only that folder is uploaded.
-      - name: Stage production files
-        run: |
-          mkdir -p "$RUNNER_TEMP/site"
-          tar --exclude=./.git --exclude=./.github --exclude=./app --exclude=./KMMX-PWA-PLAN.md --exclude=./node_modules -cf - . | tar -xf - -C "$RUNNER_TEMP/site"
-          if [ -e "$RUNNER_TEMP/site/app" ]; then echo "app/ leaked into the site"; exit 1; fi
+      - name: Add custom domain
+        run: cp ../CNAME dist/CNAME
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
@@ -149,7 +60,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ runner.temp }}/site
+          path: app/dist
 
       - name: Deploy to GitHub Pages
         id: deployment
