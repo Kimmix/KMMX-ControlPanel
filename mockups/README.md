@@ -10,6 +10,8 @@ The [Nothing OS 02](nothing-os-02.html) study adds a segmented face brightness s
 
 The [Dashboard variants study](nothing-dashboard-variants.html) compares a balanced layout, a preview-first layout, and a controls-first layout. Lighting, fan speed, and pitch and roll samples carry across all three as you switch.
 
+The [Settings footer ideas](settings-footer-ideas.html) study compares Centered, App card, and Bottom imprint on both the mobile category overview and the desktop split view with Cooling fan open. On desktop, the App card sits below the sidebar while Bottom imprint spans both columns.
+
 The [Display & colors study](display-colors-ideas.html) uses a simulated LED preview to explore brightness and color controls for the face display, horn and cheek panel.
 
 The [Display & colors layouts study](display-layout-ideas.html) compares the current settings page with four other arrangements: zone tiles, tap the helmet, effect gallery and simple first. The controls are shared, so a change made in one concept carries over to the others.
@@ -21,6 +23,10 @@ The [Author easter egg study](author-easter-egg-ideas.html) hides a hello from K
 The [Header ideas 02](header-ideas-2.html) study starts from the main mockup header and tests how much live state it should carry: an FPS gauge on the device button, a status rail of labeled readouts and a pinned Fan chip. Reactions such as Glitch stay out of the header. Every concept sticks and condenses to 64px when its preview scrolls. Shared controls set the width, connection and fan for every concept.
 
 The [Instrument pill variants](header-pill-ideas.html) study refines the Instrument pill from Header ideas 02. It compares the original with a split readout tile, a line backdrop across the whole button, LED dot columns, the connection word inside the gauge and a stacked number. Every variant condenses on scroll. Two more previews test scroll behavior above a pinned face preview: a header that always sticks, and one that hides on scroll down and returns on scroll up.
+
+The [Pairing splash 02](splash-ideas.html) study keeps the live full-screen LED field and its animations, and compares four ways to add readable status, six labeled steps, 52px **Connect** and **Continue offline** buttons and a fixed-height boot log. **Sheet** puts them on an opaque bottom sheet, or a side card on desktop. **Dot type** lights the status word and percentage on the field itself. **Console** leads with the boot log, which takes the left side on desktop. **Corners** spreads them along the screen edges. Use the Concept menu to switch concepts and to simulate success, old firmware, a dropped link, failure, a closed device list, Bluetooth off or blocked, and a browser without Bluetooth.
+
+The [Panel boot](boot-ideas.html) study plays on the real main mockup and compares four ways for the panel to load in from top to bottom once pairing is done: **Cascade** fades each block in as it rises a few pixels, **Scan line** sweeps a pink line down and flickers each block on as it passes, **Power on** flickers blocks on like LED panels warming up, and **Unroll** draws each block down from its top edge. Each block waits according to its place on screen, so phone and desktop both read top to bottom. The header mark stays lit so the splash logo still lands on it, the boot starts as the splash fades, and with reduced motion everything simply appears.
 
 ## Design direction
 
@@ -113,11 +119,17 @@ Run the checks that apply to the study. Use the same input values for every vari
 
 ## Decisions so far
 
+The **Bottom imprint** from [Settings footer ideas](settings-footer-ideas.html) appears below the category tiles on the mobile Settings overview. On desktop, Face and every Settings category share a compact one-line footer with the app name, version, build, and credit.
+
 The header uses the **Original** [Instrument pill](header-pill-ideas.html). The FPS line and reading sit in an inset gauge on the device button instead of faintly behind the logo. Without a reading, the gauge shows an em dash. On phones the device name moves to the device dialog and the gauge stays. The header uses [Reveal on scroll up](header-pill-ideas.html): it condenses to 64px, hides while you scroll down and returns when you scroll up or focus one of its buttons. The pinned face preview, the library heading and the settings bar move down to make room while it shows.
 
 The Motion card uses [06 — Framed horizon](orientation-ideas.html). It shows pitch and roll only because the firmware does not provide yaw. The mockup uses [pairing 01](font-ideas.html) with Doto Black for headings, Space Grotesk for body text and Space Mono for numeric readouts.
 
-The **Device information** page hides the [Seven taps easter egg](author-easter-egg-ideas.html). Tapping **Build** seven times opens a maker's note from Kimmix in a quiet, thankful tone. From the third tap, a counter shows how many taps are left.
+The pairing splash uses **03 Console** from [Pairing splash 02](splash-ideas.html). The LED field fills the screen, as in the live app. On phones, status, six labeled steps, **Connect** and **Continue offline** sit low. The boot log runs down from the top, as in 04 Corners, and keeps every line of the run. On desktop they take the left half, with the steps as an ok checklist, and the logo moves right. The splash has no header of its own. On connect, the logo's dots fly into the header's dot mark and round off into its dots, as the live handoff does, before the field fades to reveal the panel. With reduced motion the splash simply closes. The main mockup plays only the success path; the study keeps the failure states.
+
+The panel boots with **03 Power on** from [Panel boot](boot-ideas.html). The panel stays hidden under the splash, apart from the header mark the logo lands on. As the splash fades, each block flickers on like an LED panel warming up, waiting by its place on screen so the panel lights from the top down within 0.8s. **Continue offline** boots the same way, and with reduced motion the panel simply appears.
+
+The **Device information** page hides the [Seven taps easter egg](author-easter-egg-ideas.html). Tapping **Firmware commit** seven times opens a maker's note from Kimmix. From the third tap, a counter shows how many taps are left.
 
 ## Adding a study
 

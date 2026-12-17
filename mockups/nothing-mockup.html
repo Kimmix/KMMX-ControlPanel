@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101014">
 <title>KMMX Control Panel · Nothing concept</title>
+<link rel="icon" type="image/png" href="../favicon.png">
 <style>
   @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
   @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
@@ -42,6 +43,8 @@
   ::-webkit-scrollbar { display: none }
   body, h1, h2, p { margin: 0 }
   body { padding: max(0px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)) }
+  /* No blue tap flash on phones; buttons show their own pressed state, and keyboard focus keeps its outline. */
+  :root { -webkit-tap-highlight-color: transparent }
   button, input, select { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
   button { border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
   button:enabled:active { transform: scale(.97) }
@@ -56,6 +59,32 @@
   .surface, .round { background: var(--tile) }
   .surface { border-radius: var(--radius) }
   .wrap { width: min(100%, 1140px); margin-inline: auto }
+  .app-imprint { display: none; text-align: center }
+  #splash:not([hidden]) ~ .wrap .app-imprint { display: none }
+  .app-imprint h3, .app-imprint :is(dl, dd) { margin: 0 }
+  .imprint-release, .imprint-credits { color: var(--soft) }
+  .imprint-release { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: .75rem/1.4 var(--mono) }
+  .imprint-release div { display: inline-flex; align-items: baseline; gap: 5px }
+  .imprint-credits { font-size: .76rem }
+  @media (min-width: 761px) {
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100svh - env(safe-area-inset-top) - max(32px, env(safe-area-inset-bottom)));
+    }
+    .wrap > :is(main, #settings-page) { margin-bottom: 16px }
+    .app-imprint {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 4px 14px;
+      margin-top: auto;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+    }
+    .app-imprint h3 { font-size: .8rem }
+  }
   header { min-height: clamp(84px, 11.5vh, 112px); position: sticky; top: 0; z-index: 3; background: var(--base); clip-path: inset(0 0 -1px); transition: min-height .2s, clip-path .2s }
   header > * { position: relative }
   /* Reveal on scroll up, chosen in header-pill-ideas.html (08). --hd is the space pinned panels leave for the header. */
@@ -63,7 +92,7 @@
   :root.hd-hidden { --hd: 0px }
   header.condensed { min-height: 64px; box-shadow: 0 1px 0 var(--line) }
   header.condensed h1 { --u: 2px }
-  header.condensed :is(.tagline, .name small) { display: none }
+  header.condensed :is(.tagline, .status-slot) { display: none }
   header.condensed :is(#device, #settings) { height: 44px }
   header.condensed #settings { width: 44px }
   header.condensed .gauge { height: 34px }
@@ -92,6 +121,10 @@
   #settings[aria-expanded=true] { background: var(--paper); color: var(--ink) }
   #device b { display: block; font: 14px var(--mono); letter-spacing: .02em; font-weight: 400 }
   #device small { color: var(--soft); font-size: 12px }
+  /* Every status shares one cell, sized by the longest, so the button keeps its width while the status changes. */
+  .status-slot { display: grid }
+  .status-slot > * { grid-area: 1 / 1 }
+  .status-slot [aria-hidden] { visibility: hidden }
   /* Instrument pill: FPS line and reading in an inset gauge, chosen in header-pill-ideas.html (01). */
   #device:has(.gauge) { padding-right: 6px; gap: 14px }
   .gauge { display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 10px; row-gap: 3px; height: 42px; padding: 0 12px 0 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line) }
@@ -123,7 +156,7 @@
   .slot > :first-child { position: relative; overflow: hidden; display: grid; align-content: space-between; gap: 14px; min-width: 0; min-height: 92px; padding: 16px; border-radius: 24px; background: var(--tile); font-size: 15px; text-align: left }
   .tiles small { font: 12px var(--mono); opacity: .7 }
   .tiles .icon { width: 26px; height: 26px }
-  .tiles [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .tiles :is([aria-pressed=true], [data-on=true]) { background: var(--paper); color: var(--ink) }
   .tiles .react .icon, #quickHeadIcon { color: var(--accent) }
   .tiles .firing { background: var(--accent); color: var(--ink) }
   .tiles .firing .icon { color: var(--ink) }
@@ -413,8 +446,6 @@
   .option { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 12px; border: 1px solid #ffffff1a; border-radius: 10px; font-size: .9rem; overflow-wrap: anywhere }
   .option[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink) }
   @media (hover:hover) { .option:hover:not([aria-pressed="true"]) { background: #ffffff0d; border-color: #ffffff33 } }
-  /* Live app reboot button */
-  .danger-action { min-height: 44px; padding: 12px 16px; border: 1px solid #cb2040; border-radius: var(--inner); background: #cb204040; color: #ff8fa6 }
   #settingsTitle:focus, #category-title:focus { outline: none }
   #mic-sample, #viseme-sample { display: grid; gap: 12px }
   .settings-content output { font: .85rem var(--mono); white-space: nowrap; color: var(--soft) }
@@ -462,26 +493,23 @@
   .modes:not(.dragging):not(:has([aria-pressed=true]))::before { opacity: 0 }
   .modes.thirds button { min-width: 0; gap: 6px; padding-inline: 10px; font-size: .9rem }
   .modes.thirds .icon { width: 16px; height: 16px }
-  .zone-picker button span:last-child { margin-left: auto; font: .75rem var(--mono); opacity: .7 }
-  @media (max-width: 500px) { .modes.thirds .icon { display: none } }
-  /* Lighting palettes from the Display & colors workshop: face, second face, horn and cheek colors in one strip */
+  .zone-picker button span:last-child { margin-left: auto; font: .75rem var(--mono); opacity: .7 }  /* Color palettes from the Display & colors workshop: face, second face, horn and cheek colors in one strip */
   .palette-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px }
   .palette { display: grid; gap: 8px; width: 100%; min-width: 0; padding: 8px; border: 1px solid #ffffff1a; border-radius: var(--inner); font-size: .85rem; text-align: left }
   .palette[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink) }
   @media (hover:hover) { .palette:hover:not([aria-pressed="true"]):enabled { background: #ffffff0d; border-color: #ffffff33 } }
-  .palette-strip { display: block; height: 28px; border-radius: 6px; background: linear-gradient(90deg, var(--c1) 25%, var(--c2) 25% 50%, var(--c3) 50% 75%, var(--c4) 75%) }
+  #palette-yours { display: contents }
   .palette-add { place-content: center; justify-items: center; min-height: 72px; border-style: dashed; color: var(--soft) }
   .palette-add .icon { width: 18px; height: 18px }
   .palette-add:disabled { opacity: .45 }
   .palette-slot { position: relative; min-width: 0 }
   .palette-slot .rm { display: grid; width: 28px; height: 28px }
   .palette-slot .rm .icon { width: 12px; height: 12px }
-  .palette-head { display: flex; align-items: center; justify-content: space-between; gap: 10px }
-  #color-card .sub { margin: 6px 0 0; font-size: 1rem; font-weight: 600 }
-  #color-card .palette-head .sub { margin: 0 }
-  #color-card .palette[aria-pressed="true"] { background: #39202b; border-color: var(--accent); color: var(--paper) }
   #palette-status:empty { display: none }
   #palette-status { margin: 0; color: var(--soft); font-size: .85rem }
+  .palette-strip { display: block; height: 28px; border-radius: 6px; background: linear-gradient(90deg, var(--c1) 25%, var(--c2) 25% 50%, var(--c3) 50% 75%, var(--c4) 75%) }
+  #color-card .sub { margin: 6px 0 0; font-size: 1rem; font-weight: 600 }
+  #color-card .palette[aria-pressed="true"] { background: #39202b; border-color: var(--accent); color: var(--paper) }
   .fine-tune { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px }
   .fine-tune section { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 11px; border: 1px solid #ffffff1a; border-radius: var(--inner); background: #ffffff08 }
   .fine-tune h4 { margin: 0 0 2px 2px; font-size: 1rem; font-weight: 600 }
@@ -530,6 +558,18 @@
   #glitch-demo { min-height: 65px; display: grid; place-items: center; text-align: center; padding: 8px; background: var(--card); border-radius: var(--inner); color: var(--soft); font: .8rem var(--body) }
   #glitch-demo[data-active="true"] { box-shadow: inset 0 0 var(--glow) var(--accent); color: white }
   @media (max-width: 760px) {
+    .wrap:has(#settings-page[data-detail="false"]:not([hidden])) {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100svh - env(safe-area-inset-top) - max(32px, env(safe-area-inset-bottom)));
+    }
+    #settings-page[data-detail="false"],
+    #settings-page[data-detail="false"] .settings-layout {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: stretch;
+    }
     .settings-layout { display: block }
     .settings-nav { position: static }
     .settings-nav { grid-template-columns: 1fr 1fr; gap: 10px }
@@ -545,6 +585,13 @@
     .settings-nav .category-button:last-child .next { display: block }
     #settings-page[data-detail="true"] .settings-nav { display: none }
     #settings-page[data-detail="false"] .settings-content { display: none }
+    #settings-page[data-detail="false"]:not([hidden]) + .app-imprint {
+      display: grid;
+      gap: 8px;
+      margin-top: auto;
+      padding: 30px 8px 2px;
+    }
+    .app-imprint h3 { font-size: .95rem }
     /* phone detail: category name lives in the bar, neighbours at the bottom */
     #settings-page[data-detail="true"] .category-head { display: none }
     #settings-page[data-detail="true"] .settings-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px }
@@ -566,7 +613,7 @@
   .setting-switch[aria-pressed=true] .switch { background: var(--accent); border-color: transparent }
   .settings-stats > div { background: var(--card); border-radius: var(--inner); padding: 16px 18px }
   .settings-stats dd { font-size: clamp(18px,2vw,26px); overflow-wrap: anywhere }
-  /* Easter egg (author-easter-egg-ideas.html, 01 Seven taps): Build tile matches the stat tiles above. */
+  /* Device ID and firmware commit match the stat tiles above. */
   .build-row { display: grid; gap: 4px; text-align: left; background: var(--card); border-radius: var(--inner); padding: 16px 18px }
   .build-row > span { color: var(--soft); font-size: .8rem }
   .build-row b { font: 400 clamp(18px,2vw,26px) var(--mono) }
@@ -577,9 +624,6 @@
   .build-dots i.on { background: var(--accent) }
   .maker-note { display: flex; align-items: center; gap: 16px; background: var(--paper); color: var(--ink); border-radius: var(--inner); padding: 18px; animation: maker-in .2s ease-out }
   .maker-note[hidden] { display: none }
-  .made-by { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--inner) }
-  .made-by span { color: var(--soft) }
-  .made-by b { font: 400 14px var(--mono); color: var(--paper) }
   @keyframes maker-in { from { opacity: 0; transform: scale(.96) } }
   .maker-note img { width: 96px; height: 96px; flex: none; image-rendering: pixelated }
   .maker-note h4 { margin: 0; font: 900 20px/1.1 var(--heading) }
@@ -598,18 +642,141 @@
   @media (max-width: 420px) {
     .settings-card .option { overflow-wrap: anywhere; gap: 4px }
   }
+
+  /* Live app parity: skip link, pairing splash, notices and the states around the connection. */
+  .skip-link { position: fixed; z-index: 30; top: 8px; left: 8px; padding: 12px 16px; border-radius: var(--inner-sm); background: var(--paper); color: var(--ink); transform: translateY(-200%) }
+  .skip-link:focus { transform: none }
+  #main:focus, #settings-page:focus { outline: none }
+  /* Pairing splash: 03 Console from splash-ideas.html. The live LED field fills the screen and the boot log leads. */
+  #splash { position: fixed; inset: 0; z-index: 20; background: var(--base) }
+  body:has(#splash:not([hidden])) { overflow: hidden }
+  #splash-matrix { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer }
+  /* Handoff: the status fades, the logo's dots fly into the header mark, then the field fades to reveal the panel. */
+  #splash.flying .splash-info { opacity: 0; transition: opacity .25s }
+  #splash.fading { opacity: 0; transition: opacity .4s }
+  .splash-info { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; display: grid; gap: 16px; max-height: 100%; overflow: auto; padding: 72px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: linear-gradient(#10101400, var(--base) 22%) }
+  .splash-status { display: grid; gap: 6px }
+  #splash-state { font: 900 clamp(36px, 9vw, 56px)/1 var(--heading); overflow-wrap: anywhere }
+  #splash-state.warn { color: #ffbd86 }
+  #splash-body { color: var(--soft); max-width: 46ch; min-height: 2.7em }
+  #splash-unsupported { max-width: 46ch; color: var(--accent); font-size: .875rem }
+  .splash-track { display: grid; gap: 9px }
+  .splash-readout { display: flex; justify-content: space-between; gap: 12px; font: 13px var(--mono); color: var(--soft) }
+  #splash-percent { min-width: 4ch; text-align: right; color: var(--paper) }
+  #splash-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px }
+  #splash-steps li { display: grid; gap: 7px; font: 11px var(--mono); color: var(--muted) }
+  #splash-steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--raised); transition: background .18s }
+  #splash-steps li.done { color: var(--soft) }
+  #splash-steps li.done::before { background: var(--paper) }
+  #splash-steps li.now { color: var(--paper) }
+  #splash-steps li.now::before { background: var(--accent); animation: splash-blink 1s steps(2) infinite }
+  @keyframes splash-blink { 50% { opacity: .35 } }
+  .splash-actions { display: grid; gap: 10px }
+  .splash-actions .action { margin: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; font-weight: 600; white-space: nowrap }
+  #splash-offline { background: #24242a; color: var(--paper) }
+  #splash-log { --lines: 5; list-style: none; margin: 0; padding: 0; height: calc(var(--lines) * 1.6em); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font: 13px/1.6 var(--mono); color: #a3a1b2; white-space: pre-wrap; overflow-wrap: anywhere }
+  #splash-log:empty::before { content: "—" }
+  #splash-log em { font-style: normal; color: var(--accent) }
+  #splash-log .fin { color: var(--paper) }
+  #splash-log .warn { color: #ffbd86 }
+  .splash-log-title { margin: 0 0 6px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+  @media (min-width: 560px) { .splash-actions { grid-template-columns: 1fr 1fr } }
+  /* Phone: the log runs down from the top, as 04 Corners in splash-ideas.html, and keeps every line of the run. */
+  @media (max-width: 899px) {
+    .splash-info { top: 0; display: flex; flex-direction: column; padding-top: max(16px, env(safe-area-inset-top)); pointer-events: none; background: linear-gradient(var(--base), #10101400 24%), linear-gradient(0deg, var(--base) 40%, #10101400 60%) }
+    .splash-info > * { pointer-events: auto }
+    .splash-log { order: -1; margin-bottom: auto; pointer-events: none }
+    .splash-log-title { display: none }
+    #splash-log { height: auto; justify-content: flex-start; font-size: 12px }
+  }
+  /* Desktop: the log and a step checklist take the left side, and the logo moves right. */
+  @media (min-width: 900px) {
+    .splash-info { --edge: max(20px, env(safe-area-inset-left), (100vw - 1140px) / 2); top: 0; right: auto; width: calc(var(--edge) + min(560px, 46vw) + 48px); align-content: end; gap: 22px; padding: 96px 48px 40px var(--edge); background: linear-gradient(90deg, var(--base) 72%, #10101400) }
+    #splash-log { --lines: 10; font-size: 14px }
+    #splash-steps { grid-template-columns: 1fr 1fr; gap: 6px 24px }
+    #splash-steps li { grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; font-size: 13px }
+    #splash-steps li::before { height: 10px; border-radius: 2px }
+    #splash-steps li::after { content: "--"; color: var(--muted) }
+    #splash-steps li.done::after { content: "ok"; color: var(--accent) }
+    #splash-steps li.now::after { content: "··"; color: var(--paper) }
+  }
+  @media (prefers-reduced-motion: reduce) { #splash-steps li.now::before { animation: none } }
+  /* Panel boot (03 Power on in boot-ideas.html): hidden under the splash, then each block flickers on like an LED panel warming up, top to bottom. The header mark stays lit for the logo to land on. Keep the list in step with BOOT in the script. */
+  @media (prefers-reduced-motion: no-preference) {
+    .wrap.boot-pre :is(#home .logo, .tagline, header > div.group > *, .preview, .qhead, .tiles > .slot, .library > .row, .choices > #sync, .grid > *) { opacity: 0 }
+    .wrap.booting :is(#home .logo, .tagline, header > div.group > *, .preview, .qhead, .tiles > .slot, .library > .row, .choices > #sync, .grid > *) { animation: boot-power 560ms linear both; animation-delay: var(--boot, 0ms) }
+  }
+  @keyframes boot-power {
+    0% { opacity: 0; filter: brightness(2.4) }
+    8% { opacity: .9 } 16% { opacity: .1 } 28% { opacity: 1 } 36% { opacity: .35 }
+    100% { opacity: 1; filter: none }
+  }
+  #app-notice, #app-update { position: fixed; z-index: 15; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: var(--inner); box-shadow: 0 12px 40px #000a }
+  #app-notice { background: var(--paper); color: var(--ink) }
+  #app-update { background: var(--accent); color: var(--ink); font-weight: 600 }
+  #app-update:not([hidden]) ~ #app-notice { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px) }
+  .busy .logo circle:last-child { animation-duration: .5s }
+  .write-error #device small, #status.error { color: var(--accent) }
+  .offline-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding: 12px 12px 12px 18px; border: 1px dashed #ffffff40; border-radius: var(--inner); color: var(--soft); font-size: .875rem }
+  /* Desktop: the category heading reaches 16px up to cover content scrolling under it, so leave that much more room. */
+  @media (min-width: 761px) { .offline-note { margin-bottom: 30px } }
+  .offline-note button { min-height: 44px; padding: 0 18px; border-radius: var(--inner-sm); background: var(--accent); color: var(--ink); font-weight: 600 }
+  .loading :is(.settings-content article, .tiles) { opacity: .5 }
+  .demo { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line) }
+  .demo summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft) }
+  .demo .option { font-size: .85rem }
+  #lost [value=refresh] { background: #303035; color: white }
+  #lost .action { margin: 0 }
+  /* Collapsible card: Bluetooth details. */
+  details.settings-card { display: block }
+  details.settings-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none }
+  details.settings-card > summary::-webkit-details-marker { display: none }
+  details.settings-card > summary::after { content: "+"; font: 24px var(--mono); color: var(--soft) }
+  details.settings-card[open] > summary::after { content: "−" }
+  .disclosure-body { display: grid; gap: 12px; margin-top: 14px }
+  .ble-list { display: grid; gap: 1px; margin: 0; border-radius: var(--inner); overflow: hidden }
+  .ble-list > div { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; background: var(--card) }
+  .ble-list dt { font-size: .875rem }
+  .ble-list dt small { display: block; margin-top: 2px; font: 10px var(--mono); color: var(--soft); overflow-wrap: anywhere }
+  .ble-list dd { margin: 0; font: .85rem var(--mono); text-align: right }
+  #ble-status:empty { display: none }
+  /* The live header's dot array follows the phone's tilt; here the Shuffle tile's dots do. */
+  .shuffle::before { background-position: calc(50% + var(--tilt-x, 0px)) calc(50% + var(--tilt-y, 0px)) }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 </svg>
-<div class="wrap">
+<!-- Pairing splash (03 Console in splash-ideas.html): the LED field of src/core/splash-scan.js, with readable status, steps and boot log. -->
+<section id="splash" aria-label="Pair with your suit">
+  <canvas id="splash-matrix" aria-hidden="true"></canvas>
+  <div class="splash-info">
+    <div class="splash-status" role="status">
+      <h2 id="splash-state">Tap to pair</h2>
+      <p id="splash-body">Turn on the suit, then choose it from your browser's device list.</p>
+    </div>
+    <p id="splash-unsupported" role="alert" hidden>This browser can't use Bluetooth. Open the panel in Chrome or Edge on Android, Windows, macOS or ChromeOS. The simulated controller still works here.</p>
+    <div class="splash-track">
+      <div class="splash-readout"><span id="splash-step">Not connected</span><span id="splash-percent">—</span></div>
+      <ol id="splash-steps" aria-hidden="true"><li>Find</li><li>Link</li><li>Load</li><li>Sync</li><li>Read</li><li>Ready</li></ol>
+    </div>
+    <div class="splash-actions">
+      <button id="splash-connect" class="action" autofocus><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg><span>Connect</span></button>
+      <button id="splash-offline" class="action">Continue offline<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="splash-log" aria-hidden="true"><p class="splash-log-title">Boot log</p><ol id="splash-log"></ol></div>
+  </div>
+</section>
+<a class="skip-link" href="#main">Skip to controls</a>
+<button id="app-update" type="button" hidden>Update ready — refresh panel</button>
+<p id="app-notice" role="alert" hidden></p>
+<div class="wrap boot-pre" inert>
   <header class="row">
     <h1 class="group"><button id="home" class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" viewBox="0 0 11 9" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></h1>
     <div class="group">
       <button id="device" class="surface group" aria-haspopup="dialog">
         <svg class="bars" viewBox="0 0 7 9" aria-hidden="true"></svg>
-        <span class="name"><b>KMMX V4</b><small>Connected</small></span>
+        <span class="name"><b class="device-name"></b><span class="status-slot"><small>Connected</small><small aria-hidden="true">Disconnected</small><small aria-hidden="true">Update failed</small><small aria-hidden="true">Connecting…</small><small aria-hidden="true">Restarting…</small></span></span>
         <span class="gauge" aria-hidden="true"><canvas id="fpsGraph"></canvas><b id="fpsValue">—</b><i>fps</i></span>
       </button>
       <button id="settings" class="round" aria-label="Settings" aria-controls="settings-page" aria-expanded="false">
@@ -617,7 +784,7 @@
       </button>
     </div>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <section class="dashboard" aria-label="Face controls">
       <div class="preview">
         <canvas id="face" aria-hidden="true"></canvas>
@@ -668,7 +835,8 @@
       </div>
     </section>
   </main>
-    <section id="settings-page" aria-labelledby="settingsTitle" hidden>
+    <section id="settings-page" aria-labelledby="settingsTitle" tabindex="-1" hidden>
+      <p id="link-note" class="offline-note" role="status" hidden><span></span><button type="button" id="link-reconnect">Reconnect</button></p>
       <div class="settings-layout">
         <div class="row settings-bar">
           <button id="settings-back" class="round" aria-label="Back to Face"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span class="back-label">Face<small>Back to face controls</small></span></button>
@@ -683,6 +851,14 @@
         </div>
       </div>
     </section>
+  <footer class="app-imprint" aria-labelledby="app-imprint-title">
+    <h3 id="app-imprint-title">KMMX Control Panel</h3>
+    <dl class="imprint-release" aria-label="Web app release">
+      <div><dt>Version</dt><dd>2.0</dd></div>
+      <div><dt>Build</dt><dd><time datetime="2026-12-17">2026.12.17</time></dd></div>
+    </dl>
+    <p class="imprint-credits">Kimmix ©2026</p>
+  </footer>
 </div>
 <dialog class="controller" id="info" aria-labelledby="infoTitle" aria-describedby="connection-note">
   <div class="row">
@@ -690,20 +866,51 @@
     <button class="round" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
   </div>
   <div class="connection-panel">
-    <div><h2 id="infoTitle">KMMX V4</h2><span id="status" role="status">Connected</span></div>
+    <div><h2 id="infoTitle" class="device-name"></h2><span id="status" role="status">Connected</span></div>
     <div class="signal-matrix" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
   <p id="connection-note">This controller is simulated. The preview uses neither Bluetooth nor your microphone.</p>
   <div class="row"><button id="info-restart" class="action">Restart</button><button id="connect" class="action">Disconnect</button></div>
+  <!-- Mockup only: triggers the live app's states that a simulated device never reaches by itself. -->
+  <details class="demo"><summary>Simulate</summary>
+    <div class="choice-grid">
+      <button type="button" id="demo-drop" class="option">Lose connection</button>
+      <button type="button" id="demo-fail" class="option" aria-pressed="false">Fail next change</button>
+      <button type="button" id="demo-update" class="option">Offer an update</button>
+      <button type="button" id="demo-fan" class="option" aria-pressed="true">Fan fitted</button>
+      <button type="button" id="demo-size" class="option" aria-pressed="true">Face size support</button>
+    </div>
+  </details>
+</dialog>
+<dialog id="lost" aria-labelledby="lost-title" aria-describedby="lost-note">
+  <h2 id="lost-title">Device disconnected</h2>
+  <p id="lost-note">The link to <span class="device-name"></span> dropped.</p>
+  <form method="dialog" class="row"><button class="action" value="refresh">Refresh page</button><button class="action" value="reconnect" autofocus>Reconnect</button></form>
 </dialog>
 <dialog id="restart-confirm" aria-labelledby="restart-title">
-  <h2 id="restart-title">Restart KMMX V4?</h2>
+  <h2 id="restart-title">Restart <span class="device-name"></span>?</h2>
   <p>The simulated device will disconnect briefly. Your settings will be kept.</p>
   <form method="dialog" class="row"><button class="action" value="cancel" autofocus>Cancel</button><button class="action" value="restart">Restart</button></form>
 </dialog>
 <script>
   const $ = selector => document.querySelector(selector);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // The live app reads the name from the paired device; every label below follows this.
+  const deviceName = 'KMMX V4';
+  const deviceId = 'kQ3x9FpZ7LmA2bWc1dE4gH=='; // shortcut: a made-up Web Bluetooth id; the app shows device.id
+  const firmwareCommit = 'a1b2c3d4e5f6-dirty';
+  document.querySelectorAll('.device-name').forEach(el => el.textContent = deviceName);
+  // vibrateDevice() in src/utils/helpers.js; Chrome blocks vibrate() before the first tap.
+  const buzz = (kind = 'light') => navigator.userActivation?.hasBeenActive && navigator.vibrate?.({light: 30, success: [30, 80, 30], error: [50, 120, 50, 120, 50]}[kind]);
+  document.addEventListener('click', event => { if (event.target.closest('button')) buzz(); }, true);
+  // Non-blocking message, like notify() in src/core/app.js.
+  function notify(message) {
+    const el = $('#app-notice');
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => el.hidden = true, 6000);
+  }
   // Coarse sparkle (D11 in motion-ideas.html): 14 px dots light in a fixed random order over 4 steps, then fill in.
   // One canvas tile per step, 12×12 cells, lining up with the dot grid; each step lights more cells.
   const sparkleFrames = (() => {
@@ -773,8 +980,11 @@
     'i-cube':     ['....#....','..##.##..','##.....##','#.##.##.#','#...#...#','#...#...#','##..#..##','..##.##..','....#....'],
     'i-upside':   ['..#####..','.#.....#.','#.#...#.#','#.......#','#.......#','#..###..#','#.#...#.#','.#.....#.','..#####..'],
     'i-minus':   ['.........','.........','.........','.........','.#######.','.........','.........','.........','.........'],
-    'i-device':  ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..']
+    'i-device':  ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..'],
+    'i-nose':    ['.........','....#....','...#.#...','..#...#..','.#.....#.','#..#.#..#','.##...##.','.........','.........']
   };
+  dotIcons['i-eye'] = dotIcons.eye;
+  dotIcons['i-mouth'] = dotIcons.mouth;
   function plot(target, rows, radius = .42) {
     rows.forEach((row,y) => [...row].forEach((value,x) => {
       if (value !== '#') return;
@@ -821,14 +1031,17 @@
     circle.setAttribute('fill', color);
     svg.append(circle);
   }
-  let offset = .5;
-  for (const letter of 'KMMX') {
-    letters[letter].forEach((row,y) => {
-      [...row].forEach((value,x) => { if (+value) dot($('.logo'), x + offset, y + .5, .424, 'currentColor') });
-    });
-    offset += letters[letter][0].length + 2;
+  // The header and the splash share the wordmark.
+  for (const logo of document.querySelectorAll('.logo')) {
+    let offset = .5;
+    for (const letter of 'KMMX') {
+      letters[letter].forEach((row,y) => {
+        [...row].forEach((value,x) => { if (+value) dot(logo, x + offset, y + .5, .424, 'currentColor') });
+      });
+      offset += letters[letter][0].length + 2;
+    }
+    dot(logo, 43, 7.5, 1.5, 'var(--accent)');
   }
-  dot($('.logo'), 43, 7.5, 1.5, 'var(--accent)');
   // asset/svg/control-icon.svg redrawn on the same 9-row grid: W = white half, P = pink half.
   ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P']
     .forEach((row,y) => [...row].forEach((value,x) => { if (value !== '.') dot($('.mark'), x + .5, y + .5, .424, value === 'W' ? 'currentColor' : 'var(--accent)') }));
@@ -952,9 +1165,14 @@
       // Align the eye with the left edge of the half-mouth.
       mask.scale(1.7,1.45);
       mask.translate(-25,-17);
+      // Face size. shortcut: each part grows about its own centre; match the firmware's anchor when applying.
+      const size = key => hasFaceSize ? settings.display[key] / 100 : 1;
+      const grow = ([x, y, w, h], scale) => { mask.translate(x + w/2, y + h/2); mask.scale(scale, scale); mask.translate(-x - w/2, -y - h/2); };
+      const box = text => text.split(' ').map(Number);
       mask.save();
       mask.translate(0,2);
       const eye = shapes.eyes[{hearts:'Heart'}[reaction] || selected.eyes];
+      grow(box(eye.box), size('faceEye'));
       if (reaction === 'blink') {
         const [, top, , tall] = eye.box.split(' ').map(Number);
         mask.translate(0, top + tall/2);
@@ -967,10 +1185,13 @@
       mask.save();
       // src/config.h places the nose at (56,10) and mouth at (14,18).
       mask.translate(42,-8);
+      grow([0, 0, 508/64, 319/64], size('faceNose'));
       mask.scale(1/64,1/64);
       mask.fill(nose);
       mask.restore();
-      mask.fill(new Path2D(shapes.mouth[selected.mouth].d));
+      const mouth = shapes.mouth[selected.mouth];
+      grow(box(mouth.box), size('faceMouth'));
+      mask.fill(new Path2D(mouth.d));
     }
     const pixels = mask.getImageData(0,0,cols,rows).data;
     const {displayBrightness, led, led2, effect, direction, speed, thickness} = settings.display;
@@ -1150,7 +1371,7 @@
   });
 
   const defaults = {
-    display: {displayBrightness:80, horn:15, cheek:15, led:'#ff446c', led2:'#ff446c', cheekColor:'#ff446c', sparkle:'#f9826c', effect:'Gradient', thickness:50, speed:50, direction:'Forward'},
+    display: {displayBrightness:80, horn:15, cheek:15, faceEye:100, faceMouth:100, faceNose:100, led:'#ff446c', led2:'#ff446c', cheekColor:'#ff446c', sparkle:'#f9826c', effect:'Gradient', thickness:50, speed:50, direction:'Forward'},
     lip: {lipEnabled:true, gate:700, size:1, response:'Natural', AH:3.5, EE:1.3, OH:1.5, OO:1.1, TH:1},
     motion: {tap:true, petting:true, tilt:true, upsideDown:true, boop:true, tapSensitivity:50, glitchIntensity:50, glitchStrength:50},
     cooling: {fan:35}
@@ -1164,13 +1385,16 @@
     ['device','Device information','Hardware and connection','device']
   ];
   const svgIcon = name => '<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
-  const sliderIcons = {displayBrightness:'sun', horn:'horn', cheek:'cheek', thickness:'thick', speed:'speed', gate:'mic', size:'wave', tapSensitivity:'sense', glitchIntensity:'bolt', glitchStrength:'bolt', fan:'fan'};
+  // Capabilities the firmware may lack; the live app hides Fan and Face size without them.
+  let hasFan = true, hasFaceSize = true;
+  const sliderIcons = {faceEye:'eye', faceMouth:'mouth', faceNose:'nose', displayBrightness:'sun', horn:'horn', cheek:'cheek', thickness:'thick', speed:'speed', gate:'mic', size:'wave', tapSensitivity:'sense', glitchIntensity:'bolt', glitchStrength:'bolt', fan:'fan'};
   const optionIcons = {Gradient:'gradient', Spiral:'spiral', Plasma:'plasma', Radial:'radial', 'Dual spiral':'dualspiral', 'Dual circle':'dualcircle', Snappy:'bolt', Natural:'wave', Smooth:'smooth', Tap:'hand', Petting:'palm', Tilt:'cube', 'Upside-down':'upside', Boop:'boop'};
   const range = (id,label,min=0,max=100,step=1,unit='%') => '<div class="setting-slider">'+(sliderIcons[id]?svgIcon(sliderIcons[id]):'')+'<div class="row"><label for="'+id+'">'+label+'</label><output for="'+id+'"></output></div><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-unit="'+unit+'"></div>';
   const option = (id,label,value) => '<button'+(id?' id="'+id+'"':'')+' type="button" class="option"'+(value?' value="'+value+'"':'')+' aria-pressed="false">'+(optionIcons[label]?svgIcon(optionIcons[label]):'')+label+'</button>';
   const choice = (id,label,values) => '<div class="setting-choice"><span id="'+id+'-label">'+label+'</span><div id="'+id+'" class="choice-grid" role="group" aria-labelledby="'+id+'-label" data-choice>'+values.map(value=>option('',value,value)).join('')+'</div></div>';
   const pill = (id,attrs,entries) => '<div id="'+id+'" class="modes thirds" role="group" '+attrs+'>'+entries.map(([label,value])=>'<button type="button" class="group" value="'+value+'" aria-pressed="false">'+(optionIcons[label]?svgIcon(optionIcons[label]):'')+label+'</button>').join('')+'</div>';
   const swatch = (id,label) => '<label class="swatch"><input id="'+id+'" type="color"><span><span>'+label+'</span><span class="hex" data-hex="'+id+'"></span></span></label>';
+  const disclosure = (id,title,body) => '<details class="surface settings-card" id="'+id+'"><summary><h3>'+title+'</h3></summary><div class="disclosure-body">'+body+'</div></details>';
   const toggle = (id,label) => '<button id="'+id+'" type="button" class="row setting-control setting-switch" aria-pressed="false">'+label+'<span class="switch" aria-hidden="true"></span></button>';
   const resetButton = (title,keys) => '<button type="button" data-reset="'+keys+'" aria-label="Reset '+title.toLowerCase()+'">'+svgIcon('reset')+'</button>';
   const card = (title,body,keys) => '<section class="surface settings-card">'+(keys?'<div class="card-head"><h3>'+title+'</h3><span class="card-actions">'+resetButton(title,keys)+'</span></div>':'<h3>'+title+'</h3>')+body+'</section>';
@@ -1237,10 +1461,10 @@
   const pages = {
     display: '<section class="surface zone-panel" aria-label="Preview and brightness"><div class="preview"><canvas id="settings-face" aria-hidden="true"></canvas><div class="caption"><span class="group">Face preview</span></div><div></div><div class="settings-preview-note" id="preview-readout"></div></div>'+
       brightnessPanel+'</section>'+
+      '<section class="surface settings-card" id="face-size"><div class="card-head"><h3>Face size</h3><span class="card-actions">'+resetButton('Face size','faceEye faceMouth faceNose')+'</span></div>'+
+        range('faceEye','Eyes',50,200,5)+range('faceMouth','Mouth',50,200,5)+range('faceNose','Nose',50,200,5)+'</section>'+
       '<section class="surface settings-card" id="color-card"><div class="card-head"><h3>Color and effect</h3><span class="card-actions">'+resetButton('Color and effect','effect led led2 cheekColor sparkle thickness speed direction')+'</span></div>'+
-        '<h4 class="sub">Lighting palettes</h4><div class="palette-grid" id="palette-presets" role="group" aria-label="Lighting palettes"></div>'+
-        '<div class="palette-head"><h4 class="sub" id="palette-yours-label">Your palettes</h4><output id="palette-count"></output></div>'+
-        '<div class="palette-grid" id="palette-yours" role="group" aria-labelledby="palette-yours-label"></div><p id="palette-status" role="status"></p>'+
+        '<h4 class="sub">Color palettes</h4><div class="palette-grid" id="palette-presets" role="group" aria-label="Color palettes"><div id="palette-yours"></div></div><p id="palette-status" role="status"></p>'+
         '<h4 class="sub">Fine tune</h4><div class="fine-tune">'+
           '<section aria-labelledby="tune-face"><h4 id="tune-face">Face display</h4>'+swatch('led','Primary')+swatch('led2','Secondary')+'</section>'+
           '<section aria-labelledby="tune-cheek"><h4 id="tune-cheek">Cheek panel</h4>'+swatch('cheekColor','Background')+swatch('sparkle','Sparkle')+'</section>'+
@@ -1260,7 +1484,7 @@
         <p>Drag either pink marker to set the noise gate. White dots show when the gate is open.</p>`+
         stats([['Minimum','','mic-min'],['Average','','mic-avg'],['Maximum','','mic-max']])+'</div>'+
         range('gate','Noise gate',50,10000,1,''),'gate')+
-      '<section class="surface settings-card"><div class="card-head"><h3>Mouth shapes</h3><span class="card-actions">'+resetButton('Mouth shape sensitivity',visemes.join(' '))+'<button id="editScales" type="button" aria-pressed="false" aria-label="Edit mouth shape sensitivity">'+svgIcon('edit')+'</button></span></div><p id="viseme-empty">Unavailable</p><div id="viseme-sample">'+visemes.map(name=>'<div class="viseme-score"><span>'+name+'</span><span class="score-track" id="score-'+name+'" role="meter" aria-label="'+name+' sound level" aria-valuemin="0" aria-valuemax="100"><i></i></span><label class="viseme-scale" hidden><input id="'+name+'" type="range" min="0" max="5" step=".01" data-unit="×" aria-label="'+name+' sensitivity"><output for="'+name+'"></output></label></div>').join('')+'<div id="shapeHistory" role="img"></div></div></section>'+
+      '<section class="surface settings-card"><div class="card-head"><h3>Mouth shapes</h3><span class="card-actions">'+resetButton('Mouth shape sensitivity',visemes.join(' '))+'<button id="editScales" type="button" aria-pressed="false" aria-label="Edit mouth shape sensitivity">'+svgIcon('edit')+'</button></span></div><p id="viseme-empty">Unavailable</p><div id="viseme-sample">'+visemes.map(name=>'<div class="viseme-score"><span>'+name+'</span><span class="score-track" id="score-'+name+'" role="meter" aria-label="'+name+' sound level" aria-valuemin="0" aria-valuemax="100"><i></i></span><label class="viseme-scale" hidden><input id="'+name+'" type="range" min="0" max="5" step=".01" data-unit="×" aria-label="'+name+' sensitivity"><output for="'+name+'"></output></label></div>').join('')+'<div id="shapeHistory" role="img"></div></div><p id="scale-error" role="status" hidden>Couldn\'t save the sensitivity. Try again.</p></section>'+
       card('Tuning',range('size','Mouth size',.25,4,.05,'×')+'<div class="setting-choice"><span id="response-label">Response</span>'+pill('response','aria-labelledby="response-label" data-choice',['Snappy','Natural','Smooth'].map(v=>[v,v]))+'</div>','size response'),
     motion: card('Head orientation','<p>Sample angles from the motion sensor.</p>'+
       '<svg class="orientation-preview" aria-hidden="true"></svg>'+
@@ -1273,12 +1497,12 @@
       '<div class="fan-hero" role="status"><svg class="icon spinner" aria-hidden="true"><use href="#i-fan"/></svg><div><strong id="fan-speed-big"></strong><span id="fan-level"></span></div></div>'+
       pill('fan-presets','aria-label="Fan preset"',fanPresets)+
       '<details class="fan-tune"><summary>Fine-tune</summary>'+range('fan','Fan speed')+'</details></section>',
-    device: card('KMMX V4','<p>Simulated controller</p>'+stats([['Hardware','KMMX V4'],['Transport','Simulated Bluetooth'],['Connection','Connected','device-state']])+
-      '<button id="build-tap" type="button" class="build-row"><span>Build</span><b>2026.12.17</b><small id="build-status" aria-live="polite"></small></button>'+
+    device: card(deviceName,'<p>Simulated controller</p>'+stats([['Device name',deviceName],['Connection','Connected','device-state']])+
+      '<button id="device-id" type="button" class="build-row"><span>Device ID</span><b></b><small></small></button>'+
+      '<button id="firmware-tap" type="button" class="build-row"><span>Firmware commit</span><b id="firmware-commit">—</b><small id="maker-status" aria-live="polite"></small></button>'+
       '<div id="maker-note" class="maker-note" role="group" aria-labelledby="maker-title" hidden><img src="../asset/Kimmix50x50.gif" alt="Kimmix, a black dragon with a pink visor and horns">'+
-      '<div><h4 id="maker-title">Made with care by Kimmix</h4><p>Thank you for wearing my work. I hope it makes you smile as much as I did building it.</p><button id="maker-close" type="button">Close note</button></div></div>'+
-      '<p class="made-by"><span>Made by</span><b>Kimmix ©2026</b></p>')+
-      card('Restart','<p>Briefly disconnect and reconnect the simulated device.</p><button id="restart-device" class="danger-action">Restart device</button>')
+      '<div><h4 id="maker-title">Made with care by Kimmix</h4><p>Thank you for wearing my work. I hope it makes you smile as much as I did building it.</p><button id="maker-close" type="button">Close note</button></div></div>')+
+      disclosure('ble-details','Bluetooth details','<dl class="ble-list" id="ble-list"></dl><button id="refresh-ble" type="button" class="option">'+svgIcon('reset')+'Refresh values</button><p id="ble-status" role="status"></p>')
   };
   const settingsPage = $('#settings-page');
   const settingsNav = $('.settings-nav');
@@ -1286,8 +1510,14 @@
   const narrow = matchMedia('(max-width: 760px)');
   let activeCategory = 'display';
   let openedCategory = false;
-  let connected = true;
+  // The panel opens on the pairing splash, offline until Connect.
+  let connected = false;
+  let paired = false;
+  let connecting = false;
+  let loading = false;
   let restarting = false;
+  // Writes: busy while a change is on its way, writeError after a failed one (src/core/app.js updateConnectionStatus).
+  let busy = false, writeError = false, failNext = false, writeSource = null, busyTimer;
   let glitchTimer;
   let editingScales = false;
   let glitchAnimation;
@@ -1310,13 +1540,14 @@
     const detail = !narrow.matches || openedCategory;
     settingsPage.dataset.detail = detail;
     $('#settings-back').setAttribute('aria-label', narrow.matches && detail ? 'Back to Settings' : 'Back to Face');
-    const index = categories.findIndex(([id])=>id===activeCategory);
-    categoryTitle.textContent = categories[index][1];
+    const shown = categories.filter(([id]) => id !== 'cooling' || hasFan);
+    const index = shown.findIndex(([id])=>id===activeCategory);
+    categoryTitle.textContent = shown[index][1];
     const crumb = narrow.matches && detail;
-    $('#settingsTitle').textContent = crumb ? categories[index][1] : 'Settings';
+    $('#settingsTitle').textContent = crumb ? shown[index][1] : 'Settings';
     $('#settings-crumb').hidden = !crumb;
     for (const button of document.querySelectorAll('.settings-pager button')) {
-      const target = categories[index + +button.dataset.step];
+      const target = shown[index + +button.dataset.step];
       button.hidden = !target;
       if (target) [button.dataset.target, button.lastChild.textContent] = target;
     }
@@ -1421,7 +1652,7 @@
   const speechLevel = t => Math.round(230+130*Math.sin(7*t)**2+8100*Math.max(0,Math.sin(t*2.4))**2*(.25+.75*Math.cos(10*t)**2));
   const samples = Array.from({length:64},(_,i)=>speechLevel(i*.08));
   samples[63] = 1840;
-  let sampleIndex = 64, playingSample = false;
+  let sampleIndex = 64, playingSample = false, lastScores = [];
   function updateMicSample() {
     const {lipEnabled,gate} = settings.lip;
     const sampleAvailable = connected;
@@ -1446,7 +1677,10 @@
     $('#mic-min').textContent = Math.min(...samples);
     $('#mic-max').textContent = Math.max(...samples);
     $('#mic-avg').textContent = Math.round(samples.reduce((sum,n)=>sum+n,0)/samples.length);
-    const status = !lipEnabled ? 'Lip sync is off. Manual mouth controls are enabled.' :
+    const lipFailed = writeError && $('#page-lip').contains(writeSource);
+    $('#scale-error').hidden = !(writeError && $('#viseme-sample').contains(writeSource));
+    const status = lipFailed ? 'Couldn\'t save the last lip sync change. Try again.' :
+      !lipEnabled ? 'Lip sync is off. Manual mouth controls are enabled.' :
       !connected ? 'Controller disconnected. Waiting for microphone status.' :
       gate > level ? 'Sample level is below the noise gate.' : 'Sample level is at or above the noise gate.';
     if ($('#lip-status').textContent !== status) $('#lip-status').textContent = status;
@@ -1454,7 +1688,7 @@
     $('#mic-sample').hidden = !sampleAvailable;
     $('#viseme-sample').hidden = !sampleAvailable;
     $('#viseme-empty').hidden = sampleAvailable;
-    const scores = [22,21,16,12,7].map((base,i)=>gate > level ? 0 : Math.min(100,Math.round(base*settings.lip[visemes[i]])));
+    const scores = lastScores = [22,21,16,12,7].map((base,i)=>gate > level ? 0 : Math.min(100,Math.round(base*settings.lip[visemes[i]])));
     const ranked = visemes.filter((_,i)=>scores[i]).sort((a,b)=>scores[visemes.indexOf(b)]-scores[visemes.indexOf(a)]);
     visemes.forEach((name,i)=>{
       const track = $('#score-'+name), rank = ranked.indexOf(name)+1;
@@ -1516,6 +1750,8 @@
     }
     const {displayBrightness,effect} = settings.display;
     for (const id of paletteKeys) $('[data-hex="'+id+'"]').textContent = settings.display[id].toUpperCase();
+    $('#face-size').hidden = !hasFaceSize;
+    if ($('#ble-details').open) renderBle();
     $('#effect-thickness').hidden = !effect.startsWith('Dual');
     $('#effect-animation').hidden = !effect.startsWith('Dual');
     for (const button of document.querySelectorAll('.palette[data-colors]')) {
@@ -1551,7 +1787,7 @@
     const tileValues = {display:displayBrightness+'%', lip:lipEnabled?'On':'Off', motion:[tap,petting,tilt,upsideDown,boop].filter(Boolean).length+'/5', cooling:fan?fan+'%':'Off'};
     for (const [id,value] of Object.entries(tileValues)) $('[data-category="'+id+'"] .val').textContent = value;
     const gestures = gestureKeys.filter(key=>settings.motion[key]).length;
-    setPressed($('#quickLip'),lipEnabled);
+    $('#quickLip').dataset.on = lipEnabled; // lit when on, but it opens a page now, so not a toggle
     setPressed($('#quickFan'),fan > 0);
     setPressed($('#quickGestures'),gestures > 0);
     $('#quickFanValue').textContent = fan ? fan+'%' : 'Off';
@@ -1618,7 +1854,7 @@
     });
   }
 
-  // Lighting palettes: face primary and secondary, cheek background and sparkle, as in the Display & colors workshop.
+  // Color palettes: face primary and secondary, cheek background and sparkle, as in the Display & colors workshop.
   const palettePresets = [
     ['Sunset', {led:'#ffa393', led2:'#ff2b5b', cheekColor:'#ff446c', sparkle:'#f9826c'}],
     ['Ice blue', {led:'#c0f4ff', led2:'#4276ff', cheekColor:'#315bdc', sparkle:'#69edff'}],
@@ -1645,7 +1881,8 @@
     };
     return button;
   }
-  $('#palette-presets').append(...palettePresets.map(([name, colors]) => paletteButton(name, colors)));
+  $('#palette-presets').prepend(...palettePresets.map(([name, colors]) => paletteButton(name, colors)));
+  // New palette saves the current colors; saved ones follow the presets in the same grid.
   function renderCustomPalettes() {
     const add = document.createElement('button');
     add.type = 'button';
@@ -1657,7 +1894,7 @@
     add.onclick = () => {
       const colors = Object.fromEntries(paletteKeys.map(key => [key, settings.display[key]]));
       const status = $('#palette-status');
-      if (customPalettes.some(saved => paletteKeys.every(key => saved[key] === colors[key]))) {
+      if ([...palettePresets.map(([,saved]) => saved), ...customPalettes].some(saved => paletteKeys.every(key => saved[key] === colors[key]))) {
         status.textContent = 'This palette is already saved.';
         return;
       }
@@ -1685,13 +1922,16 @@
       slot.append(paletteButton('Custom '+(index+1), colors), remove);
       return slot;
     }), add);
-    $('#palette-count').value = customPalettes.length+' / '+paletteLimit;
   }
   renderCustomPalettes();
 
   // Quick tiles under the preview.
   const gestureKeys = ['tap','petting','tilt','upsideDown','boop'];
-  $('#quickLip').onclick = () => setLipSync(!settings.lip.lipEnabled);
+  $('#quickLip').onclick = () => {
+    $('#settings').click();
+    openedCategory = true; // no extra history step: system back returns to the face, the on-screen back still goes up to the list
+    $('[data-category="lip"]').click();
+  };
   $('#editScales').onclick = () => { editingScales = !editingScales; syncSettings(); };
   settingsPage.addEventListener('click',event => {
     const button = event.target.closest('[data-reset]');
@@ -1763,7 +2003,7 @@
   // Edit mode: remove tiles, or add them (and reactions) back from the tray at the end of the grid.
   const tiles = $('.tiles'), tray = $('.tray');
   function renderTray() {
-    const hidden = [...tiles.children].filter(slot=>slot.hidden);
+    const hidden = [...tiles.children].filter(slot=>slot.hidden && !slot.dataset.unavailable);
     const group = (title,list) => list.length ? '<b>'+title+'</b>'+list.map(slot=>'<button class="add" data-add="'+slot.dataset.name+'"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>'+slot.dataset.name+'</button>').join('') : '';
     tray.innerHTML = group('Settings',hidden.filter(slot=>!slot.querySelector('[data-react]'))) + group('Reactions',hidden.filter(slot=>slot.querySelector('[data-react]')));
   }
@@ -1819,43 +2059,431 @@
       fpsHistory.length = 0; // src/core/fps-graph.js drops its history on disconnect
       drawFps();
     }
-    const status = connected ? 'Connected' : restarting ? 'Disconnected · restarting' : 'Disconnected';
+    const status = !connected ? (connecting ? 'Connecting…' : restarting ? 'Disconnected · restarting' : 'Disconnected') :
+      loading ? 'Reading settings…' : writeError ? 'Update failed' : busy ? 'Updating settings…' : 'Connected';
     $('#status').textContent = $('#device-state').textContent = status;
-    $('#device small').textContent = status;
+    $('#status').classList.toggle('error', connected && writeError);
+    // The header gets a short form; the device dialog keeps the full status.
+    $('#device small').textContent = !connected ? (connecting ? 'Connecting…' : restarting ? 'Restarting…' : 'Disconnected') :
+      loading ? 'Reading…' : writeError ? 'Update failed' : busy ? 'Updating…' : 'Connected';
     document.body.classList.toggle('offline', !connected);
-    $('#device').setAttribute('aria-label','KMMX V4 · '+status);
+    document.body.classList.toggle('busy', connected && (busy || loading));
+    document.body.classList.toggle('write-error', connected && writeError);
+    document.body.classList.toggle('loading', loading);
+    // Controls unlock once every setting has been read, as in the live app.
+    for (const el of document.querySelectorAll('.settings-content article, .tiles')) el.inert = loading;
+    const note = $('#link-note');
+    note.hidden = connected && !loading;
+    note.firstChild.textContent = loading ? 'Reading settings from '+deviceName+'…' : connecting ? 'Connecting to '+deviceName+'…' : 'Not connected. Changes won\'t reach the device until you reconnect.';
+    $('#link-reconnect').hidden = connected || connecting || restarting;
+    $('#device').setAttribute('aria-label',deviceName+' · '+status);
     $('#connect').textContent = connected ? 'Disconnect' : 'Reconnect';
-    $('#connect').disabled = restarting;
+    $('#connect').disabled = restarting || connecting;
+    $('#demo-drop').disabled = !connected;
+    $('#refresh-ble').disabled = !connected;
+    $('#device-id b').textContent = paired ? (fullId ? deviceId : deviceId.slice(-6)).toUpperCase() : '—';
+    $('#device-id small').textContent = paired ? (fullId ? 'Tap to shorten' : 'Tap to show the full ID') : 'Connect once to read it';
+    $('#firmware-commit').textContent = connected ? firmwareCommit : '—';
     // aria-disabled, not disabled, so focus can return to the button after the confirm closes.
-    $('#restart-device').setAttribute('aria-disabled',String(restarting));
     $('#info-restart').setAttribute('aria-disabled',String(restarting));
   }
   $('#connect').onclick = () => {
-    connected = !connected;
+    if (!connected) return connectDevice();
+    connected = false;
     syncSettings();
   };
-  // Easter egg: seven taps on Build, like Android's developer options.
-  let buildTaps = 0;
-  $('#build-tap').onclick = () => {
+  // After connecting, the app reads every setting before the controls unlock.
+  function finishConnect() {
+    connecting = false;
+    connected = paired = true;
+    loading = true;
+    busy = writeError = false;
+    buzz('success');
+    syncSettings();
+    setTimeout(() => { loading = false; syncSettings(); }, 700);
+  }
+  function connectDevice() {
+    connecting = true;
+    updateConnection();
+    setTimeout(finishConnect, 600);
+  }
+  $('#link-reconnect').onclick = connectDevice;
+
+  // Every change to a device setting is a write: the header shows it, like the live status pill.
+  function wrote(source) {
+    if (!connected || loading) return;
+    clearTimeout(busyTimer);
+    writeSource = source;
+    busy = true;
+    writeError = false;
+    updateConnection();
+    updateMicSample();
+    busyTimer = setTimeout(() => {
+      busy = false;
+      if (failNext) {
+        failNext = false;
+        setPressed($('#demo-fail'), false);
+        writeError = true;
+        buzz('error');
+        notify('Couldn\'t update '+deviceName+'. Try the change again.');
+      }
+      updateConnection();
+      updateMicSample();
+    }, 450);
+  }
+  settingsPage.addEventListener('change', event => { if (event.target.closest('article')) wrote(event.target); });
+  // Local-only buttons (zone picker, sensitivity edit, recenter, the Lip sync shortcut) are left out.
+  document.addEventListener('click', event => {
+    const control = event.target.closest('article [aria-pressed]:not(#editScales, [data-zone]), article [data-reset], #trigger-glitch, .slot > :first-child:not(#quickLip, #quickHead), .grid button, #sync, #slots, #spin');
+    if (control) wrote(control);
+  });
+
+  // Splash (03 Console in splash-ideas.html): a simulated pairing run on the full-screen LED field, or straight in offline.
+  const splash = $('#splash');
+  $('#splash-unsupported').hidden = 'bluetooth' in navigator;
+  // Each block waits by its place on screen (0 at the top, 800ms at the bottom), so phone and desktop both boot top to bottom.
+  const BOOT = '#home .logo, .tagline, header > div.group > *, .preview, .qhead, .tiles > .slot, .library > .row, .choices > #sync, .grid > *';
+  function bootPanel() {
+    const wrap = $('.wrap'), blocks = wrap.querySelectorAll(BOOT);
+    for (const el of blocks) el.style.setProperty('--boot', Math.round(Math.min(1, Math.max(0, el.getBoundingClientRect().top / innerHeight)) * 800) + 'ms');
+    wrap.classList.replace('boot-pre', 'booting');
+    setTimeout(() => { wrap.classList.remove('booting'); for (const el of blocks) el.style.removeProperty('--boot'); }, 1500);
+  }
+  function leaveSplash() {
+    $('.wrap').inert = false;
+    bootPanel();
+    dissolve(splash, true, 300).then(() => {
+      splash.hidden = true;
+      $('#main').focus({preventScroll:true});
+    });
+  }
+  (() => {
+    // The live progress values and texts from src/core/ble.js, with this mockup's device.
+    const STEPS = [30, 50, 65, 75, 90, 100];
+    const COPY = {
+      idle: ['Tap to pair', "Turn on the suit, then choose it from your browser's device list."],
+      search: ['Searching', "Choose your suit in the browser's device list."],
+      connect: ['Connecting', 'Opening a link to '+deviceName+'.'],
+      load: ['Loading'],
+      done: ['Connected', 'Opening the panel.'],
+    };
+    const LOADING = {65: 'Reading the suit’s services.', 75: 'Syncing your settings.', 90: 'Reading face and fan state.'};
+    const stageFor = p => p >= 100 ? 'done' : p >= 65 ? 'load' : p >= 50 ? 'connect' : p > 0 ? 'search' : 'idle';
+    const nextStep = p => STEPS.find(s => s > p) ?? p;
+    let stage = 'idle', percent = 0, stageAt = performance.now(), lines = [], t0 = 0;
+
+    function addLine(msg, extra = {}) {
+      lines.push({text: '['+((performance.now() - t0) / 1000).toFixed(2).padStart(5, '0')+'] '+msg, ...extra});
+    }
+    function render() {
+      const busy = stage !== 'idle';
+      $('#splash-state').textContent = COPY[stage][0];
+      $('#splash-body').textContent = COPY[stage][1] || LOADING[percent];
+      [...$('#splash-steps').children].forEach((li, i) => {
+        li.className = STEPS[i] < percent || (STEPS[i] === percent && stage === 'done') ? 'done' : STEPS[i] === percent ? 'now' : '';
+      });
+      const n = STEPS.indexOf(percent) + 1;
+      $('#splash-step').textContent = busy ? 'Step '+n+' of 6 · '+$('#splash-steps').children[n - 1].textContent : 'Not connected';
+      $('#splash-percent').textContent = busy ? percent+'%' : '—';
+      $('#splash-connect').disabled = $('#splash-offline').disabled = busy;
+      $('#splash-connect span').textContent = !busy ? 'Connect' : stage === 'done' ? 'Connected' : 'Pairing…';
+      $('#splash-log').replaceChildren(...lines.slice(-10).map(l => {
+        const li = document.createElement('li');
+        li.className = l.final ? 'fin' : '';
+        li.textContent = l.text;
+        if (l.status) li.append('  ', Object.assign(document.createElement('em'), {textContent: l.status}));
+        return li;
+      }));
+    }
+    function progress(p, msg) {
+      const open = lines.findLast(l => l.step && !l.status);
+      if (open) open.status = 'ok';
+      stage = stageFor(p); percent = p; stageAt = performance.now();
+      addLine(msg, {step: true, final: stage === 'done'});
+      render(); kick();
+      if (stage === 'done') handoff();
+    }
+    function pair() {
+      // A tap while pairing jolts the lit dots: acknowledged, nothing new started.
+      if (stage !== 'idle') { nudgeAt = performance.now(); kick(); return; }
+      lines = []; t0 = performance.now(); fill = 0; ghost.fill(0);
+      // Built here, not at load: bleChars is declared further down.
+      const run = [[0, 30, 'Searching...'], [1500, 'log', 'device: '+deviceName], [200, 50, 'Connecting...'], [900, 65, 'Loading...'],
+        [700, 75, 'Syncing...'], [500, 'log', 'read  '+bleChars.length+' characteristics'], [200, 90, 'Reading...'], [700, 100, 'Connected!']];
+      let wait = 0;
+      for (const [ms, a, b] of run) {
+        wait += ms;
+        setTimeout(() => { if (a === 'log') { addLine(b); render(); } else progress(a, b); }, wait);
+      }
+    }
+    // Connected: the panel unlocks underneath, the logo pulses, then its dots fly into the header mark (src/core/splash-scan.js handoff).
+    function handoff() {
+      finishConnect();
+      if (reduced.matches) return setTimeout(leaveSplash, 600);
+      flyAt = performance.now() + FLY_DELAY;
+      setTimeout(() => splash.classList.add('flying'), FLY_DELAY);
+      setTimeout(() => { splash.classList.add('fading'); bootPanel(); }, FLY_DELAY + FLY_MS);
+      setTimeout(() => {
+        splash.hidden = true;
+        splash.classList.remove('flying', 'fading');
+        flyAt = 0; flight = null;
+        $('.wrap').inert = false;
+        $('#main').focus({preventScroll:true});
+      }, FLY_DELAY + FLY_MS + 400);
+    }
+    $('#splash-connect').onclick = pair;
+    $('#splash-matrix').onclick = pair;
+    $('#splash-offline').onclick = leaveSplash;
+
+    // Full-screen LED field, as src/core/splash-scan.js: dot size follows the screen. Logo centre and width: [phone, desktop].
+    const PINK = '#ff446c', LAYOUT = [[.5, .4, .34], [.74, .46, .5]];
+    const LOGO = {white: 'M20.87 112.85 83.67 19v93.85L64.93 83.36l-44.06 29.49z', pink: 'M130.96 115 90.48 59.84v54.32l18.39-12.65L130.96 115z'};
+    const cv = $('#splash-matrix'), ctx = cv.getContext('2d'), grid = document.createElement('canvas'), g = grid.getContext('2d');
+    const off = document.createElement('canvas'), o = off.getContext('2d', {willReadFrequently: true});
+    const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v), lerp = (a, b, v) => a + (b - a) * v;
+    const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+    const FLY_DELAY = 500, FLY_MS = 700;
+    let flyAt = 0, flight = null, lcx = 0, lcy = 0, lsc = 1;
+    let C = 0, R = 0, pitch = 0, ox = 0, oy = 0, ratio = 1, w = 0, h = 0, W, P, seed, ghost = new Float32Array(1), BP, BW;
+    let fill = 0, nudgeAt = -1e9, raf = 0, last = performance.now();
+
+    function logo(path, lx, ly, ls) {
+      off.width = C; off.height = R;
+      o.translate(lx, ly); o.scale(ls, ls); o.translate(-75.9, -67);
+      o.strokeStyle = '#fff'; o.lineJoin = 'round'; o.lineWidth = Math.max(3, 1.8 / ls); o.stroke(new Path2D(path));
+      const d = o.getImageData(0, 0, C, R).data, m = new Float32Array(C * R);
+      for (let i = 0; i < m.length; i++) m[i] = Math.min(1, d[i * 4 + 3] / 255 * 1.6);
+      return m;
+    }
+    function resize() {
+      w = innerWidth; h = innerHeight; ratio = Math.min(2, devicePixelRatio);
+      pitch = Math.max(5, Math.min(12, Math.round(Math.min(w, h) / 70)));
+      C = Math.floor(w / pitch); R = Math.floor(h / pitch); ox = (w - C * pitch) / 2; oy = (h - R * pitch) / 2;
+      cv.width = grid.width = Math.round(w * ratio); cv.height = grid.height = Math.round(h * ratio);
+      // Unlit dots never change, so draw them once and blit them each frame.
+      g.setTransform(ratio, 0, 0, ratio, ox * ratio, oy * ratio); g.fillStyle = PINK; g.globalAlpha = .06;
+      for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) g.fillRect(x * pitch + 1, y * pitch + 1, pitch - 2, pitch - 2);
+      let [fx, fy, fs] = LAYOUT[w >= 900 ? 1 : 0];
+      // Desktop: share the panel's 1140px column, centring the logo between the log column and the right margin.
+      if (w >= 900) { const edge = Math.max(20, (w - 1140) / 2); fx = (edge + Math.min(560, w * .46) + 48 + w - edge) / 2 / w; }
+      lcx = C * fx; lcy = R * fy; lsc = Math.min(C, R) * fs / 110;
+      W = logo(LOGO.white, lcx, lcy, lsc); P = logo(LOGO.pink, lcx, lcy, lsc);
+      flight = null;
+      seed = Float32Array.from({length: C * R}, Math.random);
+      ghost = new Float32Array(C * R); BP = new Float32Array(C * R); BW = new Float32Array(C * R);
+    }
+    function draw(now, dt) {
+      if (innerWidth !== w || innerHeight !== h) resize();
+      if (!C || !R) return;
+      const still = reduced.matches, t = still ? .6 : now / 1000, ts = still ? 9 : (now - stageAt) / 1000, s = stage;
+      // Creep towards the next step without reaching it, so a slow step never looks stuck.
+      const goal = s === 'done' ? 1 : s === 'connect' || s === 'load' ? (percent + (nextStep(percent) - percent) * .85 * (1 - Math.exp(-ts / 1.6))) / 100 : 0;
+      fill += (goal - fill) * (still ? 1 : Math.min(1, dt * 3));
+      const scanY = still ? R * .5 : (Math.sin(t * 1.2) * .5 + .5) * (R - 1), line = fill * R, band = Math.max(4, R / 12);
+      const pulse = .92 + .08 * Math.sin(t * 3), breath = .8 + .2 * Math.sin(t * 2);
+      for (let y = 0; y < R; y++) {
+        const pos = R - 1 - y; // counted from the bottom
+        for (let x = 0; x < C; x++) {
+          const i = y * C + x;
+          let bp = 0, bw = 0, sweep = 0;
+          if (s === 'idle') { bp = Math.max(P[i] * .5 * breath, .25 * clamp(ts / .6) * Math.exp(-((pos - scanY) ** 2) / band)); bw = W[i] * .5 * breath; }
+          else if (s === 'search') { sweep = Math.exp(-((pos - scanY) ** 2) / band); bp = .7 * sweep * (.45 + .55 * (.5 + .5 * Math.sin(seed[i] * 40 + t * 5))); }
+          else if (s === 'done') { if (!flyAt) { bp = Math.max(ts < .12 ? .45 : 0, P[i] * pulse); bw = W[i] * pulse; } }
+          else {
+            const filled = pos < line;
+            bp = (filled ? .05 + .13 * (.5 + .5 * Math.sin(seed[i] * 40 + t * 5)) : 0) + .75 * Math.exp(-((pos - line) ** 2) / 2);
+            if (s === 'load' && filled) { bp = Math.max(bp, P[i] * .72); bw = W[i] * .72; }
+          }
+          // Where the scan has passed, the logo keeps a fading afterglow.
+          ghost[i] = s === 'search' ? Math.max(ghost[i] - dt * .22, sweep) : Math.max(0, ghost[i] - dt * .22);
+          if ((s === 'search' || s === 'connect') && ghost[i] > .02) { bp = Math.max(bp, P[i] * ghost[i] * .45); bw = Math.max(bw, W[i] * ghost[i] * .45); }
+          BP[i] = bp; BW[i] = bw;
+        }
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(grid, 0, 0);
+      const jolt = still ? 0 : clamp(1 - (now - nudgeAt) / 300), dx = Math.sin((now - nudgeAt) / 18) * jolt * pitch * .9;
+      ctx.setTransform(ratio, 0, 0, ratio, (ox + dx) * ratio, oy * ratio);
+      for (const [buf, color] of [[BP, PINK], [BW, '#fff']]) {
+        ctx.fillStyle = color;
+        for (let i = 0; i < buf.length; i++) if (buf[i] >= .02) { ctx.globalAlpha = Math.min(1, buf[i]); ctx.fillRect(i % C * pitch + 1, (i / C | 0) * pitch + 1, pitch - 2, pitch - 2); }
+      }
+      if (flyAt) drawFly(clamp((now - flyAt) / FLY_MS), pulse);
+      ctx.globalAlpha = 1;
+    }
+    // Each lit logo dot is paired with the nearest dot of its colour in the header mark (an 11 × 9 dot bitmap of the same logo).
+    function plan() {
+      const marks = [...$('#home .mark').querySelectorAll('circle')].map(c => ({x: +c.getAttribute('cx'), y: +c.getAttribute('cy'), r: +c.getAttribute('r'), pink: c.getAttribute('fill') !== 'currentColor'}));
+      const dots = [];
+      for (const [mask, pink] of [[P, true], [W, false]]) {
+        for (let i = 0; i < mask.length; i++) {
+          if (mask[i] < .02) continue;
+          const x = i % C, y = i / C | 0;
+          // Dot centre in the SVG's units, then in the mark's 11 × 9 grid (the strokes span x 20.9–131, y 19–115).
+          const mx = ((x + .5 - lcx) / lsc + 75.9 - 20.9) / 110.1 * 11, my = ((y + .5 - lcy) / lsc + 67 - 19) / 96 * 9;
+          let best = marks[0], d = Infinity;
+          for (const m of marks) if (m.pink === pink) { const e = (m.x - mx) ** 2 + (m.y - my) ** 2; if (e < d) { d = e; best = m; } }
+          dots.push({i, x, y, a: mask[i], pink, to: best});
+        }
+      }
+      return dots;
+    }
+    function drawFly(u, glow) {
+      flight ||= plan();
+      const box = $('#home .mark').getBoundingClientRect(), k = Math.min(box.width / 11, box.height / 9);
+      const left = box.left + (box.width - 11 * k) / 2, top = box.top + (box.height - 9 * k) / 2;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      for (const {i, x, y, a, pink, to} of flight) {
+        const v = ease(clamp(u * 1.3 - hash(i) * .3)), size = lerp(pitch - 2, 2 * to.r * k, v);
+        ctx.fillStyle = pink ? PINK : '#fff';
+        ctx.globalAlpha = lerp(Math.min(1, a * glow), 1, v);
+        ctx.beginPath();
+        // Square LEDs round off into the mark's dots as they land.
+        ctx.roundRect(lerp(ox + x * pitch + pitch / 2, left + to.x * k, v) - size / 2, lerp(oy + y * pitch + pitch / 2, top + to.y * k, v) - size / 2, size, size, size / 2 * v);
+        ctx.fill();
+      }
+    }
+    function tick(now) {
+      const dt = Math.min(.05, Math.max(0, now - last) / 1000);
+      last = now;
+      draw(now, dt);
+      // With reduced motion every frame is the same, so draw once per change; stop once the splash has gone.
+      raf = reduced.matches || splash.hidden ? 0 : requestAnimationFrame(tick);
+    }
+    function kick() { if (!raf && !splash.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+    addEventListener('resize', kick);
+    reduced.addEventListener('change', kick);
+    render(); kick();
+  })();
+
+  // Skip link: the face controls, or Settings while it is open.
+  $('.skip-link').onclick = event => {
+    event.preventDefault();
+    (settingsPage.hidden ? $('#main') : settingsPage).focus();
+  };
+
+  // Disconnect popup, as #disconnectPopup in the live app.
+  const lost = $('#lost');
+  $('#demo-drop').onclick = async () => {
+    await $('#info').close();
+    connected = false;
+    busy = writeError = false;
+    syncSettings();
+    buzz('error');
+    lost.returnValue = '';
+    openDialog(lost);
+  };
+  lost.onclose = () => {
+    if (lost.returnValue === 'reconnect') connectDevice();
+    if (lost.returnValue === 'refresh') location.reload();
+  };
+  $('#demo-fail').onclick = () => {
+    failNext = !failNext;
+    setPressed($('#demo-fail'), failNext);
+  };
+  $('#demo-update').onclick = () => {
+    $('#app-update').hidden = false;
+    $('#info').close();
+  };
+  $('#app-update').onclick = () => location.reload();
+  // Firmware without a fan or face sizes: the live app hides those controls.
+  let fanTileShown = true;
+  function applyCapabilities() {
+    const fanSlot = $('.slot[data-name="Fan"]');
+    if (!hasFan && !fanSlot.dataset.unavailable) {
+      fanTileShown = !fanSlot.hidden;
+      fanSlot.dataset.unavailable = true;
+      fanSlot.hidden = true;
+    } else if (hasFan && fanSlot.dataset.unavailable) {
+      delete fanSlot.dataset.unavailable;
+      fanSlot.hidden = !fanTileShown;
+    }
+    $('[data-category="cooling"]').hidden = !hasFan;
+    if (!hasFan && activeCategory === 'cooling') activeCategory = 'display';
+    renderTray();
+    if (!settingsPage.hidden) renderRoute();
+    syncSettings();
+  }
+  $('#demo-fan').onclick = () => { hasFan = !hasFan; setPressed($('#demo-fan'), hasFan); applyCapabilities(); };
+  $('#demo-size').onclick = () => { hasFaceSize = !hasFaceSize; setPressed($('#demo-size'), hasFaceSize); applyCapabilities(); };
+
+  // Device ID: short by default, tap for the full one.
+  let fullId = false;
+  $('#device-id').onclick = () => {
+    if (!paired) return;
+    fullId = !fullId;
+    updateConnection();
+  };
+  // Bluetooth details: every characteristic with its value, in the firmware's units (BLE_INTERFACE.md).
+  const firmwareScale = value => Math.round(value * 2.55); // 0–100 in the mockup, 0–255 on the suit
+  const bleChars = [
+    ['Firmware commit','b9725d09-7546-4e0b-9b91-486e25012a02',() => firmwareCommit],
+    ['Eye state','49a36bb2-1c66-4e5c-8ff3-28e55a64beb3',() => Object.keys(shapes.eyes).indexOf(selected.eyes)],
+    ['Display brightness','9fdfd124-966b-44f7-8331-778c4d1512fc',() => settings.display.displayBrightness],
+    ['Lip sync','493d06f3-0fa0-4a90-88f1-ebaed0da9b80',() => +settings.lip.lipEnabled],
+    ['Mouth state','f6a7b8c9-d0e1-4f5a-b1c2-3d4e5f6a7b8c',() => Object.keys(shapes.mouth).indexOf(selected.mouth)],
+    ['Slot machine enable','a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f5',() => +pressed($('#slots'))],
+    ['Horn brightness','a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d',() => settings.display.horn],
+    ['Cheek panel brightness','b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e',() => firmwareScale(settings.display.cheek)],
+    ['Cheek background color','c3d4e5f6-a7b8-4c5d-9e0f-1a2b3c4d5e6f',() => settings.display.cheekColor.toUpperCase()],
+    ['Cheek sparkle color','d4e5f6a7-b8c9-4d5e-9f0a-1b2c3d4e5f6a',() => settings.display.sparkle.toUpperCase()],
+    ['Display color mode','f5a6b7c8-d9e0-4f5a-b0c1-2d3e4f5a6b7c',() => effects.indexOf(settings.display.effect)],
+    ['Display effect color 1','a6b7c8d9-e0f1-4a5b-c1d2-3e4f5a6b7c8d',() => settings.display.led.toUpperCase()],
+    ['Display effect color 2','b7c8d9e0-f1a2-4b5c-d2e3-4f5a6b7c8d9e',() => settings.display.led2.toUpperCase()],
+    ['Display effect option 1','c7d8e9f0-a1b2-4c5d-e2f3-4a5b6c7d8e9f',() => firmwareScale(settings.display.thickness)],
+    ['Display effect option 2','e7f8a9b0-c1d2-4e5f-a2b3-4c5d6e7f8a9b',() => firmwareScale(settings.display.speed)],
+    ['Display effect option 3','f7a8b9c0-d1e2-4f5a-b2c3-4d5e6f7a8b9c',() => +(settings.display.direction === 'Reverse')],
+    ['Motion enable flags','a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f2',() => '0x'+gestureKeys.reduce((bits,key,i) => bits | (settings.motion[key] ? 1 << i : 0), 0).toString(16).toUpperCase().padStart(2,'0')],
+    ['Tap sensitivity','a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f3',() => settings.motion.tapSensitivity],
+    ['Glitch intensity','a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f4',() => settings.motion.glitchIntensity],
+    ['Fan speed','f1f2f3f4-a1a2-4b1b-c1c2-d1d2d3d4d5f1',() => settings.cooling.fan,() => hasFan],
+    ['Face sizes','b9725d08-7546-4e0b-9b91-486e25012a02',() => ['faceEye','faceMouth','faceNose'].map(key => settings.display[key]).join(' / '),() => hasFaceSize],
+    ['Display FPS','b9725d07-7546-4e0b-9b91-486e25012a02 · notify',() => fpsHistory.at(-1) ?? '—'],
+    ['Orientation','b9725d04-7546-4e0b-9b91-486e25012a02 · notify',() => degrees(orientationSample.pitch)+' '+degrees(orientationSample.roll)],
+    ['Viseme scores','b9725d05-7546-4e0b-9b91-486e25012a02 · notify',() => lastScores.join(' ') || '—'],
+    ['Viseme status','b9725d03-7546-4e0b-9b91-486e25012a02 · notify',() => settings.lip.lipEnabled ? 'On' : 'Off']
+  ];
+  function renderBle() {
+    $('#ble-list').innerHTML = bleChars.filter(([,,,available]) => !available || available())
+      .map(([name,uuid,value]) => '<div><dt>'+name+'<small>UUID '+uuid+'</small></dt><dd>'+(connected ? value() : '—')+'</dd></div>').join('');
+  }
+  $('#ble-details').ontoggle = () => { if ($('#ble-details').open) renderBle(); };
+  $('#refresh-ble').onclick = () => {
+    renderBle();
+    $('#ble-status').textContent = 'Values refreshed at '+new Date().toLocaleTimeString();
+  };
+  // The live header's dot array follows the phone's tilt; here the Shuffle tile's dots move up to one dot.
+  addEventListener('deviceorientation', ({beta, gamma}) => {
+    if (reduced.matches || beta == null || gamma == null) return;
+    const clampDot = value => Math.max(-9, Math.min(9, value)) + 'px';
+    grid.style.setProperty('--tilt-x', clampDot(gamma * .3));
+    grid.style.setProperty('--tilt-y', clampDot((beta - 60) * .3));
+  });
+  // The favicon fades while the tab is hidden.
+  document.addEventListener('visibilitychange', () => $('link[rel=icon]').href = '../favicon'+(document.hidden ? '-hidden' : '')+'.png');
+  // Easter egg: seven taps on Firmware commit.
+  let makerTaps = 0;
+  $('#firmware-tap').onclick = () => {
     if (!$('#maker-note').hidden) return;
-    const left = 7 - ++buildTaps;
+    const left = 7 - ++makerTaps;
     if (!left) {
-      $('#build-status').textContent = 'Signed by the maker';
+      $('#maker-status').textContent = 'Signed by the maker';
       $('#maker-note').hidden = false;
       $('#maker-close').focus();
-    } else if (buildTaps >= 3) {
-      $('#build-status').innerHTML = left+' '+(left === 1 ? 'tap' : 'taps')+' to go<span class="build-dots" aria-hidden="true">'+'<i class="on"></i>'.repeat(buildTaps)+'<i></i>'.repeat(left)+'</span>';
+    } else if (makerTaps >= 3) {
+      $('#maker-status').innerHTML = left+' '+(left === 1 ? 'tap' : 'taps')+' to go<span class="build-dots" aria-hidden="true">'+'<i class="on"></i>'.repeat(makerTaps)+'<i></i>'.repeat(left)+'</span>';
     }
   };
   $('#maker-close').onclick = () => {
     $('#maker-note').hidden = true;
-    $('#build-status').textContent = '';
-    buildTaps = 0;
-    $('#build-tap').focus();
+    $('#maker-status').textContent = '';
+    makerTaps = 0;
+    $('#firmware-tap').focus();
   };
   const restartConfirm = $('#restart-confirm');
   let restartOpener;
-  $('#restart-device').onclick = $('#info-restart').onclick = event => {
+  $('#info-restart').onclick = event => {
     if (restarting) return;
     restartOpener = event.currentTarget;
     restartConfirm.returnValue = 'cancel';
@@ -1868,9 +2496,8 @@
     restarting = true;
     syncSettings();
     setTimeout(() => {
-      connected = true;
       restarting = false;
-      syncSettings();
+      connectDevice();
     },900);
   };
 

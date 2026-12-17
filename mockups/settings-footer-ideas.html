@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMMX · Settings footer ideas</title>
+<style>
+@font-face { font-family: Doto; src: url(fonts/doto/doto.ttf); font-weight: 900; font-display: swap }
+@font-face { font-family: Space Grotesk; src: url(fonts/spacegrotesk/spacegrotesk.ttf); font-weight: 300 700; font-display: swap }
+@font-face { font-family: Space Mono; src: url(fonts/spacemono/spacemono.ttf); font-display: swap }
+:root {
+  color-scheme: dark;
+  --base: #101014;
+  --tile: #16161a;
+  --card: #0b0b0e;
+  --paper: #fff;
+  --ink: #0b0b0c;
+  --soft: #c6c6c6;
+  --accent: #ff446c;
+  --line: #ffffff20;
+  --mono: Space Mono, monospace;
+  font: 16px/1.35 Space Grotesk, sans-serif;
+  background: var(--base);
+  color: var(--paper);
+}
+* { box-sizing: border-box }
+body { max-width: 1060px; margin: 0 auto; padding: clamp(16px, 4vw, 48px) clamp(10px, 3vw, 24px) 32px }
+main { display: grid; gap: 24px }
+h1, h2, h3, p, dl, dd { margin: 0 }
+h1, h2 { font: 900 1em/1 Doto, Space Grotesk, sans-serif }
+h1 { font-size: clamp(2.2rem, 5vw, 4.5rem); letter-spacing: -.045em }
+h2 { font-size: 1.8rem }
+a { color: inherit; text-underline-offset: .22em }
+:focus-visible, .ideas input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px }
+.library { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; color: var(--soft); font-size: .875rem }
+.study > p { margin-top: 12px; color: var(--soft) }
+.study-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin-top: 24px }
+.ideas { min-inline-size: 0; border: 0; margin: 0; padding: 0 }
+.ideas legend { margin-bottom: 8px; padding: 0; font-size: .9rem }
+.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 16px }
+.options label { position: relative; display: grid; cursor: pointer }
+.options input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.options span { display: grid; place-items: center; min-height: 44px; padding: 4px; border-radius: 11px; font-size: .86rem; text-align: center }
+.options input:checked + span { background: var(--paper); color: var(--ink); font-weight: 700 }
+#layout-note { margin-top: 10px; color: var(--soft); font-size: .86rem }
+.mobile-toggle { display: none; align-items: center; gap: 7px; min-height: 44px; font-size: .86rem; cursor: pointer }
+.mobile-toggle input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent) }
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  min-height: 710px;
+  padding: 18px 12px max(20px, env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--base);
+}
+.settings-header { display: flex; align-items: center; gap: 11px; margin-bottom: 20px }
+.back-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--tile) }
+.desktop-back, .desktop-detail { display: none }
+.icon { width: 28px; height: 28px }
+.back-icon .icon, .device-arrow { width: 17px; height: 17px }
+.categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none }
+.tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: space-between;
+  gap: 10px;
+  min-height: 145px;
+  padding: clamp(12px, 3vw, 16px);
+  border-radius: 25px;
+  background: var(--tile);
+}
+.tile .state, .version, .build { color: var(--soft); font: .75rem/1.4 var(--mono) }
+.tile .label { grid-column: 1 / -1; margin: 0; font-weight: 500 }
+.label small { display: block; margin-top: 3px; color: var(--soft); font-size: .76rem }
+.device { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-height: 76px }
+.device .label { grid-column: auto }
+.device-arrow { color: var(--soft) }
+
+.app-details { margin: 24px 0 0; padding: 20px 10px; text-align: center }
+.app-details h3 { font-size: 1.24rem; line-height: 1.15; font-weight: 700 }
+.release { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 9px }
+.release > div { display: flex; gap: 5px; align-items: baseline }
+.credits { display: grid; justify-items: center; gap: 5px; margin-top: 16px; color: var(--soft); font-size: .85rem }
+.authorization { display: inline-flex; align-items: center; gap: 6px }
+.lock { width: 14px; height: 14px; flex: none }
+.preview[data-layout=centered] .credits::before { content: ""; width: 34px; height: 1px; margin-bottom: 7px; background: var(--line) }
+.preview[data-layout=card] .app-details { border-radius: 22px; border: 1px solid var(--line); background: var(--tile) }
+.preview[data-layout=card] .release { margin-top: 12px }
+.preview[data-layout=card] .credits { border-top: 1px solid var(--line); padding-top: 12px }
+.preview[data-layout=imprint] .app-details { margin-top: auto; padding: 30px 8px 2px }
+.preview[data-layout=imprint] .app-details h3 { font-size: .95rem }
+.preview[data-layout=imprint] .credits { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: .76rem }
+@media (min-width: 761px) {
+  .mobile-toggle { display: inline-flex }
+  main:has(.preview[data-compact]) { grid-template-columns: minmax(0, 1fr) minmax(0, min(52vw, 490px)); align-items: start }
+  .preview:not([data-compact]) {
+    display: grid;
+    grid-template-columns: minmax(215px, .36fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    align-items: start;
+    gap: 8px clamp(20px, 4vw, 44px);
+    min-height: 0;
+    padding: clamp(18px, 3vw, 28px);
+  }
+  .preview:not([data-compact]) .settings-header { grid-area: 1 / 1; margin: 0 }
+  .preview:not([data-compact]) .settings-header .back-icon {
+    display: flex;
+    justify-content: start;
+    gap: 12px;
+    width: 100%;
+    min-height: 65px;
+    padding: 10px 16px;
+    border-radius: 20px;
+  }
+  .preview:not([data-compact]) .desktop-back { display: block }
+  .preview:not([data-compact]) .settings-header h2 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .preview:not([data-compact]) .categories { grid-area: 2 / 1; grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .preview:not([data-compact]) .tile {
+    grid-template-columns: 25px minmax(0, 1fr);
+    grid-column: auto;
+    align-items: center;
+    align-content: center;
+    min-height: 65px;
+    padding: 10px 16px;
+    border-radius: 20px;
+  }
+  .preview:not([data-compact]) .tile .icon { width: 25px; height: 25px }
+  .preview:not([data-compact]) .tile .label { grid-column: auto }
+  .preview:not([data-compact]) .tile .state,
+  .preview:not([data-compact]) .device-arrow { display: none }
+  .preview:not([data-compact]) .tile.current { background: var(--paper); color: var(--ink) }
+  .preview:not([data-compact]) .current small { color: #434348 }
+  .preview:not([data-compact]) .desktop-detail { display: block; grid-area: 1 / 2 / span 2; min-width: 0 }
+  .detail-crumb { margin-bottom: 4px; color: var(--soft); font: .75rem var(--mono) }
+  .fan-card { display: grid; gap: 16px; margin-top: 14px; padding: clamp(16px, 3vw, 26px); border-radius: 26px; background: var(--tile) }
+  .fan-card h3 { font: 900 1.35rem/1.1 Doto, Space Grotesk, sans-serif }
+  .fan-readout { display: flex; align-items: center; gap: 14px; min-height: 110px; padding: 18px; border-radius: 18px; background: var(--card) }
+  .fan-readout .icon { width: 38px; height: 38px; color: var(--accent) }
+  .fan-readout output { font: clamp(1.9rem, 4vw, 3rem)/1 var(--mono) }
+  .fan-speed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-height: 44px }
+  .fan-speed input { flex: 1; min-width: 80px; min-height: 44px; accent-color: var(--accent) }
+  .preview:not([data-compact]) .app-details { grid-area: 3 / 1 / span 1 / span 2 }
+  .preview:not([data-compact])[data-layout=card] .app-details { grid-column: 1; margin-top: 4px }
+  .preview:not([data-compact])[data-layout=card] .app-details h3 { font-size: 1rem }
+  .preview:not([data-compact])[data-layout=imprint] .app-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px 14px;
+    margin-top: 4px;
+    padding: 9px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .preview:not([data-compact])[data-layout=imprint] .app-details h3 { font-size: .8rem }
+  .preview:not([data-compact])[data-layout=imprint] :is(.release, .credits) { margin: 0 }
+}
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 490px); justify-content: center }
+  .study > p { margin-top: 8px }
+  .study-controls { margin-top: 15px }
+}
+@media (max-width: 360px) {
+  .preview { padding-inline: 9px; min-height: 670px }
+  .tile { min-height: 132px }
+  .device { min-height: 72px }
+}
+</style>
+</head>
+<body>
+<a class="library" href="index.html">← Design library</a>
+<main>
+  <div class="study">
+    <h1>Settings footer ideas</h1>
+    <p>Compare three placements for web app details in Settings.</p>
+    <div class="study-controls">
+      <fieldset class="ideas" aria-describedby="layout-note">
+        <legend>Footer layout</legend>
+        <div class="options">
+          <label><input type="radio" name="layout" value="centered"><span>Centered</span></label>
+          <label><input type="radio" name="layout" value="card"><span>App card</span></label>
+          <label><input type="radio" name="layout" value="imprint" checked><span>Bottom imprint</span></label>
+        </div>
+      </fieldset>
+      <label class="mobile-toggle"><input id="mobile-preview" type="checkbox">Preview mobile</label>
+    </div>
+    <p id="layout-note" aria-live="polite">A compact footer at the bottom of Settings.</p>
+  </div>
+
+  <section class="preview" data-layout="imprint" aria-labelledby="settings-title">
+    <header class="settings-header">
+      <span class="back-icon" aria-hidden="true">
+        <svg class="icon" data-dot="back" viewBox="0 0 9 9"></svg>
+        <span class="desktop-back label">Face<small>Back to face controls</small></span>
+      </span>
+      <h2 id="settings-title">Settings</h2>
+    </header>
+    <ul class="categories" aria-label="Settings categories">
+      <li class="tile">
+        <svg class="icon" aria-hidden="true" data-dot="sun" viewBox="0 0 9 9"></svg><span class="state">80%</span>
+        <p class="label">Display &amp; colors<small>Brightness, LEDs and effects</small></p>
+      </li>
+      <li class="tile">
+        <svg class="icon" aria-hidden="true" data-dot="audio" viewBox="0 0 9 9"></svg><span class="state">On</span>
+        <p class="label">Lip sync<small>Microphone readings and mouth tuning</small></p>
+      </li>
+      <li class="tile">
+        <svg class="icon" aria-hidden="true" data-dot="motion" viewBox="0 0 9 9"></svg><span class="state">5/5</span>
+        <p class="label">Motion &amp; gestures<small>Orientation, detection and glitch</small></p>
+      </li>
+      <li class="tile current">
+        <svg class="icon" aria-hidden="true" data-dot="fan" viewBox="0 0 9 9"></svg><span class="state">35%</span>
+        <p class="label">Cooling fan<small>Presets and speed</small></p>
+      </li>
+      <li class="tile device">
+        <svg class="icon" aria-hidden="true" data-dot="device" viewBox="0 0 9 9"></svg>
+        <p class="label">Device information<small>Hardware and connection</small></p>
+        <svg class="device-arrow" aria-hidden="true" data-dot="next" viewBox="0 0 9 9"></svg>
+      </li>
+    </ul>
+
+    <section class="desktop-detail" aria-labelledby="fan-title">
+      <p class="detail-crumb" aria-hidden="true">SETTINGS /</p>
+      <h2 id="fan-title">Cooling fan</h2>
+      <div class="fan-card">
+        <h3>Fan control</h3>
+        <div class="fan-readout">
+          <svg class="icon" aria-hidden="true" data-dot="fan" viewBox="0 0 9 9"></svg>
+          <output id="fan-speed-value" for="fan-speed">35%</output>
+        </div>
+        <div class="fan-speed">
+          <label for="fan-speed">Fan speed</label>
+          <input id="fan-speed" type="range" min="0" max="100" value="35">
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-details" aria-labelledby="app-title">
+      <h3 id="app-title">KMMX Control Panel</h3>
+      <dl class="release" aria-label="Web app release">
+        <div class="version"><dt>Version</dt><dd>2.0</dd></div>
+        <div class="build"><dt>Build</dt><dd><time datetime="2026-12-17">2026.12.17</time></dd></div>
+      </dl>
+      <div class="credits">
+        <p>Kimmix ©2026</p>
+        <p class="authorization">
+          <svg class="lock" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Authorized use only
+        </p>
+      </div>
+    </footer>
+  </section>
+</main>
+<script>
+const preview = document.querySelector('.preview');
+const note = document.querySelector('#layout-note');
+const mobilePreview = document.querySelector('#mobile-preview');
+const narrow = matchMedia('(max-width: 760px)');
+const descriptions = {
+  desktop: {
+    centered: 'A centered signature below both Settings columns.',
+    card: 'A bordered app card directly below the sidebar categories.',
+    imprint: 'A compact line of app details directly below both columns.'
+  },
+  mobile: {
+    centered: 'A centered signature directly below the tiles.',
+    card: 'A bordered surface groups the app name, build, and credits.',
+    imprint: 'A compact footer at the bottom, with breathing room after the tiles.'
+  }
+};
+function updatePreview() {
+  const layout = document.querySelector('[name=layout]:checked').value;
+  preview.dataset.layout = layout;
+  preview.toggleAttribute('data-compact', mobilePreview.checked);
+  const format = narrow.matches || mobilePreview.checked ? 'mobile' : 'desktop';
+  note.textContent = descriptions[format][layout];
+}
+for (const input of document.querySelectorAll('[name=layout]')) {
+  input.addEventListener('change', updatePreview);
+}
+mobilePreview.addEventListener('change', updatePreview);
+narrow.addEventListener('change', updatePreview);
+updatePreview();
+
+const fanSpeed = document.querySelector('#fan-speed');
+const fanReading = document.querySelector('#fan-speed-value');
+const fanTileValue = document.querySelector('.tile.current .state');
+function updateFanSpeed() {
+  fanReading.value = fanSpeed.value + '%';
+  fanTileValue.textContent = fanSpeed.value === '0' ? 'Off' : fanReading.value;
+}
+fanSpeed.addEventListener('input', updateFanSpeed);
+updateFanSpeed();
+
+const dots = {
+  sun: ['....#....','.#.....#.','...###...','..#...#..','#.#...#.#','..#...#..','...###...','.#.....#.','....#....'],
+  audio: ['..#......','..#...#..','..#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','..#.#.#..','..#...#..','..#......'],
+  motion: ['.........','...#.....','...#.....','..#.#....','##..#..##','....#.#..','.....#...','.....#...','.........'],
+  fan: ['.###...#.','####...##','...#...##','...#.####','....#....','####.#...','##...#...','##...####','.#...###.'],
+  device: ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..'],
+  back: ['.........','......#..','.....#...','....#....','...#.....','....#....','.....#...','......#..','.........'],
+  next: ['.........','..#......','...#.....','....#....','.....#...','....#....','...#.....','..#......','.........']
+};
+for (const icon of document.querySelectorAll('[data-dot]')) {
+  dots[icon.dataset.dot].forEach((row, y) => {
+    [...row].forEach((pixel, x) => {
+      if (pixel === '.') return;
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x + .5);
+      circle.setAttribute('cy', y + .5);
+      circle.setAttribute('r', .4);
+      circle.setAttribute('fill', 'currentColor');
+      icon.append(circle);
+    });
+  });
+}
+</script>
+</body>
+</html>

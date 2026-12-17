@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Panel boot</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root {
+    color-scheme: dark;
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --body: "Space Grotesk", Arial, sans-serif; --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body); background: var(--base); color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  html, body { height: 100%; margin: 0; overflow: hidden }
+  button { color: inherit; font: inherit; cursor: pointer }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  #panel { display: block; width: 100%; height: 100%; border: 0 }
+
+  /* Study switcher: floats bottom right, clear of the panel's header buttons. */
+  .study { position: fixed; z-index: 10; bottom: max(12px, env(safe-area-inset-bottom)); right: var(--side); font: 12px/1.4 var(--mono) }
+  .study summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--tile); border: 1px solid var(--line); cursor: pointer; text-transform: uppercase; letter-spacing: .06em; box-shadow: 0 8px 30px #000a }
+  .study summary::-webkit-details-marker { display: none }
+  .study summary b { font-weight: 400; color: var(--accent) }
+  .study .sheet { position: absolute; right: 0; bottom: 52px; width: min(380px, calc(100vw - 40px)); max-height: calc(100svh - 90px); overflow: auto; display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: var(--tile); border: 1px solid var(--line); font: 14px/1.4 var(--body); box-shadow: 0 20px 60px #000a }
+  .study fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px }
+  .study legend { margin-bottom: 6px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+  .study fieldset label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--raised); cursor: pointer }
+  .study fieldset label:has(:checked) { background: var(--paper); color: var(--ink) }
+  .study fieldset label:has(:checked) small { color: #3a3a40 }
+  .study input { accent-color: var(--accent); margin: 2px 0 0; grid-row: span 2 }
+  .study small { color: var(--soft); font-size: 12.5px }
+  .study .row { display: flex; gap: 8px; align-items: center; justify-content: space-between }
+  .study #replay { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--ink); font: 13px var(--mono); text-transform: uppercase; letter-spacing: .06em }
+  .study .check { display: flex; gap: 8px; align-items: center; font-size: 13px }
+  .study .check input { grid-row: auto; margin: 0 }
+  .study a { color: var(--soft); font: 12px var(--mono) }
+</style>
+</head>
+<body>
+<iframe id="panel" title="Control panel" src="nothing-mockup.html"></iframe>
+
+<details class="study">
+  <summary>Boot <b id="concept-num">01</b></summary>
+  <div class="sheet">
+    <fieldset>
+      <legend>Panel boot concepts</legend>
+      <label><input type="radio" name="concept" value="1" checked><span>01 Cascade</span><small>Each block fades in and rises a few pixels, in order from the top of the screen down.</small></label>
+      <label><input type="radio" name="concept" value="2"><span>02 Scan line</span><small>A pink line sweeps down from the header. Each block lights up with a short flicker as the line passes it.</small></label>
+      <label><input type="radio" name="concept" value="3"><span>03 Power on</span><small>Blocks flicker on like LED panels warming up, overexposed at first, top to bottom.</small></label>
+      <label><input type="radio" name="concept" value="4"><span>04 Unroll</span><small>Each block draws itself from its top edge down, staggered from the top of the screen.</small></label>
+    </fieldset>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="pairing" checked>Play pairing first</label>
+      <button type="button" id="replay">Replay</button>
+    </div>
+    <small>Plays on the real main mockup. The header mark stays lit so the splash logo still lands on it; the boot starts as the splash fades. With reduced motion everything simply appears.</small>
+    <a href="index.html">← Design library</a>
+  </div>
+</details>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const frame = $('#panel');
+  const SPAN = 800; // ms from the first block at the top to the last one at the bottom of the screen
+  // Top to bottom: header (not the mark), face preview, quick settings, library title, face grid.
+  const SEL = '#home .logo, .tagline, header > div.group > *, .preview, .qhead, .tiles > .slot, .library > .row, .choices > #sync, .grid > *';
+  const CSS = `
+    html.boot-pre :is(${SEL}) { opacity: 0 }
+    html.boot [data-boot] { animation: var(--anim) both; animation-delay: var(--d) }
+    html.b1 { --anim: boot-rise 420ms cubic-bezier(.2,.7,.2,1) }
+    html.b2 { --anim: boot-flick 260ms steps(1, end) }
+    html.b3 { --anim: boot-power 560ms linear }
+    html.b4 { --anim: boot-unroll 460ms cubic-bezier(.3,.7,.2,1) }
+    @keyframes boot-rise { from { opacity: 0; translate: 0 14px } }
+    @keyframes boot-flick { 0% { opacity: 0 } 25% { opacity: 1 } 50% { opacity: .25 } 75%, 100% { opacity: 1 } }
+    @keyframes boot-power {
+      0% { opacity: 0; filter: brightness(2.4) }
+      8% { opacity: .9 } 16% { opacity: .1 } 28% { opacity: 1 } 36% { opacity: .35 }
+      100% { opacity: 1; filter: none }
+    }
+    @keyframes boot-unroll { from { clip-path: inset(0 0 100% 0 round 20px); opacity: .3 } }
+    #boot-scan { position: fixed; z-index: 50; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; background: #ff446c;
+      box-shadow: 0 0 12px 2px #ff446c99, 0 -40px 60px -20px #ff446c33; animation: boot-scan ${SPAN}ms linear forwards }
+    @keyframes boot-scan { from { translate: 0 0 } 90% { opacity: 1 } to { translate: 0 100vh; opacity: 0 } }
+    @media (prefers-reduced-motion: reduce) {
+      html.boot-pre :is(${SEL}) { opacity: 1 }
+      html.boot [data-boot] { animation: none }
+      #boot-scan { display: none }
+    }`;
+
+  let concept = location.hash.match(/^#c([1-4])$/)?.[1] || '1';
+  const pick = n => {
+    concept = n;
+    $('#concept-num').textContent = '0' + n;
+    document.querySelector(`[name=concept][value="${n}"]`).checked = true;
+    history.replaceState(null, '', '#c' + n);
+  };
+  pick(concept);
+
+  function boot(doc) {
+    const html = doc.documentElement, vh = doc.defaultView.innerHeight;
+    // Delay follows each block's place on screen, so phone and desktop layouts both read top to bottom.
+    for (const el of doc.querySelectorAll(SEL)) {
+      const top = el.getBoundingClientRect().top;
+      el.dataset.boot = '';
+      el.style.setProperty('--d', Math.round(Math.min(1, Math.max(0, top / vh)) * SPAN) + 'ms');
+    }
+    html.classList.add('boot', 'b' + concept);
+    html.classList.remove('boot-pre');
+    if (concept === '2') doc.body.append(Object.assign(doc.createElement('div'), {id: 'boot-scan'}));
+    setTimeout(() => {
+      html.classList.remove('boot', 'b' + concept);
+      doc.querySelectorAll('[data-boot]').forEach(el => { delete el.dataset.boot; el.style.removeProperty('--d'); });
+      doc.getElementById('boot-scan')?.remove();
+    }, SPAN + 900);
+  }
+
+  frame.addEventListener('load', () => {
+    const doc = frame.contentDocument;
+    doc.head.append(Object.assign(doc.createElement('style'), {textContent: CSS}));
+    doc.documentElement.classList.add('boot-pre');
+    const splash = doc.getElementById('splash');
+    if (!$('#pairing').checked) {
+      doc.getElementById('splash-offline').click();
+      return boot(doc);
+    }
+    // Start as the splash begins to fade (or closes outright under reduced motion).
+    const watch = new MutationObserver(() => {
+      if (splash.classList.contains('fading') || splash.hidden) { watch.disconnect(); boot(doc); }
+    });
+    watch.observe(splash, {attributes: true, attributeFilter: ['class', 'hidden']});
+    setTimeout(() => doc.getElementById('splash-connect').click(), 600);
+  });
+
+  const replay = () => { $('.study').open = false; frame.contentWindow.location.reload(); };
+  document.querySelectorAll('[name=concept]').forEach(r => r.onchange = () => { pick(r.value); replay(); });
+  $('#replay').onclick = replay;
+</script>
+</body>
+</html>

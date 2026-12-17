@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Pairing splash 02</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root {
+    color-scheme: dark;
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --amber: #ffbd86; --line: #ffffff20; --raised: #ffffff12;
+    --radius: 28px; --inner: 16px;
+    --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --foot: max(24px, env(safe-area-inset-bottom));
+    --heading: "Doto", sans-serif; --body: "Space Grotesk", Arial, sans-serif; --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body); background: var(--base); color: var(--paper);
+    -webkit-tap-highlight-color: transparent;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  html, body { height: 100%; overflow: hidden }
+  body, h1, h2, h3, p { margin: 0 }
+  button, select { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
+  button { border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, opacity .18s }
+  button:enabled:active { transform: scale(.97) }
+  button:disabled { opacity: .45; cursor: not-allowed }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+  /* Study switcher: floats top right so the splash keeps the whole screen. */
+  .study { position: fixed; z-index: 10; top: max(12px, env(safe-area-inset-top)); right: var(--side); font: 12px/1.4 var(--mono) }
+  .study summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--tile); border: 1px solid var(--line); cursor: pointer; text-transform: uppercase; letter-spacing: .06em }
+  .study summary::-webkit-details-marker { display: none }
+  .study summary b { font-weight: 400; color: var(--accent) }
+  .study .sheet { position: absolute; right: 0; top: 52px; width: min(380px, calc(100vw - 40px)); max-height: calc(100svh - 90px); overflow: auto; display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: var(--tile); border: 1px solid var(--line); font: 14px/1.4 var(--body); box-shadow: 0 20px 60px #000a }
+  .study fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 6px }
+  .study legend, .study .label { margin-bottom: 6px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+  .study fieldset label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--raised); cursor: pointer }
+  .study fieldset label:has(:checked) { background: var(--paper); color: var(--ink) }
+  .study fieldset label:has(:checked) small { color: #3a3a40 }
+  .study input { accent-color: var(--accent); margin: 2px 0 0; grid-row: span 2 }
+  .study small { color: var(--soft); font-size: 12.5px }
+  .study select { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font: 13px var(--mono) }
+  .study a { color: var(--soft); font: 12px var(--mono) }
+
+  /* Shared splash parts */
+  #splash { position: fixed; inset: 0; background: var(--base); transition: opacity .4s }
+  #splash.leaving { opacity: 0 }
+  #matrix { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer }
+  .top { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: var(--side); display: flex; align-items: center; gap: 10px; min-height: 44px; pointer-events: none; font-weight: 600 }
+  .top svg { width: 28px; height: 25px; fill: none; stroke-width: 10; stroke-linejoin: round }
+  .top h1 { font-size: 1rem }
+  /* Leave room for the Concept button: the name stays for screen readers. */
+  @media (max-width: 479px) { .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } }
+  .chip { padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--base); font: 10px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .06em }
+  .info { position: absolute; z-index: 1; display: grid; gap: 16px; align-content: start }
+  .status { display: grid; gap: 6px }
+  #state-title { font: 900 clamp(36px, 9vw, 56px)/1 var(--heading); overflow-wrap: anywhere }
+  #state-title.warn { color: var(--amber) }
+  #state-body { color: var(--soft); max-width: 46ch; min-height: 2.7em }
+  #state-note { color: var(--amber); max-width: 46ch; font-size: .9375rem }
+  .track { display: grid; gap: 9px }
+  .readout { display: flex; justify-content: space-between; gap: 12px; font: 13px var(--mono); color: var(--soft) }
+  #percent { min-width: 4ch; text-align: right; color: var(--paper) }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px }
+  .steps li { display: grid; gap: 7px; font: 11px var(--mono); color: var(--muted) }
+  .steps li::before { content: ""; height: 6px; border-radius: 3px; background: var(--raised); transition: background .18s }
+  .steps li.done { color: var(--soft) }
+  .steps li.done::before { background: var(--paper) }
+  .steps li.now { color: var(--paper) }
+  .steps li.now::before { background: var(--accent); animation: blink 1s steps(2) infinite }
+  .steps li.err { color: var(--amber) }
+  .steps li.err::before { background: var(--amber) }
+  .steps li.err span::after { content: " ×" }
+  @keyframes blink { 50% { opacity: .35 } }
+  .actions { display: grid; gap: 10px }
+  .btn { min-height: 52px; padding: 0 22px; border-radius: var(--inner); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; white-space: nowrap }
+  .btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .primary { background: var(--paper); color: var(--ink) }
+  .secondary { background: #24242a; color: var(--paper) }
+  @media (hover: hover) { .secondary:enabled:hover { background: #2e2e35 } .primary:enabled:hover { background: #e9e9ec } }
+  .log { --lines: 3; padding: 12px 14px; border-radius: 18px; background: var(--card) }
+  .log h3 { margin-bottom: 6px; font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+  #log { list-style: none; margin: 0; padding: 0; height: calc(var(--lines) * 1.6em); overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; font: 12px/1.6 var(--mono); color: #8a8a90; white-space: pre-wrap; overflow-wrap: anywhere }
+  #log:empty::before { content: "—" }
+  #log em { font-style: normal; color: var(--accent) }
+  #log .err em, #log .warn { color: var(--amber) }
+  #log .fin { color: var(--paper) }
+  #log .hint { color: #ff87a2 }
+  @media (min-width: 560px) { .actions { grid-template-columns: 1fr 1fr } }
+
+  /* 01 Sheet: an opaque sheet over the field. Bottom sheet on phones, side card on desktop. */
+  .c1 .info { left: 0; right: 0; bottom: 0; max-height: 72svh; overflow: auto; padding: 22px var(--side) var(--foot); border-radius: var(--radius) var(--radius) 0 0; background: var(--tile) }
+  @media (min-width: 900px) {
+    .c1 .info { left: auto; bottom: auto; top: 50%; right: max(40px, 6vw); width: 440px; max-height: calc(100svh - 120px); transform: translateY(-50%); padding: 28px; border-radius: var(--radius); gap: 20px }
+    .c1 .log { --lines: 5 }
+  }
+
+  /* 02 Dot type: the status word and percentage are lit on the field; only guidance and buttons sit on top. */
+  .c2 #state-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .c2 .track, .c2 .log { display: none }
+  .c2 .info { left: 0; right: 0; bottom: 0; justify-items: center; text-align: center; padding: 64px var(--side) var(--foot); background: linear-gradient(#10101400, var(--base) 55%) }
+  .c2 #state-body { min-height: 2.7em }
+  .c2 .actions { width: min(100%, 440px) }
+
+  /* 03 Console: the boot log leads, with a step checklist. */
+  .c3 .info { left: 0; right: 0; bottom: 0; padding: 72px var(--side) var(--foot); background: linear-gradient(#10101400, var(--base) 22%) }
+  .c3 .log { --lines: 5; background: none; padding: 0 }
+  .c3 #log { font-size: 13px; color: #a3a1b2 }
+  @media (min-width: 900px) {
+    .c3 .info { top: 0; right: auto; width: min(600px, 50vw); align-content: end; gap: 22px; padding: 96px 48px 40px var(--side); background: linear-gradient(90deg, var(--base) 72%, #10101400) }
+    .c3 .log { --lines: 10 }
+    .c3 #log { font-size: 14px }
+    .c3 .steps { grid-template-columns: 1fr 1fr; gap: 6px 24px }
+    .c3 .steps li { grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; font-size: 13px }
+    .c3 .steps li::before { height: 10px; border-radius: 2px }
+    .c3 .steps li::after { content: "--"; color: var(--muted) }
+    .c3 .steps li.done::after { content: "ok"; color: var(--accent) }
+    .c3 .steps li.now::after { content: "··"; color: var(--paper) }
+    .c3 .steps li.err::after { content: "ERR"; color: var(--amber) }
+    .c3 .steps li.err span::after { content: none }
+  }
+
+  /* 04 Corners: Nothing-style edges. Log top left, status bottom left, buttons bottom right, steps along the bottom. */
+  .c4 .info { inset: 0; padding: 72px var(--side) var(--foot); pointer-events: none; grid-template-rows: auto 1fr auto auto auto; grid-template-areas: "log" "." "status" "track" "actions"; background: linear-gradient(0deg, var(--base) 0, #101014e6 26%, #10101400 52%) }
+  .c4 .info > * { pointer-events: auto }
+  .c4 .log { grid-area: log; --lines: 2; width: min(100%, 420px); padding: 0; background: none }
+  .c4 .log h3 { display: none }
+  .c4 .status { grid-area: status } .c4 .track { grid-area: track } .c4 .actions { grid-area: actions }
+  @media (min-width: 900px) {
+    .c4 .info { padding: 80px var(--side) 32px; column-gap: 48px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "log ." ". ." "status actions" "track track"; align-items: end; background: linear-gradient(0deg, var(--base) 0, #101014e6 18%, #10101400 40%) }
+    .c4 .log { --lines: 4 }
+    .c4 .actions { grid-template-columns: repeat(2, max-content) }
+    .c4 .btn { min-width: 190px }
+  }
+
+  /* Stand-in for the panel the splash hands over to. */
+  #panel { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center }
+  #panel h2 { font: 900 clamp(34px, 8vw, 56px)/1 var(--heading) }
+  #panel p { color: var(--soft); max-width: 40ch }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steps li.now::before { animation: none }
+    button:enabled:active { transform: none }
+    #splash { transition: none }
+  }
+</style>
+</head>
+<body class="c1">
+<details class="study">
+  <summary>Concept <b id="concept-num">01</b></summary>
+  <div class="sheet">
+    <fieldset>
+      <legend>Full-screen concepts</legend>
+      <label><input type="radio" name="concept" value="c1" checked><span>01 Sheet</span><small>Status, steps and buttons on an opaque sheet. Bottom sheet on phones, side card on desktop.</small></label>
+      <label><input type="radio" name="concept" value="c2"><span>02 Dot type</span><small>The status word and percentage light up on the field, like today’s TAP TO PAIR. Only guidance and buttons sit on top.</small></label>
+      <label><input type="radio" name="concept" value="c3"><span>03 Console</span><small>The boot log leads. On desktop it takes the left side with a step checklist, and the logo moves right.</small></label>
+      <label><input type="radio" name="concept" value="c4"><span>04 Corners</span><small>Information on the edges: log top left, status bottom left, buttons bottom right, steps along the bottom.</small></label>
+    </fieldset>
+    <div>
+      <label class="label" for="outcome">Simulated outcome</label>
+      <select id="outcome">
+        <option value="ok">Connects</option>
+        <option value="outdated">Connects, old firmware</option>
+        <option value="retry">Link drops, then connects</option>
+        <option value="fail">Fails after retries</option>
+        <option value="cancel">Device list closed</option>
+        <option value="off">Bluetooth off</option>
+        <option value="blocked">Bluetooth blocked</option>
+        <option value="unsupported">Browser without Bluetooth</option>
+      </select>
+    </div>
+    <small>Every concept keeps the live full-screen LED field and its animations, and adds readable status, labeled steps, 52px buttons and a fixed-height log.</small>
+    <a href="index.html">← Design library</a>
+  </div>
+</details>
+
+<main id="splash" aria-labelledby="app-name">
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="top">
+    <svg viewBox="0 0 152 137" aria-hidden="true"><path stroke="#fff" d="M20.87 112.85 83.67 19v93.85L64.93 83.36l-44.06 29.49z"/><path stroke="#ff446c" d="M130.96 115 90.48 59.84v54.32l18.39-12.65L130.96 115z"/></svg>
+    <h1 id="app-name">KMMX Control Panel</h1>
+    <span class="chip">Simulated</span>
+  </div>
+
+  <div class="info">
+    <div class="status" role="status">
+      <h2 id="state-title">Tap to pair</h2>
+      <p id="state-body"></p>
+      <p id="state-note" hidden></p>
+    </div>
+    <div class="track">
+      <div class="readout"><span id="step-label">Not connected</span><span id="percent">—</span></div>
+      <ol class="steps" id="steps" aria-hidden="true">
+        <li><span>Find</span></li><li><span>Link</span></li><li><span>Load</span></li><li><span>Sync</span></li><li><span>Read</span></li><li><span>Ready</span></li>
+      </ol>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="connect" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+        <span>Connect</span>
+      </button>
+      <button class="btn secondary" id="offline">
+        Continue offline
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <section class="log" aria-hidden="true">
+      <h3>Boot log</h3>
+      <ol id="log"></ol>
+    </section>
+  </div>
+</main>
+
+<section id="panel" hidden aria-labelledby="panel-title">
+  <h2 id="panel-title" tabindex="-1">Control panel</h2>
+  <p id="panel-body"></p>
+  <button class="btn secondary" id="back">Back to splash</button>
+</section>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---- Simulated pairing, using the live steps and texts from src/core/ble.js ----
+  const STEPS = [30, 50, 65, 75, 90, 100];
+  const DEVICE = 'KMMX-Suit';
+  const find = [[0, 30, 'Searching...']], found = [[1500, 'log', `device: ${DEVICE}`]];
+  const load = [[900, 65, 'Loading...'], [700, 75, 'Syncing...'], [700, 90, 'Reading...']];
+  const SCRIPTS = {
+    ok: [...find, ...found, [200, 50, 'Connecting...'], ...load, [700, 100, 'Connected!']],
+    outdated: [...find, ...found, [200, 50, 'Connecting...'], ...load, [300, 'warn', 'firmware lacks 3 features, update it'], [400, 100, 'Connected!']],
+    retry: [...find, ...found, [200, 50, 'Connecting...'], [900, 65, 'Loading...'], [700, 'log', 'link dropped, retrying in 1 s'], [100, 50, 'Retrying (1/2)...'], ...load, [700, 100, 'Connected!']],
+    fail: [...find, ...found, [200, 50, 'Connecting...'], [1400, 'log', 'GATT Server is disconnected.'], [100, 50, 'Retrying (1/2)...'], [1400, 'log', 'GATT Server is disconnected.'], [100, 50, 'Retrying (2/2)...'], [1400, 'log', 'GATT Server is disconnected.'], [100, 0, 'Connection Failed']],
+    cancel: [...find, [1800, 0, 'Cancelled']],
+    off: [...find, [500, 'log', 'Bluetooth adapter not available.'], [50, 0, 'Bluetooth off']],
+    blocked: [...find, [500, 'log', 'Web Bluetooth API globally disabled.'], [50, 0, 'Bluetooth blocked']],
+  };
+
+  // Same rules as stageFor() in src/core/splash-scan.js.
+  function stageFor(p, text = '') {
+    if (/cancel/i.test(text)) return 'cancel';
+    if (/bluetooth off/i.test(text)) return 'off';
+    if (/fail|blocked/i.test(text)) return 'fail';
+    if (/^retrying/i.test(text)) return 'retry';
+    if (p >= 100) return 'done';
+    if (p >= 65) return 'load';
+    if (p >= 50) return 'connect';
+    return p > 0 ? 'search' : 'idle';
+  }
+
+  let stage = 'idle', text = '', percent = 0, reached = 0, stageAt = performance.now(), outdated = false, runId = 0, lines = [], t0 = 0;
+  const unsupported = () => $('#outcome').value === 'unsupported';
+  const BUSY = ['search', 'connect', 'load', 'retry', 'done'];
+
+  // [heading, guidance, word lit on the field in concept 02]
+  const COPY = {
+    idle: () => unsupported()
+      ? ['No Bluetooth', "This browser can't use Bluetooth. Open the panel in Chrome or Edge on Android, Windows, macOS or ChromeOS.", 'NO BLUETOOTH']
+      : ['Tap to pair', "Turn on the suit, then choose it from your browser's device list.", 'TAP TO PAIR'],
+    search: () => ['Searching', "Choose your suit in the browser's device list.", 'SEARCHING'],
+    connect: () => ['Connecting', `Opening a link to ${DEVICE}.`, 'CONNECTING'],
+    load: () => ['Loading', { 65: 'Reading the suit’s services.', 75: 'Syncing your settings.', 90: 'Reading face and fan state.' }[percent], 'LOADING'],
+    retry: () => ['Retrying', `The link dropped. Retry ${(text.match(/(\d)\/(\d)/) || ['', '1', '2']).slice(1).join(' of ')}.`, 'RETRYING'],
+    done: () => ['Connected', 'Opening the panel.', 'CONNECTED'],
+    cancel: () => ['No suit chosen', 'The device list closed without a choice. Connect opens it again.', 'NO SUIT CHOSEN'],
+    off: () => ['Bluetooth off', 'Turn Bluetooth on, then try again.', 'BLUETOOTH OFF'],
+    fail: () => /blocked/i.test(text)
+      ? ['Blocked', 'Allow Bluetooth for this site in your browser’s site settings, then try again.', 'BLOCKED']
+      : ['Not connected', 'The suit stopped answering after 2 retries. Move closer, check it is on, then try again.', 'NOT CONNECTED'],
+  };
+
+  function addLine(msg, extra = {}) {
+    const time = ((performance.now() - t0) / 1000).toFixed(2).padStart(5, '0');
+    lines.push({ text: `[${time}] ${msg}`, ...extra });
+  }
+  function renderLog() {
+    $('#log').replaceChildren(...lines.slice(-10).map(l => {
+      const li = document.createElement('li');
+      li.className = l.hint ? 'hint' : l.warn ? 'warn' : l.status === 'ERR' ? 'err' : l.final ? 'fin' : '';
+      li.textContent = l.text; // device names and errors are never markup
+      if (l.status) li.append('  ', Object.assign(document.createElement('em'), { textContent: l.status }));
+      return li;
+    }));
+  }
+
+  function render() {
+    const [title, body] = COPY[stage]();
+    const busy = BUSY.includes(stage), failed = stage === 'fail' || stage === 'off';
+    $('#state-title').textContent = title;
+    $('#state-title').className = stage === 'retry' || (stage === 'done' && outdated) ? 'warn' : '';
+    $('#state-body').textContent = body;
+    $('#state-note').hidden = !outdated;
+    $('#state-note').textContent = 'Firmware is missing 3 features. Update it from Settings › Device information.';
+    [...$('#steps').children].forEach((li, i) => {
+      const s = STEPS[i];
+      li.className = failed && s === reached ? 'err'
+        : s < reached || (s === reached && stage === 'done') ? 'done'
+        : s === reached && busy ? 'now' : '';
+    });
+    const n = STEPS.indexOf(reached) + 1, name = n && $('#steps').children[n - 1].textContent;
+    $('#step-label').textContent = busy ? `Step ${n} of 6 · ${name}` : failed ? `Stopped at step ${n} of 6 · ${name}` : 'Not connected';
+    $('#percent').textContent = busy ? reached + '%' : '—';
+
+    const connect = $('#connect');
+    connect.disabled = busy || unsupported();
+    connect.querySelector('span').textContent = busy ? (stage === 'done' ? 'Connected' : 'Pairing…') : failed ? 'Try again' : 'Connect';
+    $('#offline').disabled = busy;
+    // Without Bluetooth, offline is the only way in, so it takes the primary look.
+    $('#offline').className = 'btn ' + (unsupported() ? 'primary' : 'secondary');
+    connect.className = 'btn ' + (unsupported() ? 'secondary' : 'primary');
+    renderLog();
+  }
+  // The next step after p, which the fill creeps towards.
+  const nextOr = p => STEPS.find(s => s > p) ?? 100;
+
+  function progress(p, msg = '') {
+    const next = stageFor(p, msg), now = performance.now();
+    const open = lines.findLast(l => l.step && !l.status);
+    if (open) open.status = ['retry', 'fail', 'off'].includes(next) ? 'ERR' : next === 'cancel' ? '--' : 'ok';
+    addLine(msg, { step: true, final: ['done', 'fail', 'cancel', 'off'].includes(next) });
+    if (next === 'fail') { failLine = fill * R; lines.push({ text: /blocked/i.test(msg) ? '> allow Bluetooth for this site in browser settings' : '> tap Try again', hint: true }); }
+    if (next === 'off') lines.push({ text: '> turn Bluetooth on to pair', hint: true });
+    if (next === 'cancel') cancelFrom = scanRow(now);
+    if (p > 0) reached = p;
+    stage = next; text = msg; percent = p; stageAt = now;
+    render(); kick();
+    if (next === 'done') setTimeout(() => handoff(true), outdated ? 2600 : 1300);
+  }
+
+  function connect() {
+    if (unsupported()) return;
+    if (BUSY.includes(stage)) { nudgeAt = performance.now(); kick(); return; }
+    const id = ++runId;
+    lines = []; t0 = performance.now(); reached = 0; fill = 0; ghost.fill(0); outdated = false;
+    let wait = 0;
+    for (const [ms, a, b] of SCRIPTS[$('#outcome').value]) {
+      wait += ms;
+      setTimeout(() => {
+        if (id !== runId) return;
+        if (a === 'log' || a === 'warn') { addLine(b, a === 'warn' ? { warn: true } : {}); if (a === 'warn') outdated = true; render(); kick(); }
+        else progress(a, b);
+      }, wait);
+    }
+  }
+
+  function reset() {
+    runId++;
+    stage = 'idle'; text = ''; percent = reached = 0; outdated = false; lines = []; fill = 0; ghost.fill(0); stageAt = performance.now();
+    render(); kick();
+  }
+
+  function handoff(paired) {
+    const splash = $('#splash');
+    splash.classList.add('leaving');
+    setTimeout(() => {
+      splash.hidden = true; splash.classList.remove('leaving');
+      $('#panel').hidden = false;
+      $('#panel-body').textContent = paired
+        ? `Connected to ${DEVICE}.${outdated ? ' A firmware update is available.' : ''} The real panel opens here.`
+        : 'Offline. Changes stay in this browser until you connect. The real panel opens here.';
+      $('#panel-title').focus();
+    }, reduce.matches ? 0 : 400);
+  }
+
+  function setConcept(c) {
+    document.body.className = c;
+    $(`input[value="${c}"]`).checked = true;
+    $('#concept-num').textContent = c.slice(1).padStart(2, '0');
+    history.replaceState(null, '', '#' + c);
+    w = 0; kick(); // the logo moves, so re-rasterise
+  }
+
+  $('#connect').onclick = connect;
+  $('#matrix').onclick = connect;
+  $('#offline').onclick = () => { runId++; handoff(false); };
+  $('#back').onclick = () => { $('#panel').hidden = true; $('#splash').hidden = false; reset(); $('#connect').focus(); };
+  $('#outcome').onchange = reset;
+  document.querySelectorAll('input[name=concept]').forEach(r => r.onchange = () => setConcept(r.value));
+
+  // ---- Full-screen LED field, as src/core/splash-scan.js: dot size follows the screen ----
+  const PINK = '#ff446c', GREY = '#8a8a95', AMBER = '#ffbd86';
+  const LOGO = { white: 'M20.87 112.85 83.67 19v93.85L64.93 83.36l-44.06 29.49z', pink: 'M130.96 115 90.48 59.84v54.32l18.39-12.65L130.96 115z' };
+  // Logo centre (x, y as a share of the field) and width (share of the shorter side): [phone, desktop].
+  const LAYOUT = { c1: [[.5, .2, .34], [.34, .5, .5]], c2: [[.5, .2, .3], [.5, .22, .26]], c3: [[.5, .2, .34], [.74, .46, .5]], c4: [[.5, .38, .56], [.5, .42, .52]] };
+  // 5×7 dot font: only the glyphs concept 02's words and percentages use.
+  const FONT = Object.fromEntries(Object.entries({
+    A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110',
+    D: '11110100011000110001100011000111110', E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000',
+    G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001', I: '01110001000010000100001000010001110',
+    K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111', N: '10001110011010110011100011000110001',
+    O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000', R: '11110100011000111110101001001010001',
+    S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100', U: '10001100011000110001100011000101110',
+    Y: '10001100010101000100001000010000100', 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110',
+    2: '01110100010000100010001000100011111', 3: '11110000010000101110000010000111110', 4: '00010001100101010010111110001000010',
+    5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
+    8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', '%': '11001110100001000100010000101110011',
+  }).map(([k, v]) => [k, v.match(/.{5}/g)]));
+
+  const cv = $('#matrix'), ctx = cv.getContext('2d'), grid = document.createElement('canvas'), g = grid.getContext('2d');
+  const off = document.createElement('canvas'), o = off.getContext('2d', { willReadFrequently: true });
+  const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const clamp = v => Math.max(0, Math.min(1, v)), ease = v => v * v * (3 - 2 * v), lerp = (a, b, v) => a + (b - a) * v;
+  let C = 0, R = 0, pitch = 0, ox = 0, oy = 0, ratio = 1, w = 0, h = 0, lx = 0, ly = 0, ls = 1;
+  let W, P, seed, ghost = new Float32Array(1), BP, BW, words = {};
+  let fill = 0, failLine = 0, cancelFrom = 0, nudgeAt = -1e9, raf = 0, last = performance.now();
+  const scanRow = now => (Math.sin(now / 1000 * 1.2) * .5 + .5) * (R - 1);
+
+  function raster(paint) {
+    off.width = C; off.height = R;
+    paint();
+    const d = o.getImageData(0, 0, C, R).data, m = new Float32Array(C * R);
+    for (let i = 0; i < m.length; i++) m[i] = Math.min(1, d[i * 4 + 3] / 255 * 1.6);
+    return m;
+  }
+  const logo = path => raster(() => {
+    o.translate(lx, ly); o.scale(ls, ls); o.translate(-75.9, -67);
+    o.strokeStyle = '#fff'; o.lineJoin = 'round'; o.lineWidth = Math.max(3, 1.8 / ls); o.stroke(new Path2D(path));
+  });
+  // Dot lettering centred on row cy, wrapped onto two rows if it will not fit.
+  function lettering(str, cy, kMax) {
+    const key = str + cy + kMax;
+    if (words[key]) return words[key];
+    const width = row => row.length * 6 - 1, cut = str.lastIndexOf(' ');
+    const rows = width(str) <= C * .86 || cut < 0 ? [str] : [str.slice(0, cut), str.slice(cut + 1)];
+    const k = Math.max(1, Math.min(kMax, Math.floor(C * .8 / Math.max(...rows.map(width)))));
+    const m = new Float32Array(C * R), top = Math.round(cy - (rows.length * 9 - 2) * k / 2);
+    rows.forEach((row, j) => {
+      const left = Math.round((C - width(row) * k) / 2);
+      [...row].forEach((ch, n) => FONT[ch]?.forEach((bits, gy) => [...bits].forEach((bit, gx) => {
+        if (bit !== '1') return;
+        for (let a = 0; a < k * k; a++) {
+          const x = left + (n * 6 + gx) * k + a % k, y = top + (j * 9 + gy) * k + (a / k | 0);
+          if (x >= 0 && x < C && y >= 0 && y < R) m[y * C + x] = 1;
+        }
+      })));
+    });
+    return words[key] = m;
+  }
+
+  function resize() {
+    w = innerWidth; h = innerHeight; ratio = Math.min(2, devicePixelRatio);
+    pitch = Math.max(5, Math.min(12, Math.round(Math.min(w, h) / 70)));
+    C = Math.floor(w / pitch); R = Math.floor(h / pitch); ox = (w - C * pitch) / 2; oy = (h - R * pitch) / 2;
+    cv.width = grid.width = Math.round(w * ratio); cv.height = grid.height = Math.round(h * ratio);
+    // Unlit dots never change, so draw them once and blit them each frame.
+    g.setTransform(ratio, 0, 0, ratio, ox * ratio, oy * ratio); g.fillStyle = PINK; g.globalAlpha = .06;
+    for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) g.fillRect(x * pitch + 1, y * pitch + 1, pitch - 2, pitch - 2);
+    const [fx, fy, fs] = LAYOUT[document.body.className][w >= 900 ? 1 : 0];
+    lx = C * fx; ly = R * fy; ls = Math.min(C, R) * fs / 110;
+    W = logo(LOGO.white); P = logo(LOGO.pink); words = {};
+    seed = Float32Array.from({ length: C * R }, Math.random);
+    ghost = new Float32Array(C * R); BP = new Float32Array(C * R); BW = new Float32Array(C * R);
+  }
+
+  function draw(now, dt) {
+    if (innerWidth !== w || innerHeight !== h) resize();
+    if (!C || !R) return;
+    const still = reduce.matches, t = still ? .6 : now / 1000, ts = still ? 9 : (now - stageAt) / 1000, s = stage;
+    let goal = 0;
+    if (s === 'retry') goal = reached / 100 * .82; // the link dropped, so the fill drains a little
+    else if (s === 'connect' || s === 'load') goal = (reached + (nextOr(reached) - reached) * .85 * (1 - Math.exp(-ts / 1.6))) / 100;
+    else if (s === 'done') goal = 1;
+    else if (s === 'fail') goal = fill;
+    fill += (goal - fill) * (still ? 1 : Math.min(1, dt * 3));
+
+    const noBT = unsupported() && s === 'idle', dim = s === 'fail' || s === 'off' || noBT;
+    const scanY = still ? R * .5 : scanRow(now), line = fill * R, band = Math.max(4, R / 12);
+    const k = Math.floor(t * 14), tearY = hash(k * 3.7) < .6 ? Math.floor(hash(k * 9.1) * R) : -1;
+    const pulse = .92 + .08 * Math.sin(t * 3), breath = .8 + .2 * Math.sin(t * 2);
+    // Concept 02 lights the status word under the logo, and the percentage while pairing.
+    let WORD = null, PCT = null;
+    if (document.body.className === 'c2') {
+      const logoBottom = ly + 50 * ls, kMax = w >= 900 ? 2 : 3;
+      WORD = lettering(COPY[s]()[2], logoBottom + R * .12, kMax);
+      if (BUSY.includes(s)) PCT = lettering(reached + '%', logoBottom + R * .12 + 9 * kMax + 4, 1);
+    }
+    for (let y = 0; y < R; y++) {
+      const pos = R - 1 - y; // counted from the bottom
+      const shift = s === 'retry' && hash(y * 7.3 + k * 13.1) > .86 ? Math.round((hash(y + k * 5.3) - .5) * C * .2) : 0;
+      for (let x = 0; x < C; x++) {
+        const i = y * C + x;
+        let bp = 0, bw = 0, sweep = 0;
+        if (s === 'idle') {
+          if (noBT) { bp = P[i] * .35; bw = W[i] * .35; }
+          else { bp = Math.max(P[i] * .5 * breath, .25 * clamp(ts / .6) * Math.exp(-((pos - scanY) ** 2) / band)); bw = W[i] * .5 * breath; }
+        } else if (s === 'cancel') {
+          const drop = ease(clamp(ts / .5)), y0 = lerp(cancelFrom, -band, drop), back = clamp((ts - .45 - seed[i] * .35) / .3);
+          bp = Math.max(.7 * (1 - drop * .6) * Math.exp(-((pos - y0) ** 2) / band), P[i] * .5 * back); bw = W[i] * .5 * back;
+        } else if (s === 'search') {
+          sweep = Math.exp(-((pos - scanY) ** 2) / band);
+          bp = .7 * sweep * (.45 + .55 * (.5 + .5 * Math.sin(seed[i] * 40 + t * 5)));
+        } else if (s === 'connect' || s === 'load') {
+          const filled = pos < line;
+          bp = (filled ? .05 + .13 * (.5 + .5 * Math.sin(seed[i] * 40 + t * 5)) : 0) + .75 * Math.exp(-((pos - line) ** 2) / 2);
+          if (s === 'load' && filled) { bp = Math.max(bp, P[i] * .72); bw = W[i] * .72; }
+        } else if (s === 'retry') {
+          const sx = x - shift;
+          if (sx >= 0 && sx < C) bp = (pos < line ? .08 + .14 * (.5 + .5 * Math.sin(seed[y * C + sx] * 40 + t * 5)) + (shift ? .14 : 0) : 0) + .6 * Math.exp(-((pos - line) ** 2) / 2);
+          if (y === tearY && hash(x * 1.3 + k) > .3) bw = .55;
+        } else if (s === 'done') { bp = Math.max(ts < .12 ? .45 : 0, P[i] * pulse); bw = W[i] * pulse; }
+        else { bp = P[i] * .35; bw = W[i] * .35; } // fail and Bluetooth off: a dim grey logo
+        // Where the scan has passed, the logo keeps a fading afterglow until it connects.
+        ghost[i] = s === 'search' ? Math.max(ghost[i] - dt * .22, sweep) : Math.max(0, ghost[i] - dt * (s === 'cancel' ? 1.5 : .22));
+        if ((s === 'search' || s === 'connect' || s === 'retry') && ghost[i] > .02) { bp = Math.max(bp, P[i] * ghost[i] * .45); bw = Math.max(bw, W[i] * ghost[i] * .45); }
+        if (WORD) bw = Math.max(bw, WORD[i] * (BUSY.includes(s) ? .9 : .7 + .25 * Math.sin(t * 3)));
+        if (PCT) bp = Math.max(bp, PCT[i]);
+        BP[i] = bp; BW[i] = bw;
+      }
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(grid, 0, 0);
+    // A tap while pairing jolts the lit dots sideways: acknowledged, nothing new started.
+    const jolt = still ? 0 : clamp(1 - (now - nudgeAt) / 300), dx = Math.sin((now - nudgeAt) / 18) * jolt * pitch * .9;
+    ctx.setTransform(ratio, 0, 0, ratio, (ox + dx) * ratio, oy * ratio);
+    const accent = s === 'retry' || (s === 'done' && outdated) ? AMBER : dim ? '#b4b4be' : '#fff';
+    for (const [buf, color] of [[BP, dim ? GREY : PINK], [BW, accent]]) {
+      ctx.fillStyle = color;
+      for (let i = 0; i < buf.length; i++) if (buf[i] >= .02) { ctx.globalAlpha = Math.min(1, buf[i]); ctx.fillRect(i % C * pitch + 1, (i / C | 0) * pitch + 1, pitch - 2, pitch - 2); }
+    }
+    // On failure the fill collapses: its dots fall to the bottom like sand and fade.
+    const fade = 1 - clamp((ts - 1.4) / 1);
+    if (s === 'fail' && !still && fade > 0) {
+      ctx.fillStyle = GREY;
+      for (let y = 0; y < R; y++) {
+        const pos = R - 1 - y;
+        if (pos >= failLine) continue;
+        for (let x = 0; x < C; x++) {
+          const i = y * C + x;
+          if (seed[i] < .4) continue;
+          const fall = Math.max(0, ts - hash(i) * .5 - pos / R * .3);
+          const ny = Math.min(R - 1 - Math.floor(hash(i * 1.7) * 2), Math.round(y + fall * fall * R * 1.8));
+          ctx.globalAlpha = .32 * fade * (ny >= R - 2 ? .6 : 1);
+          ctx.fillRect(x * pitch + 1, ny * pitch + 1, pitch - 2, pitch - 2);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function tick(now) {
+    const dt = Math.min(.05, Math.max(0, now - last) / 1000);
+    last = now;
+    draw(now, dt);
+    // With reduced motion every frame is the same, so draw once per change.
+    raf = reduce.matches || $('#splash').hidden ? 0 : requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  addEventListener('resize', kick);
+  reduce.addEventListener('change', kick);
+
+  setConcept(/^#c[1-4]$/.test(location.hash) ? location.hash.slice(1) : 'c1');
+  render();
+})();
+</script>
+</body>
+</html>
