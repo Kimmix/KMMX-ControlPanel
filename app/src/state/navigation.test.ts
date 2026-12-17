@@ -110,6 +110,26 @@ test('a reload with a settings level lands on the face', () => {
   expect(nav.open.value).toBe(false);
 });
 
+test('Settings entries from an earlier launch neither show nor reopen Settings', () => {
+  // The last visit left Settings open, then went Back: its level-1 entry is still ahead in history.
+  const first = fakeHistory();
+  const before = createNavigation(first.history, () => false, 'launch-1');
+  first.listen(before.onPopState);
+  before.toggleSettings();
+  first.history.back(); first.flush();
+  expect(before.open.value).toBe(false);
+
+  // Reload: a new launch on the same history.
+  const nav = createNavigation(first.history, () => false, 'launch-2');
+  first.listen(nav.onPopState);
+  expect(nav.open.value).toBe(false);
+  first.history.go(1); first.flush();
+  expect([nav.open.value, nav.level()]).toEqual([false, 0]);
+  // Opening Settings again works as usual.
+  nav.toggleSettings();
+  expect([nav.open.value, nav.level()]).toEqual([true, 1]);
+});
+
 test('without a fan, Cooling leaves the list and an open Cooling page falls back to Display', () => {
   expect(shownCategories(false).map(c => c.id)).toEqual(['display', 'lip', 'motion', 'device']);
   const { nav } = setup(false);

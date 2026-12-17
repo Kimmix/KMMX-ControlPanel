@@ -37,9 +37,13 @@ Both ports are fixed (`strictPort`); stop whatever holds them if a server refuse
 | `src/components/layout/` | Header, page column, face-page grid, imprint |
 | `src/features/<name>/` | Feature components with their scoped CSS modules (pairing, dashboard, preview, library, connection dialogs, settings) |
 | `src/device/` | `types.ts` (commands and events) and `simulator.ts` (pairing timers, telemetry, capabilities, write results) |
-| `src/state/` | Session signals and actions (`createSession(device)`; views call these, never the device), navigation and history levels (`navigation.ts`), quick-tile layout and custom palettes (`preferences.ts`), lip-sync scoring (`lipSync.ts`) |
+| `src/state/` | Session signals and actions (`createSession(device)`; views call these, never the device), navigation and history levels (`navigation.ts`), quick-tile layout, custom palettes and microphone sensitivity (`preferences.ts`), their saved copy (`storage.ts`), lip-sync scoring (`lipSync.ts`) |
 | `src/styles/` | Tokens, fonts, global base rules and shared animations |
 | `src/assets/` | Face artwork, dot icons and wordmark bitmaps (extracted from the mockup) |
 | `public/fonts/` | Doto, Space Grotesk and Space Mono with their OFL licences |
 
 `src/main.tsx` creates the simulator and injects it into the session at startup.
+
+## Saved preferences
+
+`src/state/storage.ts` keeps one localStorage entry, `kmmx-panel:prefs:v1` (`{ version: 1, quickLayout: { order, hidden }, customPalettes, micSensitivity }`). Only these are saved: the quick-tile order and hidden tiles, up to 8 custom palettes (`#rrggbb` for led, led2, cheekColor, sparkle) and the microphone sensitivity (the Lip sync noise gate, integer 50–10000). Each field is validated on load and falls back to its default on its own; malformed JSON, another version or unavailable storage give the defaults, and a failed write keeps the in-memory values. Changes are written as they are committed (a noise gate drag only on release). Connection, expression, device levels, readings, timers and navigation are never saved: every launch starts at the pairing splash with the mockup defaults, and history entries from an earlier launch never reopen Settings.

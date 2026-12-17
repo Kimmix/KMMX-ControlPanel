@@ -4,6 +4,8 @@ import type { DotIconName } from '../assets/dot-icons';
 // Face ⇄ Settings navigation with the mockup's history levels (docs/REFERENCE.md › Settings):
 // 0 face, 1 settings, 2 a category opened from the phone list. Android back, browser Back and mouse
 // button 4 step out of them. History and the 760px query are injected so tests can drive both.
+// Entries carry this launch's id: entries left by an earlier visit (reload, restart, update) count as
+// the face page, so neither the current entry nor a Forward step can reopen Settings after a launch.
 
 export type CategoryId = 'display' | 'lip' | 'motion' | 'cooling' | 'device';
 
@@ -33,7 +35,7 @@ export type NavTransition = 'open' | 'close' | 'category' | 'list' | 'route';
 
 export type Navigation = ReturnType<typeof createNavigation>;
 
-export function createNavigation(history: HistoryLike, isNarrow: () => boolean) {
+export function createNavigation(history: HistoryLike, isNarrow: () => boolean, launch: string = String(performance.timeOrigin)) {
   /** Settings is showing (instead of the face page). */
   const open = signal(false);
   const category = signal<CategoryId>('display');
@@ -45,11 +47,12 @@ export function createNavigation(history: HistoryLike, isNarrow: () => boolean) 
   const tell = (transition: NavTransition) => { for (const listener of [...listeners]) listener(transition); };
 
   const level = (): number => {
-    const state = history.state as { kmmx?: unknown } | null;
-    return typeof state?.kmmx === 'number' ? state.kmmx : 0;
+    const state = history.state as { kmmx?: unknown; launch?: unknown } | null;
+    return typeof state?.kmmx === 'number' && state.launch === launch ? state.kmmx : 0;
   };
   // A reload lands on the face page.
-  if (level()) history.replaceState(null, '');
+  if ((history.state as { kmmx?: unknown } | null)?.kmmx !== undefined) history.replaceState(null, '');
+  const entry = (kmmx: number) => ({ kmmx, launch });
 
   function openPage() {
     batch(() => { open.value = true; opened.value = false; });
@@ -83,11 +86,11 @@ export function createNavigation(history: HistoryLike, isNarrow: () => boolean) 
     /** The Settings button: opens Settings, or (pressed again) leaves it. */
     toggleSettings() {
       if (open.peek()) return leave();
-      history.pushState({ kmmx: 1 }, '');
+      history.pushState(entry(1), '');
       openPage();
     },
     openCategory(id: CategoryId) {
-      if (narrow.peek() && !opened.peek()) history.pushState({ kmmx: 2 }, '');
+      if (narrow.peek() && !opened.peek()) history.pushState(entry(2), '');
       batch(() => { category.value = id; opened.value = true; });
       tell('category');
     },
@@ -105,7 +108,7 @@ export function createNavigation(history: HistoryLike, isNarrow: () => boolean) 
     /** The Lip sync tile opens its page with no extra history step: system back returns to the face. */
     openFromTile(id: CategoryId) {
       if (!open.peek()) {
-        history.pushState({ kmmx: 1 }, '');
+        history.pushState(entry(1), '');
         openPage();
       }
       opened.value = true;

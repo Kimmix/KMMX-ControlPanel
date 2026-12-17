@@ -1,8 +1,9 @@
 import { signal } from '@preact/signals';
-import { PALETTE_KEYS, PALETTE_LIMIT, PALETTE_PRESETS, type Palette } from './defaults';
+import { PALETTE_KEYS, PALETTE_LIMIT, PALETTE_PRESETS, SETTINGS_DEFAULTS, type Palette } from './defaults';
 
-// UI preferences: the quick settings layout and custom colour palettes. In memory for now; milestone 4
-// saves exactly these (KMMX-PWA-PLAN.md › Restart and update rules).
+// Preferences that survive a restart: the quick settings layout, custom colour palettes and the
+// microphone sensitivity (the Lip sync noise gate). storage.ts loads, validates and saves exactly these
+// (KMMX-PWA-PLAN.md › Restart and update rules).
 
 export const QUICK_TILES = ['Lip sync', 'Fan', 'Glitch', 'Head', 'Boop', 'Gestures', 'Blink', 'Hearts', 'Brightness'] as const;
 export type QuickTile = (typeof QUICK_TILES)[number];
@@ -42,13 +43,22 @@ export type PaletteResult = { ok: true; index: number; message: string } | { ok:
 
 export type Preferences = ReturnType<typeof createPreferences>;
 
-export function createPreferences() {
-  const quickLayout = signal<QuickLayout>(QUICK_LAYOUT_DEFAULT);
-  const customPalettes = signal<Palette[]>([]);
+export interface InitialPreferences {
+  quickLayout?: QuickLayout;
+  customPalettes?: Palette[];
+  micSensitivity?: number;
+}
+
+export function createPreferences(initial: InitialPreferences = {}) {
+  const quickLayout = signal<QuickLayout>(initial.quickLayout ?? QUICK_LAYOUT_DEFAULT);
+  const customPalettes = signal<Palette[]>(initial.customPalettes ?? []);
+  /** The committed noise gate: set when a gate change is committed (slider change, marker release, reset), not while dragging. */
+  const micSensitivity = signal(initial.micSensitivity ?? SETTINGS_DEFAULTS.lip.gate);
 
   return {
     quickLayout,
     customPalettes,
+    micSensitivity,
     removeTile(tile: QuickTile) { quickLayout.value = removeTile(quickLayout.peek(), tile); },
     addTile(tile: QuickTile) { quickLayout.value = addTile(quickLayout.peek(), tile); },
 

@@ -12,7 +12,9 @@ import { lipStatus, rankVisemes, visemeScores } from './lipSync';
 import { addLog, addStep, PAIRING_IDLE, stageFor } from './pairing';
 
 // Shared session state and the actions that change it. Views read the signals and call the actions;
-// only this module talks to the Device. Nothing here is persisted: it all resets on launch.
+// only this module talks to the Device. Nothing here is persisted: it all resets on launch, except the
+// noise gate, which starts from the saved microphone sensitivity (options.initial) and reports committed
+// changes through options.onCommit so storage can save them.
 
 /** Display frame rate samples kept (30 s at 4 per second). */
 export const FPS_HISTORY = 120;
@@ -51,13 +53,21 @@ export interface ViewState {
   pageHidden: boolean;
 }
 
+export interface SessionOptions {
+  /** Saved preferences that start the session instead of the mockup default (only the noise gate). */
+  initial?: { gate?: number };
+  /** Called with every committed setting change (not live slider or drag values). */
+  onCommit?: (changes: Partial<FlatSettings>) => void;
+}
+
 export type Session = ReturnType<typeof createSession>;
 
-export function createSession(device: Device & { micSamples?: readonly number[] }) {
+export function createSession(device: Device & { micSamples?: readonly number[] }, options: SessionOptions = {}) {
   const connection = signal<ConnectionState>(DISCONNECTED);
   const pairing = signal(PAIRING_IDLE);
   const expression = signal(EXPRESSION_DEFAULTS);
-  const settings = signal<DeviceSettings>(SETTINGS_DEFAULTS);
+  const gate = options.initial?.gate;
+  const settings = signal<DeviceSettings>(gate === undefined ? SETTINGS_DEFAULTS : { ...SETTINGS_DEFAULTS, lip: { ...SETTINGS_DEFAULTS.lip, gate } });
   const slots = signal(false);
   const reels = signal('777');
   const orientation = signal(ORIENTATION_SAMPLE);
@@ -200,7 +210,11 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     return changes;
   }
 
-  const config = (changes: Partial<FlatSettings>): DeviceWrite => ({ setting: 'config', changes: changes as Record<string, SettingValue> });
+  /** A committed change: tell the owner (preference saving), then build its write. */
+  const config = (changes: Partial<FlatSettings>): DeviceWrite => {
+    options.onCommit?.(changes);
+    return { setting: 'config', changes: changes as Record<string, SettingValue> };
+  };
 
   /** Colour edits: changing led under Gradient while both match moves led2 too; any colour edit ends a rainbow effect. */
   function colorChanges(key: SettingKey, value: string): Partial<FlatSettings> {
