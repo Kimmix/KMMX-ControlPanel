@@ -2,6 +2,7 @@ import type { TargetedPointerEvent } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DotIcon } from '../../components/ui/DotIcon';
 import { SlideToggle } from '../../components/ui/SlideToggle';
+import { useSmoothed } from '../../hooks/useSmoothed';
 import { useSession } from '../../state/context';
 import { formatRange, OPTION_ICONS, RANGES, rangeFill, RESPONSES, VISEMES } from '../../state/defaults';
 import { micScale, micStats } from '../../state/lipSync';
@@ -17,6 +18,24 @@ const GATE_MAX = RANGES.gate.max;
 /** History bars: x = 26 + 5i, y = 110 − 88·v/scale. */
 const barY = (value: number, scale: number) => 110 - 88 * Math.min(value, scale) / scale;
 const SHAPE_SLOTS = [[0, 38], [40, 24], [66, 34]] as const;
+
+/** Level readout, eased toward each reading (1.0's meter). */
+function SmoothReading({ value, decimals }: { value: number; decimals: number }) {
+  const [shown = value] = useSmoothed([value]);
+  return <output aria-live="off">{shown.toFixed(decimals)}</output>;
+}
+
+/** The gauge's fill, eased toward each reading. */
+function MeterFill({ level, scale }: { level: number; scale: number }) {
+  const [shown = level] = useSmoothed([level]);
+  return <span class={s.fill} style={{ '--level': Math.min(100, shown / scale * 100) + '%' }} />;
+}
+
+/** A mouth-shape score bar (0–100, full at 50), eased toward each reading. */
+function ScoreFill({ score }: { score: number }) {
+  const [shown = score] = useSmoothed([score]);
+  return <i style={{ width: Math.min(100, shown * 2) + '%' }} />;
+}
 
 export function LipPanel({ visible }: { visible: boolean }) {
   const session = useSession();
@@ -83,13 +102,13 @@ export function LipPanel({ visible }: { visible: boolean }) {
         <p>{!connected ? 'Unavailable' : session.demo ? 'Sample readings · no microphone access' : 'Live readings from the suit’s microphone'}</p>
         <div class={s.micSample} hidden={!connected}>
           <div class={'flex items-center justify-between gap-3 ' + s.control}>
-            <span>Level <output aria-live="off">{level}</output></span>
+            <span>Level <SmoothReading value={level} decimals={session.demo ? 0 : 1} /></span>
             <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{session.demo ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
           </div>
           <div class={s.gauge} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={Math.min(level, scale)}
             aria-valuetext={level + ' of ' + scale + ', noise gate ' + lip.gate + ', ' + gateState} data-open={String(open)}
-            style={{ '--level': Math.min(100, level / scale * 100) + '%', '--gate': Math.min(100, lip.gate / scale * 100) + '%' }} {...gateHandlers('x')}>
-            <div class={s.meter}><span class={s.fill} /><i class={s.marker} /></div>
+            style={{ '--gate': Math.min(100, lip.gate / scale * 100) + '%' }} {...gateHandlers('x')}>
+            <div class={s.meter}><MeterFill level={level} scale={scale} /><i class={s.marker} /></div>
           </div>
           <div class={s.gateState}><span>Noise gate · {lip.gate}</span><span>{gateState}</span></div>
           <svg class={s.history} viewBox="0 0 368 116" role="img" aria-label="Microphone history and noise gate activity" {...gateHandlers('y')}>
@@ -125,7 +144,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
               <div key={name} class={[s.visemeScore, rank === 1 && s.active].filter(Boolean).join(' ')}>
                 <span>{name}</span>
                 <span class={s.track} data-rank={rank < 3 ? rank : 0} role="meter" aria-label={name + ' sound level'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={score}>
-                  <i style={{ width: Math.min(100, score * 2) + '%' }} />
+                  <ScoreFill score={score} />
                 </span>
                 <label class={s.scale} hidden={!editing}>
                   <input id={name} type="range" min={0} max={5} step={.01} aria-label={RANGES[name].label} value={value} style={{ '--lit': rangeFill(name, value) }}

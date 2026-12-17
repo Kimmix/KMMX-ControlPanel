@@ -110,7 +110,7 @@ test('lip sync uses the suit microphone: switch, live level, scores and a microp
   const lip = page.locator('#page-lip');
   await expect(lip.getByText('Live readings from the suit’s microphone')).toBeVisible();
   await notify(page, 'visemeStatus', status(2345.6, 40));
-  await expect(lip.getByRole('meter', { name: 'Microphone level' })).toHaveAttribute('aria-valuenow', '2346');
+  await expect(lip.getByRole('meter', { name: 'Microphone level' })).toHaveAttribute('aria-valuenow', '2345.6');
   await notify(page, 'visemeScores', [255, 51, 0, 0, 0]);
   await expect(lip.getByRole('meter', { name: 'AH sound level' })).toHaveAttribute('aria-valuenow', '100');
   await expect(lip.getByRole('meter', { name: 'EE sound level' })).toHaveAttribute('aria-valuenow', '20');
