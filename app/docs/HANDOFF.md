@@ -26,7 +26,7 @@ Evidence below was produced on Windows 11 Pro (10.0.26300), Node 26.14.0, npm 11
 
 | Script | Does |
 | --- | --- |
-| `npm run dev` | Dev server, http://localhost:5183 (no service worker) |
+| `npm run dev` | Dev server, http://localhost:5183, also on the LAN as `http://<PC-IP>:5183` (no service worker) |
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts`) |

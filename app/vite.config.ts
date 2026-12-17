@@ -54,7 +54,8 @@ export default defineConfig({
       },
     }),
   ],
-  server: { host: 'localhost', port: 5183, strictPort: true },
+  // Listen on all interfaces so a phone on the LAN can open the dev server.
+  server: { host: true, port: 5183, strictPort: true },
   preview: { host: 'localhost', port: 4183, strictPort: true },
   test: { include: ['src/**/*.test.{ts,tsx}'] },
 });

@@ -20,7 +20,7 @@ npx playwright install chromium   # once, for npm run test:e2e
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Dev server at http://localhost:5183 |
+| `npm run dev` | Dev server at http://localhost:5183, also on the LAN (`http://<PC-IP>:5183`) |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
 | `npm run lint` | ESLint (flat config, typescript-eslint) |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts(x)`) |
