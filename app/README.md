@@ -32,12 +32,12 @@ Both ports are fixed (`strictPort`); stop whatever holds them if a server refuse
 
 | Folder | Owns |
 | --- | --- |
-| `src/app.tsx` | Composes the features; splash visibility and the panel boot animation |
-| `src/components/ui/` | Shared controls: dot icons, wordmark, sliding toggle, switch track, notice |
+| `src/app.tsx` | Composes the features; splash, panel boot, body state classes, history and Settings transitions |
+| `src/components/ui/` | Shared controls: dot icons, wordmark, sliding toggle, switch track, option button, dialog, notice |
 | `src/components/layout/` | Header, page column, face-page grid, imprint |
-| `src/features/<name>/` | Feature components with their scoped CSS modules (pairing, dashboard, preview, library) |
+| `src/features/<name>/` | Feature components with their scoped CSS modules (pairing, dashboard, preview, library, connection dialogs, settings) |
 | `src/device/` | `types.ts` (commands and events) and `simulator.ts` (pairing timers, telemetry, capabilities, write results) |
-| `src/state/` | Shared session signals and actions (`createSession(device)`); views call these, never the device |
+| `src/state/` | Session signals and actions (`createSession(device)`; views call these, never the device), navigation and history levels (`navigation.ts`), quick-tile layout and custom palettes (`preferences.ts`), lip-sync scoring (`lipSync.ts`) |
 | `src/styles/` | Tokens, fonts, global base rules and shared animations |
 | `src/assets/` | Face artwork, dot icons and wordmark bitmaps (extracted from the mockup) |
 | `public/fonts/` | Doto, Space Grotesk and Space Mono with their OFL licences |
