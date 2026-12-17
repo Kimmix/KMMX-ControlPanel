@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Display &amp; colors layouts · KMMX</title>
+  <style>
+    @font-face{font-family:Doto;src:url(fonts/doto/doto.ttf);font-weight:100 900;font-display:swap}
+    @font-face{font-family:Space;src:url(fonts/spacegrotesk/spacegrotesk.ttf);font-weight:300 700;font-display:swap}
+    @font-face{font-family:Mono;src:url(fonts/spacemono/spacemono.ttf);font-display:swap}
+    :root{color-scheme:dark;--base:#101014;--tile:#19191e;--recess:#111115;--line:#303037;--paper:#f4f2f3;--muted:#b3afb8;--pink:#ff446c;--accent-text:#ff7895;--track:#2c2c31;--mono:Mono,Consolas,monospace;background:var(--base);color:var(--paper);font:16px/1.4 Space,system-ui,sans-serif}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{max-width:1180px;margin:auto;padding:0 clamp(14px,4vw,50px) 42px}
+    h1,h2,h3,p,figure,ul{margin:0}
+    button,input{font:inherit;color:inherit}
+    button{cursor:pointer;border:0;background:none}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid var(--accent-text);outline-offset:3px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;min-height:68px;border-bottom:1px solid var(--line)}
+    .topbar a{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--muted)}
+    .topbar a:hover{color:var(--paper)}
+    .brand{display:flex;align-items:center;gap:8px;font:900 21px Doto,monospace;letter-spacing:.08em}
+    .brand::before,.status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pink)}
+    .intro{margin:clamp(26px,5vw,58px) 0 20px}
+    h1{font:900 clamp(36px,6.4vw,76px)/1 Doto,monospace;letter-spacing:-.055em}
+    .intro p{margin-top:8px;color:var(--muted)}
+    .concepts{display:flex;flex-wrap:wrap;gap:3px;padding:4px;margin-bottom:16px;border:1px solid var(--line);border-radius:18px;background:var(--recess)}
+    .concepts button{flex:1 0 auto;min-height:44px;padding:6px 12px;border-radius:13px;color:var(--muted);font-size:14px}
+    .concepts button[aria-pressed=true]{background:var(--paper);color:var(--base)}
+    .concepts button[aria-pressed=false]:hover{background:#ffffff15;color:var(--paper)}
+    .layout{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px;align-items:start}
+    .phone{min-width:0;padding:22px 14px 16px;border:1px solid var(--line);border-radius:34px}
+    .notes{position:sticky;top:14px;padding:clamp(18px,2.4vw,28px);background:var(--tile);border:1px solid var(--line);border-radius:26px}
+    .notes h2{font:900 30px/1 Doto,monospace;letter-spacing:-.04em}
+    .notes p{margin-top:10px;color:var(--muted)}
+    .notes h3{margin-top:20px;font:12px var(--mono);letter-spacing:.075em;text-transform:uppercase;color:var(--accent-text)}
+    .notes ul{padding-left:18px;margin-top:6px}
+    .notes li+li{margin-top:5px}
+
+    /* Mock page */
+    .crumb,.stage-head,.hint,.fader output,.thumb,.dotswatch small,.swatch small{font:11px var(--mono);letter-spacing:.075em;text-transform:uppercase}
+    .crumb{color:var(--muted);margin-left:6px}
+    .page-title{margin:4px 6px 14px;font:900 34px/1 Doto,monospace;letter-spacing:-.04em}
+    .stage{border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 45% 55%,#211520,#100e13 72%);padding:12px 12px 6px}
+    .stage-head{display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+    .status{display:inline-flex;align-items:center;gap:8px;color:var(--paper)}
+    .screen{position:relative}
+    .screen canvas,.thumb canvas{display:block;width:100%;aspect-ratio:640/388}
+    .card{margin-top:12px;padding:18px;background:var(--tile);border-radius:24px}
+    .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .card-head h3{display:flex;align-items:center;gap:9px;font:700 18px Doto,monospace;letter-spacing:.02em}
+    .card-head output{font:13px var(--mono);color:var(--muted)}
+    .reset{width:40px;height:40px;border-radius:12px;background:#26262b;font-size:18px}
+    .reset:hover{background:#34343a}
+    .label{margin:16px 0 8px;font-size:15px}
+    .bar{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 14px;margin-top:8px;border-radius:10px;background:linear-gradient(90deg,var(--paper) var(--fill),var(--track) var(--fill));font-size:14px}
+    .bar span,.bar output{color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .bar output{font:13px var(--mono)}
+    .bar input,.fader input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+    .bar:has(input:focus-visible),.fader:has(input:focus-visible) .track{outline:2px solid var(--accent-text);outline-offset:3px}
+    .chips,.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .chips button,.seg button{min-height:44px;padding:4px 8px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+    .chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--base)}
+    .chips button[aria-pressed=false]:hover,.seg button[aria-pressed=false]:hover{border-color:#6d6570}
+    .seg{margin-top:8px}
+    .swatch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;margin-top:4px;font-size:15px}
+    .swatch small{display:block;margin-top:2px;color:var(--muted)}
+    input[type=color]{appearance:none;flex:none;width:58px;height:42px;padding:0;border:0;border-radius:10px;background:none;cursor:pointer}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:1px solid #ffffff40;border-radius:10px}
+    input[type=color]::-moz-color-swatch{border:1px solid #ffffff40;border-radius:10px}
+    .zdot{width:9px;height:9px;border-radius:50%}
+    .zone-card{border:1px solid transparent;transition:border-color .15s}
+    .zone-card:is(:hover,:focus-within){border-color:#4a3440}
+    .hotspot{position:absolute;border:1.5px dashed transparent;border-radius:16px}
+    .hotspot:hover{border-color:#ffffff40}
+    .hotspot[aria-pressed=true]{border-color:var(--pink)}
+    .zone-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+    .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .thumb{display:grid;gap:5px;padding:5px 5px 8px;border:1px solid var(--line);border-radius:14px;background:var(--recess);color:var(--muted);letter-spacing:0}
+    .thumb canvas{aspect-ratio:32/20;border-radius:9px}
+    .thumb[aria-pressed=true]{border-color:var(--pink);background:#2a1a23;color:var(--paper)}
+    .thumb[aria-pressed=false]:hover{border-color:#6d6570}
+    .dots{display:flex;justify-content:space-around;gap:8px}
+    .dots>div{display:contents}
+    .dotswatch{display:grid;justify-items:center;gap:6px;color:var(--muted)}
+    .dotswatch input{width:52px;height:52px;border-radius:50%}
+    .dotswatch input::-webkit-color-swatch{border-radius:50%}
+    .dotswatch input::-moz-color-swatch{border-radius:50%}
+    .faders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .fader{display:grid;justify-items:center;gap:8px;font-size:14px}
+    .fader output{color:var(--paper)}
+    .track{position:relative;width:100%;max-width:76px;height:170px;border-radius:16px;background:linear-gradient(0deg,var(--paper) var(--fill),var(--track) var(--fill))}
+    .fader input{writing-mode:vertical-lr;direction:rtl}
+    .hint{margin-top:8px;color:var(--muted);letter-spacing:.02em;text-transform:none}
+    .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .presets button{display:grid;gap:7px;padding:7px 7px 9px;border:1px solid var(--line);border-radius:14px;font-size:13px;text-align:left}
+    .presets button[aria-pressed=true]{border-color:var(--pink);background:#2a1a23}
+    .presets button[aria-pressed=false]:hover{border-color:#6d6570}
+    .strip{height:26px;border-radius:7px;background:radial-gradient(circle,#12101380 .8px,transparent 1.3px) 0 0/5px 5px,linear-gradient(90deg,var(--a) 25%,var(--b) 25% 50%,var(--c) 50% 75%,var(--d) 75%)}
+    .fine summary{display:flex;align-items:center;justify-content:space-between;min-height:40px;cursor:pointer;font:700 18px Doto,monospace;list-style:none}
+    .fine summary::-webkit-details-marker{display:none}
+    .fine summary::after{content:'+';font:22px var(--mono);color:var(--muted)}
+    .fine[open] summary::after{content:'−'}
+    @media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr)}.notes{position:static}}
+    @media(max-width:440px){.phone{padding:16px 8px 10px;border-radius:26px}.card{padding:14px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html"><span aria-hidden="true">←</span> Design library</a>
+    <span class="brand">KMMX</span>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Display &amp; colors layouts</h1>
+      <p>Five ways to arrange the same controls. Your changes carry over when you switch concepts.</p>
+    </div>
+    <div class="concepts" role="group" aria-label="Layout concept">
+      <button type="button" data-concept="current">00 Current</button>
+      <button type="button" data-concept="zones">01 Zone tiles</button>
+      <button type="button" data-concept="tabs">02 Tap the helmet</button>
+      <button type="button" data-concept="gallery">03 Effect gallery</button>
+      <button type="button" data-concept="simple">04 Simple first</button>
+    </div>
+    <div class="layout">
+      <section class="phone" aria-label="Page mockup">
+        <p class="crumb">Settings /</p>
+        <h2 class="page-title">Display &amp; colors</h2>
+        <div id="page"></div>
+      </section>
+      <aside class="notes" aria-live="polite" id="notes"></aside>
+    </div>
+  </main>
+
+  <script>
+    const $$ = query => [...document.querySelectorAll(query)];
+    const EFFECTS = ['Gradient','Spiral','Plasma','Radial','Dual spiral','Dual circle'];
+    const ZONES = ['face','horn','cheek'];
+    const NAMES = {face:'Face display',horn:'Horn',cheek:'Cheek panel'};
+    // Same defaults as the main mockup.
+    const DEFAULTS = {face:80,horn:15,cheek:15,led:'#ff446c',led2:'#ff446c',hornColor:'#ff446c',cheekColor:'#ff446c',effect:'Gradient',thickness:50,speed:50,direction:'Forward'};
+    const PRESETS = {
+      KMMX:{led:'#ff446c',led2:'#ff446c',hornColor:'#ff446c',cheekColor:'#ff446c'},
+      Sunset:{led:'#ffb347',led2:'#ff2e88',hornColor:'#ff7a3d',cheekColor:'#ff2e88'},
+      Ice:{led:'#e6f7ff',led2:'#3d8bff',hornColor:'#7fd8ff',cheekColor:'#3d8bff'},
+      Toxic:{led:'#d4ff3d',led2:'#18e0a0',hornColor:'#d4ff3d',cheekColor:'#18e0a0'},
+      Violet:{led:'#ff8df2',led2:'#7a4dff',hornColor:'#b98cff',cheekColor:'#7a4dff'},
+      Mono:{led:'#ffffff',led2:'#8d8d98',hornColor:'#ffffff',cheekColor:'#ffffff'}
+    };
+    const state = {...DEFAULTS};
+    let concept = 'current', tab = 'face', focus = 'all', base = null;
+
+    // Templates
+    const val = key => key === 'master' ? state.face : state[key];
+    const label = text => `<p class="label">${text}</p>`;
+    const bar = (key,text) => `<label class="bar"><span>${text}</span><output data-out="${key}"></output><input type="range" min="0" max="100" data-key="${key}"></label>`;
+    const swatch = (key,text) => `<label class="swatch"><span>${text}<small data-out="${key}"></small></span><input type="color" data-key="${key}"></label>`;
+    const dotSwatch = (key,text) => `<label class="dotswatch"><input type="color" data-key="${key}"><small>${text}</small></label>`;
+    const fader = (key,text) => `<label class="fader"><output data-out="${key}"></output><span class="track"><input type="range" min="0" max="100" data-key="${key}" aria-label="${text} brightness"></span>${text}</label>`;
+    const choices = (key,list,cls='chips') => `<div class="${cls}" role="group">${list.map(v => `<button type="button" data-set="${key}" data-value="${v}">${v}</button>`).join('')}</div>`;
+    const card = (title,body,reset) => `<section class="card"><div class="card-head"><h3>${title}</h3>${reset ? `<button type="button" class="reset" data-reset="${reset}" aria-label="Reset ${title}">↺</button>` : ''}</div>${body}</section>`;
+    const dualControls = () => `<div data-show="dual">${bar('thickness','Thickness')}${bar('speed','Speed')}${choices('direction',['Forward','Reverse'],'seg')}</div>`;
+    const faceColors = () => `<div data-show="colors">${swatch('led','Face color')}${swatch('led2','Second face color')}</div>${dualControls()}`;
+    const preview = (extra = '') => `<figure class="stage"><div class="stage-head"><span class="status">Half-face preview</span><span data-out="effect"></span></div><div class="screen"><canvas data-view="hero" aria-hidden="true"></canvas>${extra}</div></figure>`;
+    // Hotspot boxes in % of the 640×388 drawing.
+    const SPOTS = {face:[16.6,38.9,46.7,46.9],horn:[52.8,6.2,23,23.5],cheek:[63.9,57.2,15.5,25.8]};
+    const zoneBody = zone => zone === 'face'
+      ? bar('face','Brightness')+label('Effect')+choices('effect',EFFECTS)+faceColors()
+      : bar(zone,'Brightness')+swatch(zone+'Color','Color');
+
+    const TEMPLATES = {
+      current: () => preview()
+        + card('Brightness',bar('face','Face brightness')+bar('horn','Horn brightness')+bar('cheek','Cheek brightness'),'face horn cheek')
+        + card('Colors &amp; effects',label('Face effect')+choices('effect',EFFECTS)+faceColors()+swatch('hornColor','Horn color')+swatch('cheekColor','Cheek color'),'effect led led2 thickness speed direction hornColor cheekColor'),
+      zones: () => preview() + ZONES.map(zone => `<section class="card zone-card" data-zone="${zone}"><div class="card-head"><h3><i class="zdot" data-dot="${zone === 'face' ? 'led' : zone+'Color'}"></i>${NAMES[zone]}</h3><output data-out="${zone}"></output></div>${zoneBody(zone)}</section>`).join(''),
+      tabs: () => preview(ZONES.map(zone => `<button type="button" class="hotspot" data-tab="${zone}" aria-label="Edit ${NAMES[zone]}" style="left:${SPOTS[zone][0]}%;top:${SPOTS[zone][1]}%;width:${SPOTS[zone][2]}%;height:${SPOTS[zone][3]}%"></button>`).join(''))
+        + `<div class="seg zone-tabs" role="group" aria-label="Lighting zone">${ZONES.map(zone => `<button type="button" data-tab="${zone}">${NAMES[zone]}</button>`).join('')}</div><section class="card" id="tab-body"></section>`,
+      gallery: () => preview()
+        + card('Effect',`<div class="thumbs" role="group" aria-label="Face effect">${EFFECTS.map(e => `<button type="button" class="thumb" data-set="effect" data-value="${e}"><canvas data-view="thumb" data-effect="${e}" aria-hidden="true"></canvas>${e}</button>`).join('')}</div>${dualControls()}`,'effect thickness speed direction')
+        + card('Colors',`<div class="dots"><div data-show="colors">${dotSwatch('led','Face')}${dotSwatch('led2','Second')}</div>${dotSwatch('hornColor','Horn')}${dotSwatch('cheekColor','Cheek')}</div>`,'led led2 hornColor cheekColor')
+        + card('Brightness',`<div class="faders">${fader('face','Face')}${fader('horn','Horn')}${fader('cheek','Cheek')}</div>`,'face horn cheek'),
+      simple: () => preview()
+        + card('Brightness',bar('master','Overall')+'<p class="hint">Scales the face, horn and cheek together and keeps their balance.</p>','face horn cheek')
+        + card('Palette',`<div class="presets" role="group" aria-label="Palette">${Object.entries(PRESETS).map(([name,p]) => `<button type="button" data-preset="${name}"><span class="strip" style="--a:${p.led};--b:${p.led2};--c:${p.hornColor};--d:${p.cheekColor}"></span>${name}</button>`).join('')}</div>`)
+        + `<details class="card fine"><summary>Fine-tune</summary>${label('Levels')}${bar('face','Face')}${bar('horn','Horn')}${bar('cheek','Cheek')}${label('Face effect')}${choices('effect',EFFECTS)}${faceColors()}${swatch('hornColor','Horn color')}${swatch('cheekColor','Cheek color')}</details>`
+    };
+
+    const NOTES = {
+      current: ['Current','The layout in the main mockup today. Brightness and colors are in separate cards, so the settings for one zone are split between both cards.',
+        ['All three brightness levels are easy to compare','Matches the order of the firmware settings'],
+        ['To change the horn you need to edit two cards','The page gets long once a dual effect adds its extra controls']],
+      zones: ['Zone tiles','Each lighting zone gets one tile with its brightness and color. The face tile also holds the effect. When you hover over or focus a tile, the other zones dim in the preview.',
+        ['Matches how people think, like “make the horn dimmer and blue”','The preview shows which part you are editing','Each tile header shows its brightness level'],
+        ['Long scroll on a phone','You can no longer compare brightness levels in one place']],
+      tabs: ['Tap the helmet','Tap a zone on the preview or use the switch below it. The page shows only that zone’s controls, and a dashed outline marks the selected zone on the helmet.',
+        ['Fits on one phone screen in most cases','The preview doubles as navigation, which suits a touch-first device'],
+        ['Values for other zones are hidden until you tap them','The hotspots are small on a narrow phone, so the switch is still needed']],
+      gallery: ['Effect gallery','Effects become live dot-matrix thumbnails. The colors fit in one row of round chips, and the three brightness levels become side-by-side faders.',
+        ['You can see an effect before you choose it','The faders show the brightness balance at a glance','Very compact color editing'],
+        ['Six animated canvases use more battery on a phone','Vertical faders are less precise than full-width bars']],
+      simple: ['Simple first','One overall brightness slider and one-tap palettes cover the common changes. The full set of controls is folded under Fine-tune.',
+        ['Fastest way to restyle the helmet','Hard to end up with a mismatched mess'],
+        ['Palettes only exist in the app. They write the four colors the firmware already stores.','Overall scaling cannot restore the balance once a level reaches 0']]
+    };
+
+    const page = document.getElementById('page');
+    function setConcept(next) {
+      concept = next;
+      focus = next === 'tabs' ? tab : 'all';
+      page.innerHTML = TEMPLATES[next]();
+      if (next === 'tabs') renderTab();
+      const [title,text,good,watch] = NOTES[next];
+      const list = items => '<ul>'+items.map(item => '<li>'+item+'</li>').join('')+'</ul>';
+      document.getElementById('notes').innerHTML = `<h2>${title}</h2><p>${text}</p><h3>Works well</h3>${list(good)}<h3>Watch out</h3>${list(watch)}`;
+      $$('[data-concept]').forEach(b => b.setAttribute('aria-pressed',b.dataset.concept === next));
+      sync();
+    }
+    function renderTab() {
+      document.getElementById('tab-body').innerHTML = `<div class="card-head"><h3><i class="zdot" data-dot="${tab === 'face' ? 'led' : tab+'Color'}"></i>${NAMES[tab]}</h3></div>${zoneBody(tab)}`;
+    }
+
+    function sync() {
+      for (const el of $$('[data-key]')) {
+        el.value = val(el.dataset.key);
+        el.closest('.bar,.track')?.style.setProperty('--fill',el.value+'%');
+      }
+      for (const el of $$('[data-out]')) {
+        const v = val(el.dataset.out);
+        el.textContent = typeof v === 'number' ? v+'%' : v.toUpperCase();
+      }
+      for (const el of $$('[data-dot]')) el.style.background = state[el.dataset.dot];
+      for (const b of $$('[data-set]')) b.setAttribute('aria-pressed',state[b.dataset.set] === b.dataset.value);
+      for (const b of $$('[data-tab]')) b.setAttribute('aria-pressed',b.dataset.tab === tab);
+      for (const b of $$('[data-preset]')) b.setAttribute('aria-pressed',Object.entries(PRESETS[b.dataset.preset]).every(([k,v]) => state[k] === v));
+      const dual = state.effect.startsWith('Dual');
+      $$('[data-show=dual]').forEach(el => el.hidden = !dual);
+      $$('[data-show=colors]').forEach(el => el.hidden = !(dual || state.effect === 'Gradient'));
+      redraw(performance.now());
+    }
+
+    document.addEventListener('input',event => {
+      const key = event.target.dataset.key;
+      if (!key) return;
+      const value = event.target.type === 'range' ? +event.target.value : event.target.value;
+      if (key === 'master') {
+        // Scale from the levels at drag start so rounding never drifts.
+        base ??= {...state};
+        for (const zone of ZONES) state[zone] = base.face ? Math.min(100,Math.round(base[zone] * value / base.face)) : value;
+      } else state[key] = value;
+      sync();
+    });
+    document.addEventListener('change',event => { if (event.target.dataset.key === 'master') base = null; });
+    document.addEventListener('click',event => {
+      const b = event.target.closest('button');
+      if (!b) return;
+      const d = b.dataset;
+      if (d.concept) return setConcept(d.concept);
+      if (d.set) state[d.set] = d.value;
+      else if (d.tab) { tab = focus = d.tab; renderTab(); }
+      else if (d.reset) d.reset.split(' ').forEach(key => state[key] = DEFAULTS[key]);
+      else if (d.preset) Object.assign(state,PRESETS[d.preset]);
+      else return;
+      sync();
+    });
+    const hover = event => {
+      if (concept !== 'zones') return;
+      const zone = event.target.closest?.('[data-zone]')?.dataset.zone || 'all';
+      if (zone !== focus) { focus = zone; redraw(performance.now()); }
+    };
+    document.addEventListener('pointerover',hover);
+    document.addEventListener('focusin',hover);
+
+    // Dot-matrix half face, same geometry as half-face-preview-ideas.html.
+    const eye = new Path2D('M293 207Q324 165 390 152Q396 175 377 197Q351 225 293 207Z M376 211L398 180L400 210Z');
+    const nose = new Path2D('M113 234Q135 214 164 215Q143 226 121 242Z');
+    const mouth = new Path2D('M116 301Q123 310 137 301L152 286L162 294Q181 312 218 281Q236 267 256 268Q277 265 305 249Q338 237 376 230Q352 249 328 260Q307 268 296 281Q278 295 257 291Q241 286 221 300Q167 327 124 329Q116 326 116 301Z');
+    const horn = new Path2D('M341 88Q363 30 417 26Q451 25 484 45Q469 73 451 110Q410 112 341 88Z');
+    const panel = new Path2D('M451 230C479 218 502 231 505 254C508 284 488 308 460 318C435 327 415 314 414 292C412 266 428 241 451 230Z');
+    const panels = [
+      {zone:'face',mask:[eye,nose,mouth],x:[106,405],y:[151,333],step:5.2,radius:1.65},
+      {zone:'horn',mask:[horn],x:[338,485],y:[24,115],step:5.2,radius:1.7},
+      {zone:'cheek',mask:[panel],x:[409,508],y:[222,322],step:4.8,radius:1.53}
+    ];
+    const probe = document.createElement('canvas').getContext('2d');
+    for (const p of panels) {
+      p.dots = [];
+      for (let y = p.y[0]; y < p.y[1]; y += p.step) {
+        for (let column = p.x[0]; column < p.x[1]; column += p.step) {
+          const x = column + (p.zone === 'horn' ? 0 : (y - p.y[0]) * .13);
+          const row = y - (column - p.x[0]) * (p.zone === 'face' ? .13 : .09);
+          if (!p.mask.some(path => probe.isPointInPath(path,x,row))) continue;
+          const dx = (x - 255) / 640, dy = (row - 242) / 640;
+          p.dots.push({x,y:row,dx,dy,angle:Math.atan2(dy,dx),radius:Math.hypot(dx,dy),gy:(row - 151) / 182});
+        }
+      }
+    }
+    const grid = new Path2D();
+    for (let y = 5; y < 388; y += 10) for (let x = 7; x < 640; x += 10) grid.rect(x,y,1.1,1.1);
+    const rgb = hex => hex.slice(1).match(/../g).map(h => parseInt(h,16));
+    const accent = rgb('#ff446c');
+
+    // Face effect math copied from nothing-mockup.html drawFace().
+    function faceShade(d,effect,phase,first,second) {
+      let mix = 0, other = second;
+      switch (effect) {
+        case 'Gradient': mix = d.gy; break;
+        case 'Spiral': mix = (1+Math.sin(d.angle+d.radius*21-phase))/2; break;
+        case 'Plasma': mix = .5+.24*(Math.sin(d.dx*28+phase)+Math.sin(d.dy*31-phase)); break;
+        case 'Radial': mix = (1+Math.sin(d.radius*33-phase))/2; break;
+        case 'Dual spiral': mix = Math.sin(d.angle*2+d.radius*25-phase) > 1-2*state.thickness/100 ? 1 : 0; break;
+        case 'Dual circle': mix = Math.sin(d.radius*36-phase) > 1-2*state.thickness/100 ? 1 : 0; break;
+      }
+      if (['Spiral','Plasma','Radial'].includes(effect)) other = first.map((v,i) => Math.round((v+accent[(i+1)%3])*.5));
+      mix = Math.round(Math.min(1,Math.max(0,mix))*24)/24;
+      return 'rgb('+first.map((v,i) => Math.round(v+(other[i]-v)*mix)).join(',')+')';
+    }
+
+    function draw(canvas,time) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w) return;
+      const ratio = devicePixelRatio || 1;
+      if (canvas.width !== Math.round(w*ratio)) { canvas.width = Math.round(w*ratio); canvas.height = Math.round(h*ratio); }
+      const thumb = canvas.dataset.view === 'thumb';
+      const effect = canvas.dataset.effect || state.effect;
+      const [vx,vy,vw,vh] = thumb ? [96,140,320,200] : [0,0,640,388];
+      const ctx = canvas.getContext('2d');
+      const sx = canvas.width/vw, sy = canvas.height/vh;
+      ctx.setTransform(sx,0,0,sy,-vx*sx,-vy*sy);
+      ctx.clearRect(vx,vy,vw,vh);
+      ctx.fillStyle = '#bea1b72b';
+      ctx.fill(grid);
+      const dual = effect.startsWith('Dual');
+      const phase = effect === 'Gradient' ? 0 : time/1200 * (dual ? state.speed/50 * (state.direction === 'Reverse' ? -1 : 1) : 1);
+      const first = rgb(state.led), second = rgb(state.led2);
+      for (const p of thumb ? panels.slice(0,1) : panels) {
+        const r = p.radius * (thumb ? 1.3 : 1);
+        const unlit = new Path2D(), lit = new Map();
+        for (const d of p.dots) {
+          unlit.moveTo(d.x+r*.5,d.y);
+          unlit.arc(d.x,d.y,r*.5,0,Math.PI*2);
+          const shade = p.zone === 'face' ? faceShade(d,effect,phase,first,second) : state[p.zone+'Color'];
+          if (!lit.has(shade)) lit.set(shade,new Path2D());
+          lit.get(shade).moveTo(d.x+r,d.y);
+          lit.get(shade).arc(d.x,d.y,r,0,Math.PI*2);
+        }
+        ctx.fillStyle = '#ffffff1c';
+        ctx.fill(unlit);
+        const level = thumb ? 100 : state[p.zone];
+        ctx.globalAlpha = Math.sqrt(level/100) * (focus === 'all' || focus === p.zone || thumb ? 1 : .18);
+        for (const [shade,path] of lit) { ctx.fillStyle = shade; ctx.fill(path); }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function redraw(time) { $$('canvas[data-view]').forEach(canvas => draw(canvas,reduced.matches ? 0 : time)); }
+    (function loop(time) { if (!reduced.matches) redraw(time); requestAnimationFrame(loop); })(0);
+    addEventListener('resize',() => redraw(performance.now()));
+    setConcept('current');
+  </script>
+</body>
+</html>

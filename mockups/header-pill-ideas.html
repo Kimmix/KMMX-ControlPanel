@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Instrument pill variants</title>
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root {
+    color-scheme: dark;
+    /* Same palette and type as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --inner: 16px;
+    --heading: "Doto", sans-serif; --body: "Space Grotesk", Arial, sans-serif; --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body);
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body, h1, h2, p { margin: 0 }
+  body { padding: 32px max(16px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:enabled:active { transform: scale(.97) }
+  @media (hover:hover) { button:enabled:hover { filter: brightness(1.24) } button[aria-pressed=true]:hover { filter: brightness(.92) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg, canvas { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px; margin: auto }
+  .group { display: flex; align-items: center; gap: 10px }
+
+  /* Study chrome, as in header-ideas-2.html */
+  .top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; max-width: 1180px; margin: 0 auto 28px }
+  .top h1 { font: 900 clamp(32px, 4vw, 48px) var(--heading); letter-spacing: -.03em }
+  .top p { color: var(--soft); margin-top: 6px; max-width: 62ch }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px }
+  .seg { display: flex; background: var(--tile); border-radius: var(--inner); padding: 4px }
+  .seg button { min-height: 40px; padding: 0 14px; border-radius: 12px; color: var(--soft); font-size: 14px; white-space: nowrap }
+  .seg [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .list { display: grid; gap: 22px; max-width: 1180px; margin: auto }
+  article { border: 1px solid var(--line); border-radius: 30px; overflow: hidden }
+  article.chosen { border-color: var(--accent) }
+  .stage { background: var(--base) }
+  .frame { container-type: inline-size; max-width: 1140px; margin: auto; padding: 0 20px 20px; transition: max-width .3s }
+  .w-phone .frame { max-width: 390px }
+  .w-compact .frame { max-width: 320px }
+  /* No scroll anchoring: the header shrinking must not count as an upward scroll in 08. */
+  .scroller { overflow-anchor: none; height: 300px; overflow-y: auto; margin: 0 -20px -20px; padding: 0 20px 20px; scrollbar-width: none }
+  .page { display: grid; grid-template-columns: 41fr 56fr; gap: 24px; margin-top: 20px; opacity: .45 }
+  .page i { height: 120px; border-radius: 24px; background: var(--tile) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line); background: #0d0d10 }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 500 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 280px }
+  .section { margin-top: 18px; font: 500 22px var(--body); letter-spacing: -.02em }
+  .pick { height: 40px; padding: 0 18px; border-radius: var(--inner); background: var(--raised); font-size: 14px }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Header shell, from header-ideas-2.html */
+  .hd { --u: 2.8px; position: sticky; top: 0; z-index: 1; background: var(--base); transition: min-height .2s, transform .2s; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 104px }
+  .brand { display: grid; gap: 5px; justify-items: start }
+  .lockup { display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 12px 8px; margin: -12px -8px; border-radius: 14px }
+  .logo { width: calc(45 * var(--u)) }
+  .mark { width: calc(11 * var(--u)) }
+  .tagline { padding-left: 2px; font: 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
+  .bars { width: 14px; height: 18px; color: var(--accent) }
+  .off-link .bars { color: var(--muted) }
+  .off-link .bars circle:not(.b1) { opacity: .3 }
+  .sim .bars { color: var(--soft) }
+  .settings { width: 54px; height: 54px; border-radius: var(--inner); background: var(--tile) }
+  .device { display: flex; align-items: center; gap: 14px; height: 54px; border-radius: var(--inner); padding: 0 6px 0 16px; background: var(--tile); text-align: left }
+  .device b { display: block; font: 400 14px var(--mono); letter-spacing: .02em; white-space: nowrap }
+  .device small { display: block; color: var(--soft); font-size: 12px; white-space: nowrap }
+  /* Shared gauge parts. The number reserves two digits so 9 → 60 leaves the layout still. */
+  .n { display: inline-block; min-width: 2ch; text-align: right; font: 22px/1 var(--mono); letter-spacing: -.02em }
+  .u { font: 10px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .12em }
+  .inset { border-radius: 12px; background: var(--card); border: 1px solid var(--line) }
+  .off-link .inset { border-style: dashed }
+
+  /* 01 Original */
+  /* Number and unit stack in the middle of the box; the line spans both rows. */
+  .g1 { display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 10px; row-gap: 3px; height: 42px; padding: 0 12px 0 10px }
+  .g1 canvas { width: 64px; height: 26px; grid-row: span 2; align-self: center }
+  .g1 .n { font-size: 19px }
+  .g1 .u { font-size: 9px; line-height: 1; text-align: right }
+  .off-link .g1 canvas { visibility: hidden }
+
+  /* 02 Split tiles */
+  .v2 .device { padding-right: 18px }
+  .g2 { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px 0 12px; border-radius: var(--inner) }
+  .g2 canvas { width: 72px; height: 30px }
+  .g2 > span { display: grid; justify-items: end; gap: 3px }
+  .off-link .g2 canvas { visibility: hidden }
+
+  /* 03 Line backdrop */
+  .v3 .device { position: relative; overflow: hidden; min-width: 230px; padding-right: 14px; justify-content: space-between }
+  .v3 .device > * { position: relative }
+  .v3 .device canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .7; mask: linear-gradient(to right, transparent 25%, #000 70%) }
+  .v3 .left { display: flex; align-items: center; gap: 12px }
+  /* The line fades out under the number so the reading stays clear. */
+  .v3 .read { display: grid; justify-items: end; gap: 3px; padding-left: 14px; background: linear-gradient(to right, transparent, var(--card) 12px) }
+  .off-link .v3 .device canvas { visibility: hidden }
+
+  /* 04 Dot columns */
+  .g4 { display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 10px; height: 42px; padding: 5px 12px 6px 9px }
+  .g4 canvas { width: 72px; height: 28px; grid-row: span 2; align-self: center }
+  .g4 .u { text-align: right }
+
+  /* 05 State in gauge: no signal bars; the gauge's caption carries the connection word. */
+  .v5 .device { padding-left: 16px }
+  .g5 { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 10px; row-gap: 3px; height: 42px; padding: 0 12px 0 10px }
+  .g5 canvas { width: 56px; height: 26px; grid-row: span 2 }
+  .g5 .val { justify-self: end; display: flex; align-items: baseline; gap: 5px }
+  .g5 .n { font-size: 18px }
+  .g5 .u { justify-self: end; white-space: nowrap }
+  .g5 .state { color: var(--accent) }
+  .sim .g5 .state { color: var(--soft) }
+  .off-link .g5 .state { color: var(--paper) }
+  .off-link .g5 { grid-template-columns: auto }
+  .off-link .g5 canvas { display: none }
+
+  /* 06 Stacked number */
+  .g6 { display: grid; justify-items: end; align-content: center; gap: 4px; height: 42px; min-width: 76px; padding: 0 12px }
+  .g6 .val { display: flex; align-items: baseline; gap: 5px }
+  .g6 canvas { width: 100%; height: 8px }
+  .off-link .g6 canvas { visibility: hidden }
+
+  /* Condensed: sticks on an opaque surface and drops to 64px once the page scrolls. */
+  .hd.condensed { --u: 2px; min-height: 64px; box-shadow: 0 1px 0 var(--line) }
+  .condensed .tagline, .condensed .device small:not(.u) { display: none }
+  .condensed .device, .condensed .g2 { height: 44px }
+  .condensed .settings { width: 44px; height: 44px }
+  .condensed .inset:not(.g2) { height: 34px }
+  .condensed .g1 { row-gap: 2px }
+  .condensed .g1 .n { font-size: 16px }
+  .condensed .g1 canvas, .condensed .g4 canvas { height: 20px }
+  .condensed .n { font-size: 18px }
+  .condensed .g5 .n { font-size: 15px }
+  .condensed .g5 canvas { height: 20px }
+  .condensed .g6 { gap: 3px }
+  .condensed .g6 canvas { height: 5px }
+  .condensed .g2 canvas { height: 22px }
+
+  @container (max-width: 500px) {
+    .page { grid-template-columns: 1fr }
+    .hd { --u: calc(104px / 45); min-height: 84px }
+    .hd.condensed { --u: 1.8px }
+    .device { padding: 0 5px 0 12px; gap: 8px }
+    .device .name { display: none }
+    .g1 canvas { width: 40px }
+    .v2 .device { padding: 0 12px }
+    .g2 { gap: 8px; padding: 0 10px }
+    .g2 canvas { width: 36px }
+    .g5 canvas { width: 32px }
+    .v2 .group { gap: 8px }
+    .g5 .u { font-size: 9px; letter-spacing: .04em }
+    .v3 .device { min-width: 0; width: 132px; padding: 0 12px }
+    .g4 canvas { width: 40px }
+  }
+  @container (max-width: 340px) {
+    .hd, .hd.condensed { --u: 1.7px }
+    .settings { width: 46px; height: 46px }
+    .device, .g2 { height: 46px }
+    .device { padding: 0 5px 0 9px }
+    .g1 { padding-inline: 6px; column-gap: 5px }
+    .g1 canvas, .g4 canvas, .g2 canvas { width: 26px }
+    .g4 { padding-inline: 6px; column-gap: 6px }
+    .v2 .device { padding: 0 12px }
+    .v3 .device { width: 112px }
+    .v2 .group { gap: 6px }
+    .g2 { gap: 6px; padding: 0 8px }
+    .g2 canvas { width: 20px }
+    .v2 .n { font-size: 18px }
+    .g6 { min-width: 0; padding: 0 8px }
+    .v5 .device { padding-left: 5px }
+    .g5 { padding: 0 8px; column-gap: 6px }
+    .g5 canvas { width: 24px }
+  }
+  /* 07–08: the Original pill above a pinned face preview, as in the main mockup's phone layout. */
+  .tall { height: 520px }
+  .face { position: sticky; top: 6px; display: grid; place-items: center; height: 150px; margin-top: 16px; border-radius: 24px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 0 0 7px var(--base); transition: top .2s }
+  .face span { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--soft) }
+  .face i { width: 70%; height: 46px; border-radius: 30px; background: radial-gradient(circle, var(--accent) 1.3px, transparent 1.7px) 0 0/6px 6px; opacity: .7 }
+  .lib { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; opacity: .45 }
+  .lib i { height: 84px; border-radius: 20px; background: var(--tile) }
+  /* 07 Sticky: the preview pins below the condensed header. */
+  .sticky .face { top: 70px }
+  /* 08 Reveal: the header slides away on scroll down and returns condensed on scroll up; the preview follows it. */
+  .reveal .hd.condensed { transform: translateY(-100%); box-shadow: none }
+  .reveal.shown .hd.condensed { transform: none; box-shadow: 0 1px 0 var(--line) }
+  .reveal.shown .face { top: 70px }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body class="w-desktop">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <div>
+    <h1>Instrument pill variants</h1>
+    <p>Six takes on the <a href="header-ideas-2.html" style="color:inherit">Instrument pill</a> header, then two scroll behaviors for it. Drop the link and narrow the width to compare. Scroll inside any preview to see it condense. <span id="picked"></span></p>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Preview width">
+      <button aria-pressed="true" data-view="desktop">Desktop</button>
+      <button aria-pressed="false" data-view="phone">390</button>
+      <button aria-pressed="false" data-view="compact">320</button>
+    </div>
+    <div class="seg" role="group" aria-label="Connection">
+      <button aria-pressed="true" data-link="on">Connected</button>
+      <button aria-pressed="false" data-link="sim">Simulated</button>
+      <button aria-pressed="false" data-link="off">Disconnected</button>
+    </div>
+  </div>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span class="name"><b>KMMX V4</b><small data-state></small></span>
+        <span class="inset g1"><canvas class="fps" data-style="line" aria-hidden="true"></canvas><span class="n" data-fps></span><small class="u">fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">01</span><h2>Original</h2><p>The Instrument pill as it is: signal bars, name and state, then an inset gauge with a pink line and the number.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="02"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd v2">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog" aria-label="KMMX V4"><svg class="bars" aria-hidden="true"></svg><span class="name"><b>KMMX V4</b><small data-state></small></span></button>
+      <div class="inset g2" role="status"><canvas class="fps" data-style="line" aria-hidden="true"></canvas><span><span class="n" data-fps></span><small class="u">fps</small></span></div>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">02</span><h2>Split tiles</h2><p>The gauge leaves the button and becomes its own readout tile, full height. The device button only opens the device dialog, so a tap on the graph does nothing surprising.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="03"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd v3">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device inset" aria-haspopup="dialog">
+        <canvas class="fps" data-style="fill" aria-hidden="true"></canvas>
+        <span class="left"><svg class="bars" aria-hidden="true"></svg><span class="name"><b>KMMX V4</b><small data-state></small></span></span>
+        <span class="read"><span class="n" data-fps></span><small class="u">fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">03</span><h2>Line backdrop</h2><p>The whole button is the instrument: a filled line runs behind the name and fades out before it reaches the text. One shape instead of a box inside a box.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="04"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span class="name"><b>KMMX V4</b><small data-state></small></span>
+        <span class="inset g4"><canvas class="fps" data-style="dots" aria-hidden="true"></canvas><span class="n" data-fps></span><small class="u">fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">04</span><h2>Dot columns</h2><p>The line becomes LED dot columns on the same grid as the logo and icons, newest on the right. Unlit dots show the scale. Disconnected leaves only the unlit grid.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="05"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd v5">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <span class="name"><b>KMMX V4</b></span>
+        <span class="inset g5"><canvas class="fps" data-style="line" aria-hidden="true"></canvas><span class="val"><span class="n" data-fps></span><small class="u">fps</small></span><small class="u state" data-state></small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">05</span><h2>State in gauge</h2><p>Signal bars go; the connection word sits under the number inside the gauge. It stays visible on a 320px phone and when condensed, where the other variants drop it.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="06"><div class="stage"><div class="frame"><div class="scroller">
+  <header class="hd">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span class="name"><b>KMMX V4</b><small data-state></small></span>
+        <span class="inset g6"><span class="val"><span class="n" data-fps></span><small class="u">fps</small></span><canvas class="fps" data-style="line" aria-hidden="true"></canvas></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">06</span><h2>Stacked number</h2><p>Number first, with the line as a thin underline beneath it. The reading leads and the trend is a hint, like a Nothing widget.</p><button class="pick">Pick</button></div></article>
+
+<h2 class="section">Scroll behavior, with the Original pill</h2>
+
+<article data-id="07"><div class="stage"><div class="frame"><div class="scroller tall sticky">
+  <header class="hd">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span class="name"><b>KMMX V4</b><small data-state></small></span>
+        <span class="inset g1"><canvas class="fps" data-style="line" aria-hidden="true"></canvas><span class="n" data-fps></span><small class="u">fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+  <div class="face"><i></i><span>Face preview</span></div>
+  <div class="lib"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">07</span><h2>Sticky</h2><p>The condensed header always stays on top and the face preview pins under it. Device, FPS and Settings are always one tap away, at the cost of 64px of the expression grid.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="08"><div class="stage"><div class="frame"><div class="scroller tall reveal">
+  <header class="hd">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span class="name"><b>KMMX V4</b><small data-state></small></span>
+        <span class="inset g1"><canvas class="fps" data-style="line" aria-hidden="true"></canvas><span class="n" data-fps></span><small class="u">fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+  <div class="face"><i></i><span>Face preview</span></div>
+  <div class="lib"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div></div></div><div class="meta"><span class="num">08</span><h2>Reveal on scroll up</h2><p>Scroll down and the header slides away, leaving the face preview at the top. Scroll up a little and it returns condensed, pushing the preview down. Keyboard focus also brings it back.</p><button class="pick">Pick</button></div></article>
+
+</div>
+
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  // Dot icons, lettering, mark and bars copied from nothing-mockup.html.
+  function dot(svg, x, y, r, fill, cls) {
+    const c = document.createElementNS(svgNS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r); c.setAttribute('fill', fill);
+    if (cls) c.setAttribute('class', cls);
+    svg.append(c);
+  }
+  const gear = document.createElementNS(svgNS, 'symbol');
+  gear.id = 'i-gear'; gear.setAttribute('viewBox', '0 0 9 9');
+  ['....#....','.#.###.#.','..#...#..','.#..#..#.','##.#.#.##','.#..#..#.','..#...#..','.#.###.#.','....#....']
+    .forEach((row, y) => [...row].forEach((v, x) => v === '#' && dot(gear, x + .5, y + .5, .42, 'currentColor')));
+  document.querySelector('svg[width="0"]').append(gear);
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  for (const logo of $$('.logo')) {
+    logo.setAttribute('viewBox', '0 0 45 9');
+    let offset = .5;
+    for (const l of 'KMMX') {
+      letters[l].forEach((row, y) => [...row].forEach((v, x) => +v && dot(logo, x + offset, y + .5, .424, 'currentColor')));
+      offset += letters[l][0].length + 2;
+    }
+    dot(logo, 43, 7.5, 1.5, 'var(--accent)');
+  }
+  const MARK = ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P'];
+  for (const svg of $$('.mark')) {
+    svg.setAttribute('viewBox', '0 0 11 9');
+    MARK.forEach((row, y) => [...row].forEach((v, x) => v !== '.' && dot(svg, x + .5, y + .5, .424, v === 'W' ? 'currentColor' : 'var(--accent)')));
+  }
+  for (const bars of $$('.bars')) {
+    bars.setAttribute('viewBox', '0 0 7 9');
+    [3, 5, 7, 9].forEach((h, b) => { for (let y = 9 - h; y < 9; y++) dot(bars, b * 2 + .5, y + .5, .42, 'currentColor', 'b' + (b + 1)) });
+  }
+
+  // Shared sample state, so every variant shows the same values.
+  const state = { link: 'on' };
+  const STATE_TEXT = { on: 'Connected', sim: 'Simulated', off: 'Disconnected' };
+  const fps = [];
+  function sampleFps() {
+    const last = fps.at(-1) ?? 58;
+    const goal = Math.random() < .04 ? 38 + Math.random() * 10 : 60 - Math.random() * 3;
+    fps.push(Math.round(last + (goal - last) * .6));
+    if (fps.length > 40) fps.shift();
+  }
+  // Every gauge zooms to 30–66 fps so dips show.
+  const LO = 30, HI = 66, level = v => Math.max(0, Math.min(1, (v - LO) / (HI - LO)));
+  function drawFps() {
+    const color = state.link === 'sim' ? '#c6c6c6' : '#ff446c';
+    for (const canvas of $$('canvas.fps')) {
+      const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) continue;
+      canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const style = canvas.dataset.style, off = state.link === 'off';
+      if (style === 'dots') {
+        // 4px LED pitch; unlit dots stay visible so the grid reads as a scale, even offline.
+        const cols = Math.floor(w / 4), rows = Math.floor(h / 4), ox = (w - cols * 4) / 2, oy = (h - rows * 4) / 2;
+        const data = fps.slice(-cols);
+        for (let c = 0; c < cols; c++) {
+          const v = data[c - (cols - data.length)];
+          const lit = off || v == null ? 0 : Math.max(1, Math.round(level(v) * rows));
+          for (let r = 0; r < rows; r++) {
+            ctx.beginPath();
+            ctx.arc(ox + c * 4 + 2, oy + h - oy * 2 - r * 4 - 2, 1.15, 0, 7);
+            ctx.fillStyle = r < lit ? color : '#ffffff18';
+            ctx.fill();
+          }
+        }
+        continue;
+      }
+      if (off || !fps.length) continue;
+      const step = w / 39, x0 = w - (fps.length - 1) * step, pad = style === 'fill' ? 8 : 2;
+      ctx.beginPath();
+      fps.forEach((v, i) => ctx.lineTo(x0 + i * step, h - pad - level(v) * (h - pad * 2)));
+      ctx.strokeStyle = color; ctx.lineWidth = style === 'fill' ? 2 : 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+      if (style === 'fill') { ctx.lineTo(w, h); ctx.lineTo(x0, h); ctx.fillStyle = color + '24'; ctx.fill() }
+    }
+  }
+
+  function render() {
+    const off = state.link === 'off';
+    document.body.classList.toggle('off-link', off);
+    document.body.classList.toggle('sim', state.link === 'sim');
+    $$('[data-state]').forEach(el => el.textContent = STATE_TEXT[state.link]);
+    // An em dash, never a zero, when there is no measurement.
+    $$('[data-fps]').forEach(el => el.textContent = off ? '—' : fps.at(-1) ?? '—');
+  }
+
+  function press(group, button) { group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button))) }
+  $$('[data-view]').forEach(b => b.onclick = () => {
+    press(b.parentElement, b);
+    document.body.className = document.body.className.replace(/w-\w+/, 'w-' + b.dataset.view);
+    setTimeout(drawFps, 320);
+  });
+  $$('[data-link]').forEach(b => b.onclick = () => { press(b.parentElement, b); state.link = b.dataset.link; render(); drawFps() });
+
+  // Condense once the page has scrolled a little, then redraw the canvases at the new size.
+  $$('.scroller').forEach(sc => sc.onscroll = () => {
+    const hd = sc.querySelector('.hd'), on = sc.scrollTop > 24;
+    if (hd.classList.contains('condensed') !== on) { hd.classList.toggle('condensed', on); setTimeout(drawFps, 220) }
+  });
+  // 08: show the header on any upward scroll of 6px or more, hide it on the way down.
+  $$('.reveal').forEach(sc => {
+    let last = 0;
+    sc.addEventListener('scroll', () => {
+      const y = sc.scrollTop, delta = y - last;
+      if (Math.abs(delta) < 6) return;
+      sc.classList.toggle('shown', delta < 0);
+      last = y;
+    });
+    // A hidden header must not hide a focused button.
+    sc.querySelector('.hd').addEventListener('focusin', () => sc.classList.add('shown'));
+  });
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-pill-pick', id) } catch {}
+    showPick(id);
+  });
+  try { showPick(localStorage.getItem('kmmx-pill-pick')) } catch { showPick(null) }
+
+  for (let i = 0; i < 40; i++) sampleFps();
+  render(); drawFps();
+  setInterval(() => {
+    if (state.link === 'off' || document.hidden) return;
+    sampleFps(); render(); drawFps();
+  }, 250);
+  addEventListener('resize', drawFps);
+</script>
+</body>
+</html>

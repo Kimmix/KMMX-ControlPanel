@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Face effect picker · KMMX</title>
+  <style>
+    @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+    @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+    @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+    :root{
+      color-scheme:dark;
+      --paper:#ffffff;--ink:#0b0b0c;--base:#101014;--tile:#16161a;--card:#0b0b0e;--soft:#c6c6c6;
+      --accent:#ff446c;--line:#ffffff20;--raised:#ffffff12;--inner:16px;--radius:28px;
+      --mono:"Space Mono",Consolas,monospace;
+      font:16px/1.35 "Space Grotesk",Arial,sans-serif;background:var(--base);color:var(--paper);
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{max-width:1120px;margin:auto;padding:0 clamp(14px,4vw,48px) 48px}
+    h1,h2,h3,p{margin:0}
+    button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .icon{display:block;flex:none;width:18px;height:18px}
+    .top{display:flex;align-items:center;justify-content:space-between;min-height:72px;border-bottom:1px solid var(--line)}
+    .back{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--soft)}
+    .brand{font:900 21px Doto,monospace;letter-spacing:.07em}
+    .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:clamp(28px,5vw,56px) 0 24px}
+    .eyebrow{font:12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+    h1{margin-top:6px;font:900 clamp(38px,6vw,76px)/.98 Doto,monospace;letter-spacing:-.05em}
+    .current{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 12px;border-radius:var(--inner);background:var(--tile)}
+    .current .icon{width:30px;height:30px;color:var(--accent)}
+    .current b{display:block;font-weight:500;font-size:1.1rem}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{display:grid;gap:14px;align-content:start;min-width:0;padding:clamp(16px,3vw,26px);border-radius:var(--radius);background:var(--tile)}
+    .card-head{display:flex;align-items:baseline;gap:10px}
+    .card-head .eyebrow{flex:none}
+    .card h2{font-size:1.125rem;font-weight:600}
+    .card p{color:var(--soft);font-size:.875rem}
+    .label{display:flex;justify-content:space-between;gap:10px;font-size:.9rem}
+    .label output{font:.85rem var(--mono);color:var(--soft)}
+
+    /* A. Icon strip: the Eye / Mouth sliding pill across six icon-only segments */
+    .strip{position:relative;isolation:isolate;display:flex;padding:4px;border-radius:var(--inner);background:var(--raised);touch-action:pan-y pinch-zoom;user-select:none}
+    .strip::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px) / 6);border-radius:calc(var(--inner) - 4px);background:var(--paper);pointer-events:none;
+      transform:translateX(var(--drag,var(--position,0%)));transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+    .strip.dragging::before{transition:none}
+    .strip button{position:relative;display:grid;place-items:center;flex:1;min-width:0;height:48px;border-radius:calc(var(--inner) - 4px);color:var(--soft)}
+    .strip [aria-pressed=true]{color:var(--ink)}
+    .strip.dragging button{color:var(--paper);mix-blend-mode:difference}
+    .strip .icon{width:20px;height:20px}
+
+    /* B. Snap carousel: swipe the row; the tile in the middle is the effect */
+    .carousel{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px calc(50% - 56px);scrollbar-width:none;border-radius:var(--inner);
+      mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);cursor:grab;user-select:none}
+    .carousel::-webkit-scrollbar{display:none}
+    .carousel.grabbing{scroll-snap-type:none;cursor:grabbing}
+    .carousel button{flex:none;display:grid;place-items:center;align-content:center;gap:8px;width:112px;height:104px;scroll-snap-align:center;border:1px solid #ffffff1a;border-radius:var(--inner);color:var(--soft);font-size:.85rem;transition:background .2s,color .2s}
+    .carousel button .icon{width:28px;height:28px}
+    .carousel [aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+    .carousel-notch{justify-self:center;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:-6px}
+
+    /* C. Stepped slider: the Nothing settings bar with six stops */
+    .stepper{position:relative;isolation:isolate;border-radius:10px}
+    .stepper .row{position:absolute;inset:0 14px 0 14px;z-index:1;display:flex;align-items:center;gap:10px;font-size:.9rem;color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .stepper .row output{margin-left:auto;font:.85rem var(--mono)}
+    .stepper input{appearance:none;display:block;width:100%;height:44px;margin:0;border-radius:10px;touch-action:pan-y;
+      background:linear-gradient(to right,var(--paper) var(--fill),#ffffff1a var(--fill))}
+    .stepper input::-webkit-slider-runnable-track{height:44px;background:transparent}
+    .stepper input::-moz-range-track{height:44px;background:transparent}
+    .stepper input::-webkit-slider-thumb{appearance:none;width:1px;height:44px;border:0;background:transparent}
+    .stepper input::-moz-range-thumb{width:1px;height:44px;border:0;background:transparent}
+    .ticks{display:grid;grid-template-columns:repeat(6,1fr);margin-top:-4px}
+    .ticks button{display:grid;place-items:center;height:36px;color:#ffffff55}
+    .ticks button .icon{width:14px;height:14px}
+    .ticks [aria-pressed=true]{color:var(--paper)}
+
+    /* D. Rotary dial: drag around the ring; the needle snaps to the nearest effect */
+    .dial{position:relative;justify-self:center;width:min(250px,100%);aspect-ratio:1;border-radius:50%;background:var(--card);border:1px solid var(--line);touch-action:none;user-select:none}
+    .dial::after{content:"";position:absolute;inset:26%;border-radius:50%;border:1px dashed #ffffff26;pointer-events:none}
+    .needle{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--angle,0deg));transition:transform .26s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+    .needle::before{content:"";position:absolute;left:-23px;top:-120px;width:46px;height:46px;border-radius:50%;background:var(--paper)}
+    .dial.dragging .needle{transition:none}
+    .dial button{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:46px;height:46px;margin:-23px;border-radius:50%;color:var(--soft);
+      transform:rotate(var(--at)) translateY(-97px) rotate(calc(-1 * var(--at)))}
+    .dial [aria-pressed=true]{color:var(--ink)}
+    .dial.dragging button{color:var(--paper);mix-blend-mode:difference}
+    .dial button .icon{width:20px;height:20px}
+    .dial-center{position:absolute;inset:32%;display:grid;place-items:center;align-content:center;gap:2px;text-align:center;pointer-events:none}
+    .dial-center b{font-weight:500;font-size:1rem}
+    .dial-center span{font:11px var(--mono);color:var(--soft);letter-spacing:.08em}
+    @media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+    @media(prefers-reduced-motion:reduce){.strip::before,.needle,.carousel button{transition:none}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="index.html"><span aria-hidden="true">←</span> Design library</a>
+    <span class="brand">KMMX</span>
+  </header>
+  <main>
+    <div class="head">
+      <div><p class="eyebrow">Display &amp; colors</p><h1>Face effect picker</h1></div>
+      <div class="current" aria-live="polite"><span id="current-icon"></span><div><span class="eyebrow">Selected</span><b id="current-name">Gradient</b></div></div>
+    </div>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="a-title">
+        <div class="card-head"><span class="eyebrow">A</span><h2 id="a-title">Icon strip</h2></div>
+        <p>The Eye / Mouth toggle stretched to six icon-only segments. Drag the pill sideways or tap an icon.</p>
+        <div class="label"><span>Face effect</span><output data-name></output></div>
+        <div class="strip" id="strip" role="group" aria-labelledby="a-title"></div>
+      </section>
+
+      <section class="card" aria-labelledby="b-title">
+        <div class="card-head"><span class="eyebrow">B</span><h2 id="b-title">Snap carousel</h2></div>
+        <p>Swipe the row like a wheel; the tile under the pink notch is the effect. Big tiles keep the names.</p>
+        <div class="carousel" id="carousel" role="group" aria-labelledby="b-title"></div>
+        <span class="carousel-notch" aria-hidden="true"></span>
+      </section>
+
+      <section class="card" aria-labelledby="c-title">
+        <div class="card-head"><span class="eyebrow">C</span><h2 id="c-title">Stepped slider</h2></div>
+        <p>The settings slider with six stops: the same drag as brightness, landing on each effect. Icons below jump straight there.</p>
+        <div class="stepper">
+          <div class="row"><span id="stepper-icon"></span><span data-name></span><output id="stepper-count"></output></div>
+          <input type="range" id="stepper" min="0" max="5" step="1" aria-labelledby="c-title">
+        </div>
+        <div class="ticks" id="ticks" role="group" aria-label="Jump to effect"></div>
+      </section>
+
+      <section class="card" aria-labelledby="d-title">
+        <div class="card-head"><span class="eyebrow">D</span><h2 id="d-title">Rotary dial</h2></div>
+        <p>Turn the dial: drag around the ring and the white puck follows, then snaps to the nearest effect.</p>
+        <div class="dial" id="dial" role="group" aria-labelledby="d-title">
+          <span class="needle" aria-hidden="true"></span>
+          <div class="dial-center" aria-hidden="true"><span>EFFECT</span><b data-name></b></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = selector => document.querySelector(selector);
+    // 9×9 dot icons and effect names from nothing-mockup.html.
+    const effects = [
+      ['Gradient', ['#########', '#########', '#.#.#.#.#', '.#.#.#.#.', '#...#...#', '..#...#..', '.........', '....#....', '.........']],
+      ['Spiral', ['#########', '........#', '#######.#', '#.....#.#', '#.###.#.#', '#.#...#.#', '#.#####.#', '#.......#', '#########']],
+      ['Plasma', ['.........', '.#...#...', '#.#.#.#.#', '...#...#.', '.........', '.#...#...', '#.#.#.#.#', '...#...#.', '.........']],
+      ['Radial', ['..#####..', '.#.....#.', '#..###..#', '#.#...#.#', '#.#.#.#.#', '#.#...#.#', '#..###..#', '.#.....#.', '..#####..']],
+      ['Dual spiral', ['.........', '.........', '.##...##.', '#..#.#..#', '#...#...#', '#..#.#..#', '.##...##.', '.........', '.........']],
+      ['Dual circle', ['..#####..', '.#.....#.', '#.......#', '#..###..#', '#..#.#..#', '#..###..#', '#.......#', '.#.....#.', '..#####..']]
+    ];
+    const icon = rows => `<svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">${rows.flatMap((row, y) =>
+      [...row].map((dot, x) => dot === '#' ? `<circle cx="${x + .5}" cy="${y + .5}" r=".42"/>` : '')).join('')}</svg>`;
+    let selected = 0;
+
+    // One selected effect drives all four pickers so they can be compared.
+    function select(index, from) {
+      selected = Math.max(0, Math.min(effects.length - 1, index));
+      const [name, rows] = effects[selected];
+      $('#current-name').textContent = name;
+      $('#current-icon').innerHTML = icon(rows);
+      document.querySelectorAll('[data-name]').forEach(element => element.textContent = name);
+      document.querySelectorAll('[data-effect]').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.effect) === selected));
+      $('#strip').style.setProperty('--position', selected * 100 + '%');
+      const stepper = $('#stepper');
+      stepper.value = selected;
+      stepper.style.setProperty('--fill', `${(selected + 1) / 6 * 100}%`);
+      stepper.setAttribute('aria-valuetext', name);
+      $('#stepper-icon').innerHTML = icon(rows);
+      $('#stepper-count').value = `${selected + 1} / 6`;
+      // Turn the needle the short way from wherever it is now.
+      const needle = $('#dial .needle');
+      const now = parseFloat(needle.style.getPropertyValue('--angle')) || 0;
+      needle.style.setProperty('--angle', selected * 60 + Math.round((now - selected * 60) / 360) * 360 + 'deg');
+      if (from !== 'carousel') centerTile(true);
+    }
+    const effectButton = (index, content, label) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.effect = index;
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML = content;
+      if (label) button.setAttribute('aria-label', label);
+      return button;
+    };
+
+    // A. Icon strip: the shared drag from the Eye / Mouth toggle, six sides.
+    const strip = $('#strip');
+    strip.append(...effects.map(([name, rows], index) => effectButton(index, icon(rows), name)));
+    {
+      let drag = null;
+      strip.onpointerdown = event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        drag = {id: event.pointerId, start: event.clientX, travel: (strip.clientWidth - 8) / effects.length, moved: false};
+        strip.setPointerCapture(event.pointerId);
+      };
+      strip.onpointermove = event => {
+        if (drag?.id !== event.pointerId) return;
+        const delta = event.clientX - drag.start;
+        if (!drag.moved && Math.abs(delta) < 6) return;
+        drag.moved = true;
+        strip.classList.add('dragging');
+        strip.style.setProperty('--drag', Math.max(0, Math.min(5, selected + delta / drag.travel)) * 100 + '%');
+      };
+      strip.onpointerup = strip.onpointercancel = event => {
+        if (drag?.id !== event.pointerId) return;
+        const delta = event.clientX - drag.start;
+        const {moved, travel} = drag;
+        drag = null;
+        strip.classList.remove('dragging');
+        strip.style.removeProperty('--drag');
+        if (event.type === 'pointercancel') return;
+        if (Math.abs(delta) >= 24) select(selected + Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) / travel)));
+        else if (!moved) {
+          const rect = strip.getBoundingClientRect();
+          select(Math.floor((event.clientX - rect.left) / rect.width * effects.length));
+        }
+      };
+      strip.onclick = event => {
+        const button = event.target.closest('[data-effect]');
+        if (button && event.detail === 0) select(Number(button.dataset.effect));
+      };
+      strip.onkeydown = event => {
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        select(selected + (event.key === 'ArrowRight' ? 1 : -1));
+        strip.querySelector('[aria-pressed=true]').focus();
+      };
+    }
+
+    // B. Snap carousel: native scroll snapping; a mouse can drag it too.
+    const carousel = $('#carousel');
+    carousel.append(...effects.map(([name, rows], index) => effectButton(index, `${icon(rows)}<span>${name}</span>`)));
+    const tiles = [...carousel.children];
+    function nearestTile() {
+      const middle = carousel.scrollLeft + carousel.clientWidth / 2;
+      return tiles.reduce((best, tile, index) =>
+        Math.abs(tile.offsetLeft + tile.offsetWidth / 2 - middle) < Math.abs(tiles[best].offsetLeft + tiles[best].offsetWidth / 2 - middle) ? index : best, 0);
+    }
+    function centerTile(smooth) {
+      const tile = tiles[selected];
+      carousel.scrollTo({left: tile.offsetLeft + tile.offsetWidth / 2 - carousel.clientWidth / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'});
+    }
+    let settle;
+    carousel.addEventListener('scroll', () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        if (carousel.classList.contains('grabbing')) return;
+        const index = nearestTile();
+        if (index !== selected) select(index, 'carousel');
+      }, 90);
+    });
+    carousel.addEventListener('click', event => {
+      const button = event.target.closest('[data-effect]');
+      if (button && !carousel.dataset.dragged) select(Number(button.dataset.effect));
+      delete carousel.dataset.dragged;
+    });
+    {
+      let grab = null;
+      carousel.addEventListener('pointerdown', event => {
+        delete carousel.dataset.dragged;
+        if (event.pointerType !== 'mouse' || event.button !== 0) return;
+        grab = {x: event.clientX, left: carousel.scrollLeft};
+      });
+      addEventListener('pointermove', event => {
+        if (!grab) return;
+        if (Math.abs(event.clientX - grab.x) > 4) {
+          carousel.classList.add('grabbing');
+          carousel.dataset.dragged = 'true';
+        }
+        carousel.scrollLeft = grab.left - (event.clientX - grab.x);
+      });
+      addEventListener('pointerup', () => {
+        if (!grab) return;
+        grab = null;
+        if (!carousel.classList.contains('grabbing')) return;
+        carousel.classList.remove('grabbing');
+        select(nearestTile());
+      });
+    }
+
+    // C. Stepped slider: a native range input, so drag and arrow keys come for free.
+    $('#stepper').addEventListener('input', event => select(event.target.valueAsNumber));
+    $('#ticks').append(...effects.map(([name, rows], index) => effectButton(index, icon(rows), name)));
+    $('#ticks').addEventListener('click', event => {
+      const button = event.target.closest('[data-effect]');
+      if (button) select(Number(button.dataset.effect));
+    });
+
+    // D. Rotary dial: the puck follows the pointer's angle and snaps on release.
+    const dial = $('#dial');
+    dial.append(...effects.map(([name, rows], index) => {
+      const button = effectButton(index, icon(rows), name);
+      button.style.setProperty('--at', index * 60 + 'deg');
+      return button;
+    }));
+    {
+      let turning = null;
+      const angleAt = event => {
+        const rect = dial.getBoundingClientRect();
+        const degrees = Math.atan2(event.clientX - rect.left - rect.width / 2, rect.top + rect.height / 2 - event.clientY) * 180 / Math.PI;
+        return (degrees + 360) % 360;
+      };
+      dial.onpointerdown = event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        turning = {id: event.pointerId, x: event.clientX, y: event.clientY, moved: false};
+        dial.setPointerCapture(event.pointerId);
+      };
+      dial.onpointermove = event => {
+        if (turning?.id !== event.pointerId) return;
+        if (!turning.moved && Math.hypot(event.clientX - turning.x, event.clientY - turning.y) < 6) return;
+        turning.moved = true;
+        dial.classList.add('dragging');
+        // Keep the needle continuous across 0°/360° so it never spins the long way.
+        const current = parseFloat(dial.querySelector('.needle').style.getPropertyValue('--angle')) || 0;
+        let angle = angleAt(event);
+        angle += Math.round((current - angle) / 360) * 360;
+        dial.querySelector('.needle').style.setProperty('--angle', angle + 'deg');
+      };
+      dial.onpointerup = dial.onpointercancel = event => {
+        if (turning?.id !== event.pointerId) return;
+        turning = null;
+        dial.classList.remove('dragging');
+        if (event.type === 'pointercancel') return select(selected);
+        select(Math.round(angleAt(event) / 60) % effects.length);
+      };
+      dial.onkeydown = event => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        select((selected + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1) + effects.length) % effects.length);
+        dial.querySelector('[aria-pressed=true]').focus();
+      };
+      dial.onclick = event => {
+        const button = event.target.closest('[data-effect]');
+        if (button && event.detail === 0) select(Number(button.dataset.effect));
+      };
+    }
+
+    select(0);
+    requestAnimationFrame(() => centerTile(false));
+  </script>
+</body>
+</html>

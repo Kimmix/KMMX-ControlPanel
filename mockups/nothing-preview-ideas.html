@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111014">
+<title>KMMX · Face preview ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #111014;
+    --panel: #1b191f;
+    --line: #39343e;
+    --paper: #fcf3f6;
+    --muted: #c4b8c2;
+    --signal: #ff7894;
+    --mono: "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    background: var(--page);
+    color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body { max-width: 1220px; margin: auto; padding: 0 clamp(16px, 4vw, 56px) 54px }
+  h1, h2, p, dl, dd { margin: 0 }
+  a { color: inherit; text-underline-offset: .22em }
+  button, input, select { font: inherit; color: inherit }
+  a, button, input, select { -webkit-tap-highlight-color: transparent }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 4px }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; border-bottom: 1px solid var(--line) }
+  .brand { font: bold 15px var(--mono); letter-spacing: .13em }
+  .brand::before, .stage-tag::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: var(--signal); vertical-align: 2px }
+  .topbar a { color: var(--muted); font-size: .875rem }
+  .intro { margin-block: clamp(30px, 5vw, 60px) 23px }
+  h1 { font-size: clamp(2.4rem, 6vw, 5rem); line-height: .98; letter-spacing: -.065em; font-weight: 650 }
+  .intro p { margin-top: 14px; color: var(--muted); max-width: 62ch }
+  .controls {
+    display: grid; grid-template-columns: repeat(2,minmax(92px,.8fr)) repeat(2,minmax(110px,1fr)) auto;
+    align-items: end; gap: 14px 20px; padding: 15px 18px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+  }
+  .controls label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: .8rem }
+  .control-label { display: flex; justify-content: space-between; gap: 8px }
+  output { color: var(--paper); font-family: var(--mono) }
+  select, button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #242129; cursor: pointer }
+  select { width: 100%; padding-inline: 9px }
+  input[type=range] { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--signal); cursor: pointer }
+  .actions { display: flex; gap: 7px }
+  button { padding: 0 13px; font-size: .83rem }
+  button:hover { border-color: var(--signal) }
+  button[aria-pressed=true] { background: var(--signal); border-color: var(--signal); color: #291019 }
+  .selection { min-height: 40px; padding-top: 9px; color: var(--muted); font-size: .82rem }
+  .concepts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px }
+  .concept { display: grid; grid-template-rows: auto 1fr; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 25px; background: var(--panel) }
+  .concept:has(button[aria-pressed=true]) { border-color: var(--signal) }
+  .concept-info { display: flex; align-items: end; justify-content: space-between; gap: 10px 16px; padding: 14px 10px 9px }
+  .concept-info h2 { font-size: clamp(1.15rem, 2.3vw, 1.5rem); line-height: 1.2; letter-spacing: -.025em }
+  .concept-info p { margin-top: 6px; color: var(--muted); font-size: .85rem }
+  .concept-info button { flex: none }
+  .stage { position: relative; display: grid; height: clamp(194px, 24vw, 262px); overflow: hidden; border-radius: 17px; background: #100e13; isolation: isolate }
+  .stage-tag, .stage-note, .scope-title {
+    font: .68rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .stage-tag, .stage-note { position: absolute; inset: 13px auto auto 14px; z-index: 1 }
+  .stage-note { inset: auto 12px 12px auto; text-align: right }
+  .matrix {
+    place-items: center;
+    background: radial-gradient(circle, #f8bdd82b .8px, transparent 1.2px) center / 6px 6px,
+      radial-gradient(ellipse at center, #2b1826, #100e13 68%);
+  }
+  .face { position: relative; width: 100%; aspect-ratio: 100 / 74; pointer-events: none }
+  .face img {
+    position: absolute; display: block; object-fit: contain; object-position: left center;
+    filter: brightness(0) saturate(100%) invert(75%) sepia(37%) saturate(1157%) hue-rotate(289deg);
+  }
+  .face [data-part=eye] { width: 42%; height: 44%; top: 8%; left: 5% }
+  .face [data-part=mouth] { width: 85%; height: 26%; top: 57%; left: 5% }
+  .matrix .face {
+    width: clamp(156px, 21vw, 226px);
+    mask: radial-gradient(circle, #000 1.65px, transparent 2.1px) 0 0 / 6px 6px;
+  }
+  .visor { place-items: center; perspective: 650px; background: radial-gradient(ellipse at 50% 55%, #453144, #120f16 72%) }
+  .visor-shell {
+    display: flex; align-items: center; justify-content: center; width: min(76%, 375px); aspect-ratio: 2.45;
+    border: 1px solid #826279; border-radius: 30% 30% 43% 43% / 48% 48% 52% 52%;
+    background: linear-gradient(165deg, #4a3648, #141017 45%, #08070a 70%);
+    box-shadow: 0 0 0 5px #100d14a8, inset 0 2px 9px #ffb7e23d, 0 15px 24px #0008;
+    transform: rotateZ(var(--visor-roll, 0deg)) rotateX(var(--visor-pitch, 0deg));
+  }
+  .visor-shell .face { width: 43%; margin-top: 4% }
+  .visor-shell .face:first-child { scale: -1 1 }
+  .split { grid-template-columns: minmax(0,1fr) minmax(98px,35%); padding: 8px; gap: 8px }
+  .split-face { display: grid; place-items: center; position: relative; border-radius: 11px; background: radial-gradient(ellipse, #2f1b2b, #17111b 72%) }
+  .split-face .face { width: min(79%, 200px) }
+  .split-face .stage-tag::before { content: none }
+  .readings { display: grid; grid-template-rows: 1fr 1fr; gap: 8px }
+  .readings div { display: grid; align-content: center; justify-items: start; gap: 3px; padding: 8px 10px; border: 1px solid #403442; border-radius: 11px; background: #211925 }
+  .readings dt { color: var(--muted); font: .68rem var(--mono); text-transform: uppercase }
+  .readings dd { color: var(--signal); font: clamp(1rem, 2.2vw, 1.75rem) var(--mono); letter-spacing: -.065em }
+  .scope { grid-template-columns: 1fr minmax(92px,31%); align-items: center; gap: 8px; padding: 10px; background: #101517 }
+  .plot {
+    position: relative; justify-self: center; width: min(100%, 280px); height: 100%; max-height: 200px;
+    border: 1px solid #3b5253; border-radius: 11px; background:
+      linear-gradient(#83cabb1d 1px, transparent 1px) center / 12.5% 12.5%,
+      linear-gradient(90deg, #83cabb1d 1px, transparent 1px) center / 12.5% 12.5%, #152023;
+  }
+  .plot-area {
+    position: absolute; inset: 19px 16px 25px;
+    background: linear-gradient(#729590, #729590) center / 100% 1px no-repeat,
+      linear-gradient(#729590, #729590) center / 1px 100% no-repeat;
+  }
+  .scope-title { position: absolute; color: #b1d6cc; z-index: 1 }
+  .pitch-axis { inset: 4px auto auto 8px }
+  .roll-axis { inset: auto 8px 5px auto }
+  .plot-point {
+    position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #b8ffe6;
+    left: var(--plot-x, 50%); top: var(--plot-y, 50%); translate: -50% -50%;
+    box-shadow: 0 0 0 4px #b8ffe64d, 0 0 15px #b8ffe69c;
+  }
+  .scope-side { display: grid; gap: 9px; justify-items: center }
+  .scope-side .face { max-width: 105px }
+  .scope-values { width: 100%; color: #b1d6cc; font: .72rem var(--mono) }
+  .scope-values div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding-block: 5px; border-top: 1px solid #3b5253 }
+  .scope-values dd { color: #defcf1 }
+  @media (max-width: 880px) {
+    .controls { grid-template-columns: repeat(4,minmax(0,1fr)) }
+    .actions { grid-column: 1 / -1 }
+  }
+  @media (max-width: 650px) {
+    .concepts { grid-template-columns: 1fr }
+    .controls { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px 14px; padding: 12px }
+    .stage { height: clamp(183px, 58vw, 240px) }
+    .matrix .face { width: clamp(156px, 48vw, 220px) }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">KMMX</span>
+  <a href="nothing-mockup.html">← Back to mockup</a>
+</header>
+<main>
+  <div class="intro">
+    <h1>Face preview ideas</h1>
+    <p>Try the same expression and simulated motion across four layouts. Pick a concept to save it in the page URL.</p>
+  </div>
+  <section class="controls" aria-label="Shared preview controls">
+    <label>Eye
+      <select id="eye"><option>Neutral</option><option>Smile</option><option>Heart</option><option>Sharp</option></select>
+    </label>
+    <label>Mouth
+      <select id="mouth"><option>Neutral</option><option>Wah</option><option>Shock</option><option>Pout</option></select>
+    </label>
+    <label>
+      <span class="control-label">Pitch <output id="pitch-value" for="pitch"></output></span>
+      <input id="pitch" type="range" min="-90" max="90" value="12" aria-label="Pitch">
+    </label>
+    <label>
+      <span class="control-label">Roll <output id="roll-value" for="roll"></output></span>
+      <input id="roll" type="range" min="-180" max="180" value="-8" aria-label="Roll">
+    </label>
+    <div class="actions">
+      <button id="play" type="button" aria-pressed="false">Play motion</button>
+      <button id="level" type="button">Level</button>
+    </div>
+  </section>
+  <p class="selection" id="selection" role="status">No concept picked yet.</p>
+  <div class="concepts">
+    <article class="concept" aria-labelledby="matrix-title">
+      <div class="stage matrix" aria-hidden="true">
+        <span class="stage-tag">LED matrix</span>
+        <div class="face"></div>
+        <span class="stage-note" data-expression></span>
+      </div>
+      <div class="concept-info">
+        <div><h2 id="matrix-title">LED close-up</h2><p>A large, fixed half-face for checking expression shapes on the dot grid.</p></div>
+        <button type="button" data-pick="led-close-up" aria-label="Pick LED close-up" aria-pressed="false">Pick</button>
+      </div>
+    </article>
+    <article class="concept" aria-labelledby="visor-title">
+      <div class="stage visor" aria-hidden="true">
+        <span class="stage-tag">Mirrored face</span>
+        <div class="visor-shell"><div class="face"></div><div class="face"></div></div>
+        <span class="stage-note">Pitch + roll</span>
+      </div>
+      <div class="concept-info">
+        <div><h2 id="visor-title">Wearable visor</h2><p>A mirrored full face in a visor that nods and tilts with the sensor sample.</p></div>
+        <button type="button" data-pick="wearable-visor" aria-label="Pick Wearable visor" aria-pressed="false">Pick</button>
+      </div>
+    </article>
+    <article class="concept" aria-labelledby="split-title">
+      <div class="stage split">
+        <div class="split-face" aria-hidden="true"><span class="stage-tag">Half-face</span><div class="face"></div></div>
+        <dl class="readings">
+          <div><dt>Pitch</dt><dd data-angle="pitch"></dd></div>
+          <div><dt>Roll</dt><dd data-angle="roll"></dd></div>
+        </dl>
+      </div>
+      <div class="concept-info">
+        <div><h2 id="split-title">Split readout</h2><p>A steady expression beside two large angle readings.</p></div>
+        <button type="button" data-pick="split-readout" aria-label="Pick Split readout" aria-pressed="false">Pick</button>
+      </div>
+    </article>
+    <article class="concept" aria-labelledby="scope-title">
+      <div class="stage scope">
+        <div class="plot" aria-hidden="true">
+          <span class="scope-title pitch-axis">Pitch</span>
+          <div class="plot-area"><div class="plot-point"></div></div>
+          <span class="scope-title roll-axis">Roll</span>
+        </div>
+        <div class="scope-side">
+          <div class="face" aria-hidden="true"></div>
+          <dl class="scope-values">
+            <div><dt>Pitch</dt><dd data-angle="pitch"></dd></div>
+            <div><dt>Roll</dt><dd data-angle="roll"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="concept-info">
+        <div><h2 id="scope-title">Motion scope</h2><p>A moving dot plots both axes against center, with the face in a thumbnail.</p></div>
+        <button type="button" data-pick="motion-scope" aria-label="Pick Motion scope" aria-pressed="false">Pick</button>
+      </div>
+    </article>
+  </div>
+</main>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const all = selector => [...document.querySelectorAll(selector)];
+  const eye = $('#eye');
+  const mouth = $('#mouth');
+  const pitch = $('#pitch');
+  const roll = $('#roll');
+  const play = $('#play');
+  const visor = $('.visor-shell');
+  const plot = $('.plot');
+  const pickButtons = all('[data-pick]');
+  const readouts = {
+    pitch: [$('#pitch-value'), ...all('[data-angle="pitch"]')],
+    roll: [$('#roll-value'), ...all('[data-angle="roll"]')]
+  };
+  const faceLayers = all('.face').map(face => {
+    const layers = ['eye', 'mouth'].map(part => {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.dataset.part = part;
+      face.append(image);
+      return image;
+    });
+    return layers;
+  });
+  let motionFrame = null;
+
+  function renderExpression() {
+    faceLayers.forEach(([eyeImage, mouthImage]) => {
+      eyeImage.src = '../asset/svg/face/eye/' + eye.value + '.svg';
+      mouthImage.src = '../asset/svg/face/mouth/' + mouth.value + '.svg';
+    });
+    $('[data-expression]').textContent = eye.value + ' eye · ' + mouth.value + ' mouth';
+  }
+
+  function renderMotion() {
+    const p = pitch.valueAsNumber;
+    const r = roll.valueAsNumber;
+    for (const [axis, angle] of Object.entries({pitch: p, roll: r})) {
+      const label = (angle > 0 ? '+' : '') + angle.toFixed(1).replace('-', '−') + '°';
+      readouts[axis].forEach(readout => {
+        if (readout.textContent !== label) readout.textContent = label;
+      });
+    }
+    // Keep the visor readable at extreme angles. The scope and readouts use the full range.
+    visor.style.setProperty('--visor-pitch', Math.max(-60, Math.min(60, p)) + 'deg');
+    visor.style.setProperty('--visor-roll', r + 'deg');
+    plot.style.setProperty('--plot-x', (50 + 50 * r / Number(roll.max)) + '%');
+    plot.style.setProperty('--plot-y', (50 - 50 * p / Number(pitch.max)) + '%');
+  }
+
+  function stopMotion() {
+    cancelAnimationFrame(motionFrame);
+    motionFrame = null;
+    play.setAttribute('aria-pressed', 'false');
+  }
+
+  play.addEventListener('click', () => {
+    if (motionFrame !== null) {
+      stopMotion();
+      return;
+    }
+    play.setAttribute('aria-pressed', 'true');
+    const start = performance.now();
+    const initialPitch = pitch.valueAsNumber;
+    const initialRoll = roll.valueAsNumber;
+    function animate(now) {
+      const t = (now - start) / 1000;
+      const blend = Math.min(1, t / .65);
+      pitch.value = Math.round(initialPitch * (1 - blend) + Math.sin(t * 1.4) * 38 * blend);
+      roll.value = Math.round(initialRoll * (1 - blend) + Math.sin(t * .95) * 55 * blend);
+      renderMotion();
+      motionFrame = requestAnimationFrame(animate);
+    }
+    motionFrame = requestAnimationFrame(animate);
+  });
+
+  [pitch, roll].forEach(input => input.addEventListener('input', () => {
+    stopMotion();
+    renderMotion();
+  }));
+  $('#level').addEventListener('click', () => {
+    stopMotion();
+    pitch.value = roll.value = 0;
+    renderMotion();
+  });
+  [eye, mouth].forEach(select => select.addEventListener('change', renderExpression));
+
+  function renderPick() {
+    const picked = pickButtons.find(button => '#' + button.dataset.pick === location.hash);
+    for (const button of pickButtons) {
+      button.setAttribute('aria-pressed', String(button === picked));
+      button.textContent = button === picked ? 'Picked' : 'Pick';
+    }
+    const title = picked?.closest('article').querySelector('h2').textContent;
+    $('#selection').textContent = title ? 'Picked ' + title + '.' : 'No concept picked yet.';
+  }
+
+  pickButtons.forEach(button => button.addEventListener('click', () => {
+    location.hash = button.dataset.pick;
+  }));
+  window.addEventListener('hashchange', renderPick);
+  renderExpression();
+  renderMotion();
+  renderPick();
+</script>
+</body>
+</html>

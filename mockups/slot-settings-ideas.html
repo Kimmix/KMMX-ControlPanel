@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Slot machine tile and Settings button ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(12px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s, filter .18s, opacity .18s }
+  button:enabled:active { transform: scale(.97) }
+  button:disabled { opacity: .4; cursor: not-allowed }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  .group { display: flex; align-items: center; gap: 10px }
+  .surface { background: var(--tile); border-radius: 28px }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  small { display: block; margin-top: 2px; font-size: 12px; opacity: .7 }
+  .switch { width: 46px; height: 26px; border-radius: 36px; background: var(--muted); padding: 4px; transition: background .2s; flex: none }
+  .switch::after { content: ""; display: block; width: 18px; height: 18px; background: var(--paper); border-radius: 50%; transition: transform .2s }
+  [aria-pressed=true] .switch { background: var(--accent) }
+  [aria-pressed=true] .switch::after { transform: translateX(20px) }
+
+  /* Picker page chrome */
+  .top { max-width: 1240px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  section.set { max-width: 1240px; margin: 0 auto 44px }
+  section.set > h2 { font-size: 26px; font-weight: 400; letter-spacing: -.04em; margin-bottom: 4px }
+  section.set > p { color: var(--soft); margin-bottom: 18px }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 22px }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 20px; display: grid; place-items: center; background: var(--base) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h3 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Dashboard column stand-in */
+  .col { width: min(100%, 380px); display: grid; gap: 12px }
+  .pv { position: relative; height: 150px; border-radius: 28px; border: 1px solid var(--line); background: radial-gradient(circle, #ffffff10 1.1px, transparent 1.5px) center/7px 7px, var(--card); padding: 14px 16px }
+  .pv .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .pv .caption .mono { display: flex; align-items: center; gap: 8px; font-size: 11px }
+  .pv .caption .mono::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+  .pv .result { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 13px var(--mono); color: var(--soft) }
+  .level { padding: 16px 20px; display: grid; gap: 10px }
+  .level .bar { height: 22px; background: linear-gradient(to right, var(--paper) 80%, var(--muted) 80%); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 8px) }
+  .level .val { font: 14px var(--mono) }
+
+  /* S01 current */
+  .tile { display: grid; gap: 27px; width: 100%; padding: 22px 23px; font-size: 18px; letter-spacing: -.4px }
+  .tile .icon, .rowtile .icon { width: 30px; height: 30px }
+  [data-toggle][aria-pressed=true]:not(.plain) { background: var(--paper); color: var(--ink) }
+
+  /* S02 compact row */
+  .rowtile { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 18px; border-radius: 24px; font-size: 16px }
+
+  /* S03 reels */
+  .reels-tile { display: grid; gap: 14px; padding: 16px }
+  .reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  .reels span { display: grid; place-items: center; height: 64px; border-radius: 16px; background: var(--card); border: 1px solid var(--line) }
+  .reels svg { height: 34px; color: var(--soft) }
+  .on .reels svg { color: var(--paper) }
+  .reels-tile .rowtile { min-height: 52px; padding: 0 4px; background: none !important; color: inherit !important }
+  .spin { height: 44px; padding: 0 22px; border-radius: 40px; background: var(--paper); color: var(--ink); flex: none }
+
+  /* S04 split */
+  .split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px }
+  .split .tile { gap: 22px }
+  .split .go { display: grid; place-items: center; gap: 10px; border-radius: 28px; background: var(--tile); font-size: 18px }
+  .split .go:enabled { background: var(--accent); color: var(--ink) }
+
+  /* S05 lever */
+  .lever-tile { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 8px 10px 8px 0 }
+  .lever-tile .rowtile { background: none !important; color: inherit !important }
+  .lever { display: grid; place-items: center; width: 52px; height: 76px; border-radius: 18px; background: var(--card) }
+  .lever svg { width: 22px; height: 52px; color: var(--accent); transform-origin: 50% 100% }
+  .lever:disabled svg { color: var(--muted) }
+  .lever.pulled svg { animation: pull .5s cubic-bezier(.3,.7,.3,1) }
+  @keyframes pull { 40% { transform: scaleY(.55) } }
+
+  /* S06 merged into brightness */
+  .level hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--line) }
+  .level .plain { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; font-size: 16px }
+  .level .plain .icon { width: 24px; height: 24px }
+
+  /* S07 dotted */
+  .dotted { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--line); background: var(--ink) }
+  .dotted::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(circle, var(--muted) 1.25px, transparent 1.6px) center/9px 9px; mask-image: linear-gradient(100deg, #000, transparent 35% 65%, #000) }
+  .dotted[aria-pressed=true]::before { background-image: radial-gradient(circle, var(--accent) 1.25px, transparent 1.6px) }
+
+  /* S08 chip in the preview */
+  .chip { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 40px; background: #ffffff1a; font-size: 13px }
+  .chip .icon { width: 18px; height: 18px }
+  .chip[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .round { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #ffffff1a }
+  .round .icon { width: 16px; height: 16px }
+
+  /* Header stand-in */
+  .hdr { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 4px; border-bottom: 1px solid var(--line) }
+  .lockup { --u: 2.1px; display: flex; align-items: center; gap: calc(3 * var(--u)) }
+  .logo { width: calc(45 * var(--u)) }
+  .mark { width: calc(11 * var(--u)) }
+  .device { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-radius: 20px; background: var(--tile) }
+  .device b { display: block; font: 13px var(--mono); font-weight: 400 }
+  .device small { color: var(--soft); opacity: 1 }
+  .bars { width: 14px; height: 18px; color: var(--accent) }
+  .gear-round { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--tile) }
+  /* B02 */
+  .gear-pill { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px 0 16px; border-radius: 20px; background: var(--tile); font-size: 15px }
+  /* B03 */
+  .joined { display: flex; align-items: stretch; height: 54px; border-radius: 20px; background: var(--tile); overflow: hidden }
+  .joined .device { border-radius: 0; background: none }
+  .joined .gear-half { display: grid; place-items: center; width: 54px; border-left: 1px solid var(--line) }
+  .joined button:hover { background: var(--raised) }
+  /* B04 */
+  .gear-square { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 20px; background: var(--tile) }
+  /* B05 */
+  .gear-spin { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--line); background: radial-gradient(circle, #ffffff14 1px, transparent 1.4px) center/6px 6px, var(--tile) }
+  .gear-spin svg { transition: transform .5s cubic-bezier(.3,.7,.3,1) }
+  .gear-spin:hover svg, .gear-spin:focus-visible svg { transform: rotate(90deg) }
+  /* B06 */
+  .kebab { display: grid; place-items: center; width: 46px; height: 54px; border-radius: 20px; background: var(--tile) }
+  .kebab svg { width: 8px; height: 26px }
+  /* B07 bottom bar */
+  .phone { position: relative; width: min(100%, 340px); height: 420px; overflow: hidden; border: 1px solid var(--line); border-radius: 36px; padding: 0 14px; background: var(--base) }
+  .phone .stub { height: 120px; margin-top: 14px; border-radius: 24px; background: var(--card) }
+  .phone .stub + .stub { height: 90px; background: var(--tile) }
+  .dock { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 40px; background: #1c1c21ee; border: 1px solid var(--line); box-shadow: 0 12px 30px #0009 }
+  .dock button { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 14px; border-radius: 40px; color: var(--soft); font-size: 14px }
+  .dock [aria-current] { background: var(--paper); color: var(--ink) }
+  /* B08 device menu */
+  .menu-wrap { position: relative }
+  .device .chev { width: 12px; height: 12px; color: var(--soft); transition: transform .18s }
+  .device[aria-expanded=true] .chev { transform: rotate(90deg) }
+  .menu { position: absolute; right: 0; top: 62px; z-index: 2; width: 220px; display: grid; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: #1c1c21; box-shadow: 0 20px 40px #000a }
+  .menu[hidden] { display: none }
+  .menu button { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: 14px; font-size: 14px }
+  .menu button:hover { background: var(--raised) }
+  .menu .icon { width: 18px; height: 18px }
+  .menu .danger { color: #ff8fa6 }
+  .stage.tall { min-height: 220px; align-content: start }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <h1>Slot machine and Settings ideas</h1>
+  <p>Pick one from each set. Tiles and buttons respond to clicks. <span id="picked"></span></p>
+</div>
+
+<section class="set" data-set="slot">
+  <h2>Slot machine tile</h2>
+  <p>Shown under the preview and Brightness, as on the dashboard.</p>
+  <div class="list">
+
+  <article data-id="S01"><div class="stage"><div class="col">
+    <button class="surface tile" data-toggle aria-pressed="false"><span class="row"><svg class="icon"><use href="#i-slots"/></svg><span class="switch"></span></span>Slot machine</button>
+  </div></div><div class="meta"><span class="num">S01</span><h3>Current</h3><button class="pick">Pick</button><p>The full-width tile left after Lip sync moved, for comparison.</p></div></article>
+
+  <article data-id="S02"><div class="stage"><div class="col">
+    <button class="surface rowtile" data-toggle aria-pressed="false"><svg class="icon"><use href="#i-slots"/></svg><span>Slot machine<small>A random face on every spin</small></span><span class="switch"></span></button>
+  </div></div><div class="meta"><span class="num">S02</span><h3>Compact row</h3><button class="pick">Pick</button><p>Same shape as the new Lip sync row in Mouth view: icon, name, hint, switch. Half the height, so the preview gets the room.</p></div></article>
+
+  <article data-id="S03"><div class="stage"><div class="col">
+    <div class="surface reels-tile" data-reels>
+      <div class="reels" aria-hidden="true"><span><svg viewBox="0 0 3 5"></svg></span><span><svg viewBox="0 0 3 5"></svg></span><span><svg viewBox="0 0 3 5"></svg></span></div>
+      <div class="row"><button class="rowtile" data-toggle aria-pressed="false"><svg class="icon"><use href="#i-slots"/></svg><span>Slot machine</span><span class="switch"></span></button><button class="spin" disabled>Spin</button></div>
+    </div>
+  </div></div><div class="meta"><span class="num">S03</span><h3>Reels in the tile</h3><button class="pick">Pick</button><p>Three dot-matrix reels live in the tile, with the Spin button next to the switch, so Spin leaves the preview. Turn it on and spin.</p></div></article>
+
+  <article data-id="S04"><div class="stage"><div class="col">
+    <div class="split" data-reels>
+      <button class="surface tile" data-toggle aria-pressed="false"><span class="row"><svg class="icon"><use href="#i-slots"/></svg><span class="switch"></span></span>Slot machine</button>
+      <button class="go spinbtn" disabled><svg class="icon"><use href="#i-shuffle"/></svg>Spin</button>
+    </div>
+  </div></div><div class="meta"><span class="num">S04</span><h3>Toggle + Spin pair</h3><button class="pick">Pick</button><p>Back to two tiles side by side: the toggle, and a big Spin tile that turns pink once slot machine is on.</p></div></article>
+
+  <article data-id="S05"><div class="stage"><div class="col">
+    <div class="surface lever-tile" data-reels>
+      <button class="rowtile" data-toggle aria-pressed="false"><svg class="icon"><use href="#i-slots"/></svg><span>Slot machine<small>Pull the lever</small></span><span class="switch"></span></button>
+      <button class="lever spinbtn" aria-label="Pull to spin" disabled><svg viewBox="0 0 3 9" data-lever></svg></button>
+    </div>
+  </div></div><div class="meta"><span class="num">S05</span><h3>Lever</h3><button class="pick">Pick</button><p>A dot-matrix lever on the right of the row. Turn slot machine on, then click the lever to spin.</p></div></article>
+
+  <article data-id="S06"><div class="stage"><div class="col" data-own-level>
+    <div class="surface level">
+      <div class="row"><span class="group"><svg class="icon"><use href="#i-sun"/></svg>Brightness</span><span class="val">80%</span></div>
+      <div class="bar"></div>
+      <hr>
+      <button class="plain" data-toggle aria-pressed="false"><span class="group"><svg class="icon"><use href="#i-slots"/></svg>Slot machine</span><span class="switch"></span></button>
+    </div>
+  </div></div><div class="meta"><span class="num">S06</span><h3>Inside the Brightness card</h3><button class="pick">Pick</button><p>No separate tile: slot machine becomes a switch row under the brightness bar, in one card.</p></div></article>
+
+  <article data-id="S07"><div class="stage"><div class="col">
+    <button class="surface rowtile dotted" data-toggle aria-pressed="false" data-last><svg class="icon"><use href="#i-slots"/></svg><span>Slot machine<small>Off</small></span><span class="switch"></span></button>
+  </div></div><div class="meta"><span class="num">S07</span><h3>Dotted, like Shuffle</h3><button class="pick">Pick</button><p>Same dotted look as the Shuffle tile so the two "random" controls match. The dots turn pink when it's on.</p></div></article>
+
+  <article data-id="S08"><div class="stage"><div class="col" data-own-preview data-own-level>
+    <div class="pv"><div class="caption"><span class="mono">Half-face preview</span><span class="group"><button class="chip" data-toggle aria-pressed="false"><svg class="icon"><use href="#i-slots"/></svg>Slots</button><span class="round"><svg class="icon"><use href="#expandIcon"/></svg></span></span></div><span class="result">Neutral · Lip sync</span></div>
+    <div class="surface level"><div class="row"><span class="group"><svg class="icon"><use href="#i-sun"/></svg>Brightness</span><span class="val">80%</span></div><div class="bar"></div></div>
+  </div></div><div class="meta"><span class="num">S08</span><h3>Chip in the preview</h3><button class="pick">Pick</button><p>Slot machine is a preview mode, so its switch becomes a "Slots" chip next to Expand. The dashboard loses a whole tile.</p></div></article>
+
+  </div>
+</section>
+
+<section class="set" data-set="gear">
+  <h2>Settings button</h2>
+  <p>Shown in the header next to the device button.</p>
+  <div class="list">
+
+  <article data-id="B01"><div class="stage"><div class="hdr"><span data-lockup></span><span class="group"><span data-device></span><button class="gear-round" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button></span></div></div>
+  <div class="meta"><span class="num">B01</span><h3>Current</h3><button class="pick">Pick</button><p>Round 46px gear, for comparison. It's shorter than the 54px device button beside it.</p></div></article>
+
+  <article data-id="B02"><div class="stage"><div class="hdr"><span data-lockup></span><span class="group"><span data-device></span><button class="gear-pill"><svg class="icon"><use href="#i-gear"/></svg>Settings</button></span></div></div>
+  <div class="meta"><span class="num">B02</span><h3>Labelled pill</h3><button class="pick">Pick</button><p>Same height and corners as the device button, with the word "Settings". Clearer, but wider; on phones it could drop the word.</p></div></article>
+
+  <article data-id="B03"><div class="stage"><div class="hdr"><span data-lockup></span><span class="joined"><span data-device></span><button class="gear-half" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button></span></div></div>
+  <div class="meta"><span class="num">B03</span><h3>Joined to the device button</h3><button class="pick">Pick</button><p>One control split in two: device on the left, gear on the right, with a thin divider. Reads as "this device's settings".</p></div></article>
+
+  <article data-id="B04"><div class="stage"><div class="hdr"><span data-lockup></span><span class="group"><span data-device></span><button class="gear-square" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button></span></div></div>
+  <div class="meta"><span class="num">B04</span><h3>Matching square</h3><button class="pick">Pick</button><p>Smallest change: a 54px rounded square with the same radius as the device button, so the two line up.</p></div></article>
+
+  <article data-id="B05"><div class="stage"><div class="hdr"><span data-lockup></span><span class="group"><span data-device></span><button class="gear-spin" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button></span></div></div>
+  <div class="meta"><span class="num">B05</span><h3>Dotted gear that turns</h3><button class="pick">Pick</button><p>A dotted round button; the dot gear turns a quarter on hover or focus. Hover it.</p></div></article>
+
+  <article data-id="B06"><div class="stage"><div class="hdr"><span data-lockup></span><span class="group"><span data-device></span><button class="kebab" aria-label="Settings"><svg viewBox="0 0 3 9" data-kebab></svg></button></span></div></div>
+  <div class="meta"><span class="num">B06</span><h3>Three dots</h3><button class="pick">Pick</button><p>A slim tile with three big dots instead of a gear. Very "Nothing", but less obvious that it means Settings.</p></div></article>
+
+  <article data-id="B07"><div class="stage"><div class="phone">
+    <div class="hdr"><span data-lockup></span><span data-device></span></div>
+    <div class="stub"></div><div class="stub"></div>
+    <nav class="dock" aria-label="Pages"><button aria-current="page"><svg class="icon"><use href="#eye"/></svg>Face</button><button><svg class="icon"><use href="#i-gear"/></svg>Settings</button></nav>
+  </div></div>
+  <div class="meta"><span class="num">B07</span><h3>Bottom dock</h3><button class="pick">Pick</button><p>Like the live app's bottom nav: a floating Face / Settings pill at the bottom on phones, within thumb reach. The header keeps only the device button.</p></div></article>
+
+  <article data-id="B08"><div class="stage tall"><div class="hdr"><span data-lockup></span><span class="menu-wrap"><button class="device" aria-expanded="false" aria-haspopup="menu" data-menu><svg class="bars" viewBox="0 0 7 9"></svg><span><b>KMMX V4</b><small>Connected</small></span><svg class="chev"><use href="#i-next"/></svg></button>
+    <div class="menu" role="menu" hidden><button role="menuitem"><svg class="icon"><use href="#i-device"/></svg>Device information</button><button role="menuitem"><svg class="icon"><use href="#i-gear"/></svg>Settings</button><button role="menuitem" class="danger"><svg class="icon"><use href="#close"/></svg>Disconnect</button></div></span></div></div>
+  <div class="meta"><span class="num">B08</span><h3>Inside the device menu</h3><button class="pick">Pick</button><p>No separate gear: the device button opens a small menu with Device information, Settings and Disconnect. Click it.</p></div></article>
+
+  </div>
+</section>
+
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Dot icons copied from nothing-mockup.html.
+  const dotIcons = {
+    'i-gear':    ['....#....','.#.###.#.','..#...#..','.#..#..#.','##.#.#.##','.#..#..#.','..#...#..','.#.###.#.','....#....'],
+    'eye':       ['.........','.........','...###...','.##.#.##.','#..###..#','.##.#.##.','...###...','.........','.........'],
+    'expandIcon':['###...###','#.......#','#.......#','.........','.........','.........','#.......#','#.......#','###...###'],
+    'close':     ['.........','.#.....#.','..#...#..','...#.#...','....#....','...#.#...','..#...#..','.#.....#.','.........'],
+    'i-sun':     ['....#....','.#.....#.','...###...','..#...#..','#.#...#.#','..#...#..','...###...','.#.....#.','....#....'],
+    'i-slots':   ['.........','#########','#.......#','#.#.#.#.#','#.......#','#########','...#.#...','..#####..','.........'],
+    'i-next':    ['.........','..#......','...#.....','....#....','.....#...','....#....','...#.....','..#......','.........'],
+    'i-shuffle': ['.........','.......#.','###...###','...#.#.#.','....#....','...#.#.#.','###...###','.......#.','.........'],
+    'i-device':  ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..']
+  };
+  function plot(target, rows, radius = .42) {
+    target.replaceChildren();
+    rows.forEach((row, y) => [...row].forEach((value, x) => {
+      if (value === '.' || value === '0') return;
+      const circle = document.createElementNS(svgNS, 'circle');
+      circle.setAttribute('cx', x + .5); circle.setAttribute('cy', y + .5); circle.setAttribute('r', radius);
+      circle.setAttribute('fill', value === 'P' ? 'var(--accent)' : 'currentColor');
+      target.append(circle);
+    }));
+  }
+  const sprite = document.querySelector('svg[width="0"]');
+  for (const [id, rows] of Object.entries(dotIcons)) {
+    const symbol = document.createElementNS(svgNS, 'symbol');
+    symbol.id = id;
+    symbol.setAttribute('viewBox', '0 0 9 9');
+    plot(symbol, rows);
+    sprite.append(symbol);
+  }
+
+  // Header stand-ins: logo lockup and device button, same bitmaps as the mockup.
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  const lockup = document.createElement('span');
+  lockup.className = 'lockup';
+  lockup.innerHTML = '<svg class="mark" viewBox="0 0 11 9"></svg><svg class="logo" viewBox="0 0 45 9"></svg>';
+  plot(lockup.firstChild, ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P']);
+  const word = [];
+  let offset = 0;
+  for (const letter of 'KMMX') { letters[letter].forEach((row, y) => word[y] = (word[y] || '').padEnd(offset, '.') + row); offset += letters[letter][0].length + 2; }
+  plot(lockup.lastChild, word);
+  const red = document.createElementNS(svgNS, 'circle');
+  red.setAttribute('cx', 43); red.setAttribute('cy', 7.5); red.setAttribute('r', 1.5); red.setAttribute('fill', 'var(--accent)');
+  lockup.lastChild.append(red);
+  $$('[data-lockup]').forEach(slot => slot.replaceWith(lockup.cloneNode(true)));
+  $$('[data-device]').forEach(slot => {
+    const device = document.createElement('button');
+    device.className = 'device';
+    device.innerHTML = '<svg class="bars" viewBox="0 0 7 9"></svg><span><b>KMMX V4</b><small>Connected</small></span>';
+    slot.replaceWith(device);
+  });
+  const barRows = Array.from({length: 9}, (_, y) => [3,5,7,9].map(h => y >= 9 - h ? '#' : '.').join('.'));
+  $$('.bars').forEach(svg => plot(svg, barRows));
+  plot(document.querySelector('[data-kebab]'), ['...','.#.','...','...','.#.','...','...','.#.','...'], 1);
+  plot(document.querySelector('[data-lever]'), ['###','###','###','.#.','.#.','.#.','.#.','.#.','###']);
+
+  // Stand-in preview and brightness for each slot idea.
+  const preview = '<div class="pv"><div class="caption"><span class="mono">Half-face preview</span><span class="round"><svg class="icon"><use href="#expandIcon"/></svg></span></div><span class="result">Neutral · Lip sync</span></div>';
+  const level = '<div class="surface level"><div class="row"><span class="group"><svg class="icon"><use href="#i-sun"/></svg>Brightness</span><span class="val">80%</span></div><div class="bar"></div></div>';
+  $$('.col').forEach(col => {
+    if (!('ownLevel' in col.dataset)) col.insertAdjacentHTML('afterbegin', level);
+    if (!('ownPreview' in col.dataset)) col.insertAdjacentHTML('afterbegin', preview);
+  });
+
+  // Reels: 3×5 dot digits.
+  const digits = ['###,#.#,#.#,#.#,###','.#.,##.,.#.,.#.,###','###,..#,###,#..,###','###,..#,.##,..#,###','#.#,#.#,###,..#,..#','###,#..,###,..#,###','###,#..,###,#.#,###','###,..#,.#.,.#.,.#.','###,#.#,###,#.#,###','###,#.#,###,..#,###'].map(d => d.split(','));
+  function showReels(card, number) {
+    card.querySelectorAll('.reels svg').forEach((svg, i) => plot(svg, digits[number[i]]));
+    const result = card.closest('.col').querySelector('.result');
+    if (result && card.classList.contains('on')) result.textContent = 'Slots · ' + number;
+    const last = card.closest('.col').querySelector('[data-last] small');
+    if (last) last.textContent = 'Last spin ' + number;
+  }
+  function spin(card) {
+    let turns = reduced.matches ? 1 : 10;
+    const roll = () => {
+      showReels(card, String(Math.floor(Math.random() * 1000)).padStart(3, '0'));
+      if (--turns > 0) setTimeout(roll, 65);
+    };
+    roll();
+  }
+  $$('[data-reels]').forEach(card => { if (card.querySelector('.reels')) showReels(card, '777'); });
+
+  // Toggles: on/off, enable the matching Spin control, and show a result.
+  $$('[data-toggle]').forEach(button => button.onclick = () => {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(on));
+    const card = button.closest('[data-reels]');
+    if (card) {
+      card.classList.toggle('on', on);
+      card.querySelectorAll('.spin, .spinbtn').forEach(b => b.disabled = !on);
+    }
+    const col = button.closest('.col');
+    const result = col && col.querySelector('.result');
+    if (result && !card) result.textContent = on ? 'Slots · ' + String(Math.floor(Math.random() * 1000)).padStart(3, '0') : 'Neutral · Lip sync';
+    const hint = button.matches('[data-last]') && button.querySelector('small');
+    if (hint) hint.textContent = on ? 'On · tap the preview to spin' : 'Off';
+  });
+  $$('.spin, .spinbtn').forEach(button => button.onclick = () => {
+    const card = button.closest('[data-reels]');
+    spin(card);
+    if (button.classList.contains('lever')) {
+      button.classList.remove('pulled');
+      void button.offsetWidth;
+      button.classList.add('pulled');
+    }
+  });
+
+  // B08 device menu.
+  const menuButton = document.querySelector('[data-menu]');
+  const menu = menuButton.nextElementSibling;
+  function setMenu(open) {
+    menu.hidden = !open;
+    menuButton.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('button').focus();
+  }
+  menuButton.onclick = () => setMenu(menu.hidden);
+  menu.onclick = () => { setMenu(false); menuButton.focus(); };
+  menu.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); menuButton.focus(); } });
+
+  // B07 dock: switch the current page.
+  $$('.dock button').forEach(b => b.onclick = () => $$('.dock button').forEach(o => o === b ? o.setAttribute('aria-current', 'page') : o.removeAttribute('aria-current')));
+
+  // One pick per set; kept in memory when storage is unavailable (file preview).
+  const picks = {};
+  for (const set of $$('section.set')) try { picks[set.dataset.set] = localStorage.getItem('kmmx-pick-' + set.dataset.set) } catch {}
+  function showPicks() {
+    const text = [];
+    for (const set of $$('section.set')) {
+      const id = picks[set.dataset.set];
+      set.querySelectorAll('article').forEach(a => {
+        a.classList.toggle('chosen', a.dataset.id === id);
+        a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+      });
+      const chosen = set.querySelector('article.chosen h3');
+      if (chosen) text.push(id + ' ' + chosen.textContent);
+    }
+    document.getElementById('picked').textContent = text.length ? 'Picked: ' + text.join(', ') + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const article = b.closest('article'), set = article.closest('section').dataset.set;
+    picks[set] = article.dataset.id;
+    try { localStorage.setItem('kmmx-pick-' + set, article.dataset.id) } catch {}
+    showPicks();
+  });
+  showPicks();
+</script>
+</body>
+</html>

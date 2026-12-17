@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Palette workshop layouts · KMMX</title>
+  <style>
+    @font-face{font-family:Doto;src:url(fonts/doto/doto.ttf);font-weight:100 900;font-display:swap}
+    @font-face{font-family:Space;src:url(fonts/spacegrotesk/spacegrotesk.ttf);font-weight:300 700;font-display:swap}
+    @font-face{font-family:Mono;src:url(fonts/spacemono/spacemono.ttf);font-display:swap}
+    :root{
+      color-scheme:dark;
+      --base:#101014;--tile:#19191e;--recess:#111115;--line:#303037;
+      --paper:#f4f2f3;--muted:#b3afb8;--pink:#ff446c;--accent-text:#ff7895;
+      --mono:Mono,Consolas,monospace;
+      background:var(--base);color:var(--paper);font:16px/1.4 Space,system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{max-width:1264px;margin:auto;padding:0 clamp(16px,4vw,50px) 42px}
+    h1,h2,h3,p,figure{margin:0}
+    button,input{font:inherit;color:inherit}
+    button,input[type=range],input[type=color]{cursor:pointer}
+    button{border:0;background:transparent}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid var(--accent-text);outline-offset:4px}
+    .topbar,.page-head,.section-head,.stage-head,.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .topbar{min-height:72px;border-bottom:1px solid var(--line)}
+    .back{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--muted)}
+    .back:hover{color:var(--paper)}
+    .brand{display:inline-flex;align-items:center;gap:10px;font:900 21px Doto,monospace;letter-spacing:.07em}
+    .brand::before,.status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pink)}
+    .page-head{align-items:flex-end;margin:clamp(28px,5vw,58px) 0 26px}
+    .eyebrow,.status,.stage-foot,.zone-value,.hex{font:400 12px/1.35 var(--mono);letter-spacing:.075em;text-transform:uppercase}
+    .eyebrow,.stage-foot,.hex{color:var(--muted)}
+    h1{margin-top:7px;font:900 clamp(40px,6.4vw,82px)/.98 Doto,monospace;letter-spacing:-.06em}
+    h2{font-size:22px;letter-spacing:-.035em;line-height:1.12}
+    h3{font-size:16px;letter-spacing:-.015em}
+    .pick{display:grid;gap:10px;margin-bottom:16px}
+    .pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:4px;border:1px solid var(--line);border-radius:18px;background:var(--recess)}
+    .pills button{min-height:52px;padding:6px 12px;border-radius:13px;color:var(--muted);font-size:14px;line-height:1.15;text-align:left}
+    .pills button b{display:block;font:400 11px var(--mono);letter-spacing:.075em}
+    .pills button[aria-pressed=true]{background:var(--paper);color:var(--base)}
+    .pills button[aria-pressed=false]:hover{background:#ffffff15;color:var(--paper)}
+    .pick p{color:var(--muted);font-size:14px;min-height:1.4em}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:16px}
+    .card{min-width:0;background:var(--tile);border:1px solid var(--line);border-radius:28px;padding:clamp(16px,2.3vw,28px)}
+    .preview{position:sticky;top:16px;padding:16px}
+    #strip-slot{margin-bottom:16px;padding:16px 20px}
+    .right{display:grid;gap:16px;min-width:0}
+    .card-title{margin-bottom:18px}
+    .stage{position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;min-height:360px;overflow:hidden;border:1px solid #2b242a;border-radius:19px;background:radial-gradient(ellipse at 50% 50%,var(--glow,#26151e),#100e13 70%);padding:17px}
+    .stage canvas{position:absolute;inset:0;width:100%;height:100%}
+    .stage-head,.stage-foot{position:relative;z-index:1;pointer-events:none}
+    .stage-foot{grid-row:3}
+    .status{display:inline-flex;align-items:center;gap:8px;color:var(--accent-text)}
+    .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+    .zone{min-width:0;min-height:76px;padding:10px 11px;display:grid;justify-items:start;align-content:center;gap:6px;background:#222227;border:1px solid transparent;border-radius:15px;text-align:left;line-height:1.1}
+    .zone[aria-pressed=true]{background:var(--paper);color:var(--base)}
+    .zone[aria-pressed=false]:hover{border-color:#6d6570}
+    .zone-value{display:flex;align-items:center;gap:7px;color:var(--muted);letter-spacing:0}
+    .zone[aria-pressed=true] .zone-value{color:#51474d}
+    .zone-value::before{content:'';width:6px;height:6px;background:var(--pink);border-radius:50%}
+    #under-zones{margin-top:12px}
+    .block+.block{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
+    .group+.group{margin-top:20px}
+    .section-head{margin-bottom:9px}
+    .grid4,.grid3,.grid2{display:grid;gap:7px}
+    .grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .preset{display:grid;gap:8px;min-width:0;min-height:80px;padding:8px;border:1px solid var(--line);border-radius:14px;text-align:left;font-size:13px;background:var(--recess)}
+    .preset[aria-pressed=true]{border-color:var(--pink);background:#39202b}
+    .preset:not([aria-pressed=true]):hover{border-color:#6d6570}
+    .strip{display:block;height:31px;border-radius:6px;background:linear-gradient(90deg,var(--top) 25%,var(--bottom) 25% 50%,var(--background) 50% 75%,var(--sparkle) 75%)}
+    .add-tile{place-content:center;justify-items:center;gap:6px;border-style:dashed;color:var(--muted);text-align:center}
+    .add-tile:hover{color:var(--paper)}
+    .add-tile .icon{width:18px;height:18px}
+    .studio-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .studio-colors section{min-width:0;padding:11px;border:1px solid var(--line);border-radius:16px;background:#222026}
+    .studio-colors h3{margin:0 0 8px 2px}
+    .swatch{display:flex;align-items:center;gap:9px;min-width:0;min-height:55px;padding:6px 8px;border:1px solid var(--line);border-radius:13px;background:var(--recess)}
+    .swatch+.swatch{margin-top:6px}
+    .swatch span{display:block;font-size:13px;line-height:1.18;overflow-wrap:anywhere}
+    .swatch .hex{margin-top:3px;font-size:10px;letter-spacing:0}
+    input[type=color]{appearance:none;width:39px;height:39px;flex:none;padding:0;border:0;border-radius:8px;background:transparent}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:1px solid #ffffff35;border-radius:8px}
+    input[type=color]::-moz-color-swatch{border:1px solid #ffffff35;border-radius:8px}
+    .mode{min-width:0;min-height:46px;border:1px solid var(--line);border-radius:13px;background:var(--recess);padding:5px;font-size:13px;line-height:1.15}
+    .mode[aria-pressed=true]{border-color:var(--pink);background:#39202b;color:#ffd5df}
+    .mode[aria-pressed=false]:hover{border-color:#6d6570}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;margin-bottom:20px;border:1px solid var(--line);border-radius:16px;background:var(--recess)}
+    .tabs button{min-height:44px;border-radius:12px;color:var(--muted)}
+    .tabs button[aria-selected=true]{background:var(--paper);color:var(--base)}
+    .tabs button[aria-selected=false]:hover{background:#ffffff15;color:var(--paper)}
+    /* Nothing settings slider: white fill, label and value inside, inverted over the fill */
+    .slider{position:relative;isolation:isolate;border-radius:10px}
+    .slider+.slider{margin-top:8px}
+    .slider .row{position:absolute;inset:0 14px 0 42px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.85rem;color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .slider output{font:inherit;color:inherit}
+    .slider>.icon{position:absolute;left:14px;top:50%;z-index:1;width:18px;height:18px;translate:0 -50%;color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .slider input{appearance:none;display:block;width:100%;height:36px;margin:0;border-radius:10px;touch-action:pan-x;background:linear-gradient(to right,var(--paper) var(--fill),#ffffff1a var(--fill))}
+    .slider input::-webkit-slider-runnable-track{height:36px;background:transparent}
+    .slider input::-moz-range-track{height:36px;background:transparent}
+    .slider input::-webkit-slider-thumb{appearance:none;width:1px;height:36px;border:0;background:transparent}
+    .slider input::-moz-range-thumb{width:1px;height:36px;border:0;background:transparent}
+    #strip-block .grid3{gap:10px}
+    #strip-block .slider+.slider{margin-top:0}
+    @media(max-width:800px){
+      .layout{grid-template-columns:minmax(0,1fr)}
+      .preview{position:static}
+      .stage{min-height:clamp(250px,52vw,360px)}
+      #strip-block .grid3{grid-template-columns:minmax(0,1fr)}
+      #strip-block .slider+.slider{margin-top:8px}
+    }
+    @media(max-width:520px){
+      .pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .studio-colors{grid-template-columns:minmax(0,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="index.html"><span aria-hidden="true">←</span> Design library</a>
+    <span class="brand">KMMX</span>
+  </header>
+  <main>
+    <div class="page-head">
+      <div><p class="eyebrow">Palette workshop</p><h1>Layout picks</h1></div>
+    </div>
+
+    <div class="pick">
+      <div class="pills" role="group" aria-label="Layout">
+        <button type="button" data-layout="a" aria-pressed="true"><b>A</b>Brightness under zones</button>
+        <button type="button" data-layout="b" aria-pressed="false"><b>B</b>Two stacked cards</button>
+        <button type="button" data-layout="c" aria-pressed="false"><b>C</b>Brightness strip</button>
+        <button type="button" data-layout="d" aria-pressed="false"><b>D</b>Color and light tabs</button>
+      </div>
+      <p id="layout-note" aria-live="polite"></p>
+    </div>
+
+    <section class="card" id="strip-slot" aria-label="Brightness"></section>
+
+    <div class="layout">
+      <section class="card preview" aria-label="Display preview">
+        <figure class="stage">
+          <canvas id="preview" role="img" aria-label="Simulated LED face, horn and cheek panels"></canvas>
+          <div class="stage-head"><span class="status">Simulated preview</span></div>
+          <figcaption class="stage-foot"><span id="preview-zone">Face display</span><span id="preview-mode">Gradient</span></figcaption>
+        </figure>
+        <div class="zones" role="group" aria-label="Lighting zone">
+          <button type="button" class="zone" data-zone="face" aria-pressed="true">Face display <span class="zone-value" data-value="face">80%</span></button>
+          <button type="button" class="zone" data-zone="horn" aria-pressed="false">Horn <span class="zone-value" data-value="horn">15%</span></button>
+          <button type="button" class="zone" data-zone="cheek" aria-pressed="false">Cheek panel <span class="zone-value" data-value="cheek">100%</span></button>
+        </div>
+        <div id="under-zones"></div>
+      </section>
+
+      <div class="right">
+        <section class="card" id="card1" aria-labelledby="card1-title">
+          <div class="tabs" id="tabs" role="tablist" aria-label="Workshop section">
+            <button type="button" role="tab" id="tab-color" data-tab="color" aria-selected="true" aria-controls="card1-body">Color</button>
+            <button type="button" role="tab" id="tab-light" data-tab="light" aria-selected="false" aria-controls="card1-body">Light</button>
+          </div>
+          <div class="card-title" id="card1-head"><p class="eyebrow" id="card1-eyebrow">Palette workshop</p><h2 id="card1-title">Color</h2></div>
+          <div id="card1-body"></div>
+        </section>
+        <section class="card" id="card2" aria-labelledby="card2-title">
+          <div class="card-title"><p class="eyebrow">Selected zone</p><h2 id="card2-title">Light and effect</h2></div>
+          <div id="card2-body"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Blocks live here until a layout places them. -->
+    <div id="parking" hidden>
+      <div class="block" id="color-block">
+        <section class="group" aria-labelledby="presets-title">
+          <div class="section-head"><h3 id="presets-title">Lighting palettes</h3></div>
+          <div class="grid4" id="preset-grid" role="group" aria-labelledby="presets-title"></div>
+        </section>
+        <section class="group" aria-labelledby="yours-title">
+          <div class="section-head"><h3 id="yours-title">Your palettes</h3><span class="eyebrow" id="yours-count">0 / 8</span></div>
+          <div class="grid4" id="yours-grid" role="group" aria-labelledby="yours-title"></div>
+        </section>
+        <section class="group" aria-labelledby="tune-title">
+          <div class="section-head"><h3 id="tune-title">Fine tune</h3></div>
+          <div class="studio-colors">
+            <section aria-label="Face display colors">
+              <h3>Face display</h3>
+              <label class="swatch"><input type="color" data-target="face" data-index="0" aria-label="Face primary color"><span><span>Primary</span><span class="hex"></span></span></label>
+              <label class="swatch"><input type="color" data-target="face" data-index="1" aria-label="Face secondary color"><span><span>Secondary</span><span class="hex"></span></span></label>
+            </section>
+            <section aria-label="Cheek panel colors">
+              <h3>Cheek panel</h3>
+              <label class="swatch"><input type="color" data-target="cheek" data-index="0" aria-label="Cheek background color"><span><span>Background</span><span class="hex"></span></span></label>
+              <label class="swatch"><input type="color" data-target="cheek" data-index="1" aria-label="Cheek sparkle color"><span><span>Sparkle</span><span class="hex"></span></span></label>
+            </section>
+          </div>
+        </section>
+      </div>
+
+      <div class="block" id="brightness-block">
+        <div class="slider"><span data-icon="sun"></span>
+          <div class="row"><label for="brightness" id="brightness-label">Face display brightness</label><output for="brightness" id="brightness-out"></output></div>
+          <input type="range" id="brightness" min="0" max="100">
+        </div>
+      </div>
+
+      <div class="block" id="effects-block">
+        <section class="group" aria-labelledby="mode-title">
+          <div class="section-head"><h3 id="mode-title">Display mode</h3></div>
+          <div class="grid3" role="group" aria-labelledby="mode-title">
+            <button type="button" class="mode" data-mode="gradient" aria-pressed="true">Gradient</button>
+            <button type="button" class="mode" data-mode="spiral" aria-pressed="false">Spiral / vortex</button>
+            <button type="button" class="mode" data-mode="plasma" aria-pressed="false">Plasma</button>
+            <button type="button" class="mode" data-mode="radial" aria-pressed="false">Radial pulse</button>
+            <button type="button" class="mode" data-mode="dualSpiral" aria-pressed="false">Dual spiral</button>
+            <button type="button" class="mode" data-mode="dualCircle" aria-pressed="false">Dual circle</button>
+          </div>
+        </section>
+        <section class="group" id="tuning" aria-labelledby="tuning-title">
+          <div class="section-head"><h3 id="tuning-title">Effect tuning</h3></div>
+          <div class="slider"><span data-icon="thick"></span>
+            <div class="row"><label for="thickness">Thickness</label><output for="thickness"></output></div>
+            <input type="range" id="thickness" min="0" max="100" value="50">
+          </div>
+          <div class="slider"><span data-icon="speed"></span>
+            <div class="row"><label for="speed">Speed</label><output for="speed"></output></div>
+            <input type="range" id="speed" min="0" max="100" value="50">
+          </div>
+          <div class="grid2" role="group" aria-label="Effect direction" style="margin-top:12px">
+            <button type="button" class="mode" data-direction="1" aria-pressed="true">Forward</button>
+            <button type="button" class="mode" data-direction="-1" aria-pressed="false">Reverse</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="strip-block">
+        <div class="section-head"><h3>Brightness</h3><span class="eyebrow">Every zone at once</span></div>
+        <div class="grid3">
+          <div class="slider"><span data-icon="sun"></span><div class="row"><label for="strip-face">Face</label><output for="strip-face"></output></div><input type="range" id="strip-face" data-strip="face" min="0" max="100"></div>
+          <div class="slider"><span data-icon="horn"></span><div class="row"><label for="strip-horn">Horn</label><output for="strip-horn"></output></div><input type="range" id="strip-horn" data-strip="horn" min="0" max="100"></div>
+          <div class="slider"><span data-icon="cheek"></span><div class="row"><label for="strip-cheek">Cheek</label><output for="strip-cheek"></output></div><input type="range" id="strip-cheek" data-strip="cheek" min="0" max="100"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const all = selector => [...document.querySelectorAll(selector)];
+    const zones = {face: 'Face display', horn: 'Horn', cheek: 'Cheek panel'};
+    const presets = {
+      Blush: {face: ['#ffa393', '#ff2b5b'], cheek: ['#ff446c', '#f9826c']},
+      'Ice blue': {face: ['#c0f4ff', '#4276ff'], cheek: ['#315bdc', '#69edff']},
+      'Acid lime': {face: ['#f4ffad', '#9ad900'], cheek: ['#60b93e', '#e5ff58']},
+      Graphite: {face: ['#f5f5f5', '#8d8d98'], cheek: ['#686870', '#e3e3eb']}
+    };
+    const state = {
+      layout: 'a', tab: 'color', zone: 'face', mode: 'gradient', direction: 1,
+      brightness: {face: 80, horn: 15, cheek: 100},
+      colors: structuredClone(presets.Blush)
+    };
+    const custom = [];
+    const layouts = {
+      a: {note: 'The slider sits under the zone buttons it controls. The right box is only color, then the face effect.', under: ['brightness'], card1: ['color', 'effects'], title: 'Color and effect'},
+      b: {note: 'The right column splits in two: a color card, and a light card for brightness and the face effect.', card1: ['color'], card2: ['brightness', 'effects'], title: 'Color'},
+      c: {note: 'All three zone sliders side by side above everything, like a mixer. One right box for color and effect.', strip: ['strip'], card1: ['color', 'effects'], title: 'Color and effect'},
+      d: {note: 'One box with a Color and Light switch, so only one set of controls shows at a time.', tabs: true, title: ''}
+    };
+
+    // 9×9 dot icons from the Nothing mockup.
+    const icons = {
+      sun: ['....#....', '.#.....#.', '...###...', '..#...#..', '#.#...#.#', '..#...#..', '...###...', '.#.....#.', '....#....'],
+      thick: ['...#.#...', '....#....', '.........', '#########', '.........', '#########', '.........', '....#....', '...#.#...'],
+      speed: ['.........', '...###...', '.##...##.', '#.....#.#', '#....#..#', '#...#...#', '.........', '.#######.', '.........'],
+      horn: ['........#', '.......#.', '......##.', '.....##..', '....###..', '...###...', '.####....', '####.....', '.........'],
+      cheek: ['.........', '.#######.', '#.......#', '#.#.#.#.#', '#.......#', '#.#.#.#.#', '#.......#', '.#######.', '.........'],
+      plus: ['.........', '....#....', '....#....', '....#....', '.#######.', '....#....', '....#....', '....#....', '.........']
+    };
+    const iconSvg = name => `<svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">${icons[name].flatMap((row, y) =>
+      [...row].map((dot, x) => dot === '#' ? `<circle cx="${x + .5}" cy="${y + .5}" r=".42"/>` : '')).join('')}</svg>`;
+    all('[data-icon]').forEach(span => span.outerHTML = iconSvg(span.dataset.icon));
+
+    const paint = (element, colors) => [...colors.face, ...colors.cheek].forEach((color, index) =>
+      element.style.setProperty(['--top', '--bottom', '--background', '--sparkle'][index], color));
+    const same = (a, b) => ['face', 'cheek'].every(target => a[target].every((color, index) => color === b[target][index]));
+    function paletteButton(name, colors) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preset';
+      button.innerHTML = '<span class="strip" aria-hidden="true"></span>';
+      button.append(name);
+      paint(button, colors);
+      button.addEventListener('click', () => {
+        state.colors = structuredClone(colors);
+        render();
+      });
+      button.palette = colors;
+      return button;
+    }
+    get('preset-grid').append(...Object.entries(presets).map(([name, colors]) => paletteButton(name, colors)));
+
+    function renderCustom() {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'preset add-tile';
+      add.innerHTML = `${iconSvg('plus')}<span>New palette</span>`;
+      add.setAttribute('aria-label', 'New palette from current colors');
+      add.addEventListener('click', () => {
+        if (custom.length >= 8 || custom.some(colors => same(colors, state.colors))) return;
+        custom.push(structuredClone(state.colors));
+        renderCustom();
+        render();
+      });
+      get('yours-grid').replaceChildren(...custom.map((colors, index) => paletteButton(`Custom ${index + 1}`, colors)), ...(custom.length < 8 ? [add] : []));
+      get('yours-count').textContent = `${custom.length} / 8`;
+    }
+
+    function setRange(input, value) {
+      input.value = value;
+      input.style.setProperty('--fill', `${value}%`);
+      input.setAttribute('aria-valuetext', `${value}%`);
+      input.closest('.slider').querySelector('output').value = `${value}%`;
+    }
+
+    function placeBlocks() {
+      const plan = layouts[state.layout];
+      const card1 = plan.tabs ? (state.tab === 'color' ? ['color'] : ['brightness', 'effects']) : plan.card1;
+      const homes = {under: get('under-zones'), card1: get('card1-body'), card2: get('card2-body'), strip: get('strip-slot')};
+      ['color-block', 'brightness-block', 'effects-block', 'strip-block'].forEach(id => get('parking').append(get(id)));
+      Object.entries({...plan, card1}).forEach(([home, blocks]) => {
+        if (homes[home]) blocks.forEach(name => homes[home].append(get(`${name}-block`)));
+      });
+      get('strip-slot').hidden = !plan.strip;
+      get('under-zones').hidden = !plan.under;
+      get('card2').hidden = !plan.card2;
+      get('tabs').hidden = !plan.tabs;
+      get('card1-head').hidden = !!plan.tabs;
+      get('card1-title').textContent = plan.title;
+      get('card1-body').setAttribute('role', plan.tabs ? 'tabpanel' : 'none');
+      get('card1-body').setAttribute('aria-labelledby', plan.tabs ? `tab-${state.tab}` : 'card1-title');
+      get('layout-note').textContent = plan.note;
+      all('[data-layout]').forEach(button => button.setAttribute('aria-pressed', button.dataset.layout === state.layout));
+      all('[data-tab]').forEach(button => button.setAttribute('aria-selected', button.dataset.tab === state.tab));
+    }
+
+    function render() {
+      const {zone} = state;
+      all('[data-zone]').forEach(button => button.setAttribute('aria-pressed', button.dataset.zone === zone));
+      all('[data-value]').forEach(value => value.textContent = `${state.brightness[value.dataset.value]}%`);
+      get('brightness-label').textContent = `${zones[zone]} brightness`;
+      setRange(get('brightness'), state.brightness[zone]);
+      all('[data-strip]').forEach(input => setRange(input, state.brightness[input.dataset.strip]));
+      ['thickness', 'speed'].forEach(id => setRange(get(id), get(id).valueAsNumber));
+      all('[data-mode]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === state.mode));
+      all('[data-direction]').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.direction) === state.direction));
+      get('tuning').hidden = !state.mode.startsWith('dual');
+      all('[data-target]').forEach(input => {
+        input.value = state.colors[input.dataset.target][input.dataset.index];
+        input.closest('label').querySelector('.hex').textContent = input.value.toUpperCase();
+      });
+      all('.preset:not(.add-tile)').forEach(button => button.setAttribute('aria-pressed', same(button.palette, state.colors)));
+      get('preview-zone').textContent = zones[zone];
+      get('preview-mode').textContent = all('[data-mode]').find(button => button.dataset.mode === state.mode).textContent;
+      document.documentElement.style.setProperty('--glow', `${state.colors.face[1]}29`);
+      draw();
+    }
+
+    all('[data-layout]').forEach(button => button.addEventListener('click', () => {
+      state.layout = button.dataset.layout;
+      placeBlocks();
+      render();
+    }));
+    all('[data-tab]').forEach(button => button.addEventListener('click', () => {
+      state.tab = button.dataset.tab;
+      placeBlocks();
+    }));
+    get('tabs').addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      state.tab = state.tab === 'color' ? 'light' : 'color';
+      placeBlocks();
+      get(`tab-${state.tab}`).focus();
+    });
+    all('[data-zone]').forEach(button => button.addEventListener('click', () => {
+      state.zone = button.dataset.zone;
+      render();
+    }));
+    get('brightness').addEventListener('input', event => {
+      state.brightness[state.zone] = event.target.valueAsNumber;
+      render();
+    });
+    all('[data-strip]').forEach(input => input.addEventListener('input', () => {
+      state.zone = input.dataset.strip;
+      state.brightness[state.zone] = input.valueAsNumber;
+      render();
+    }));
+    ['thickness', 'speed'].forEach(id => get(id).addEventListener('input', render));
+    all('[data-mode]').forEach(button => button.addEventListener('click', () => {
+      state.mode = button.dataset.mode;
+      render();
+    }));
+    all('[data-direction]').forEach(button => button.addEventListener('click', () => {
+      state.direction = Number(button.dataset.direction);
+      render();
+    }));
+    all('[data-target]').forEach(input => input.addEventListener('input', () => {
+      state.colors[input.dataset.target][input.dataset.index] = input.value;
+      render();
+    }));
+
+    // Static LED preview: same face, horn and cheek masks as the Display & colors study.
+    const canvas = get('preview');
+    const context = canvas.getContext('2d');
+    const masks = [
+      [new Path2D('M14 28Q16 19 27 18Q39 18 42 25Q33 23 22 35Q16 39 14 34Z M82 28Q80 19 69 18Q57 18 54 25Q63 23 74 35Q80 39 82 34Z M31 43Q35 40 38 44Q48 54 58 44Q62 40 65 43Q67 46 63 50Q48 65 33 50Q29 46 31 43Z'), 'face'],
+      [new Path2D('M33 17Q36 4 54 3Q61 2 65 0Q61 12 54 15Q43 13 33 17Z'), 'horn'],
+      [new Path2D('M7 43Q14 40 25 46L23 53Q16 55 7 49Z M89 43Q82 40 71 46L73 53Q80 55 89 49Z'), 'cheek']
+    ];
+    const dots = [];
+    for (let y = 0; y < 63; y += 1.65) {
+      for (let x = 1; x < 96; x += 1.65) {
+        const region = masks.find(([path]) => context.isPointInPath(path, x, y));
+        if (region) dots.push({x, y, zone: region[1], radius: Math.hypot(x - 48, y - 31), angle: Math.atan2(y - 31, x - 48)});
+      }
+    }
+    const rgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+    const mix = (pair, weight) => `rgb(${pair[0].map((channel, index) => Math.round(channel * (1 - weight) + pair[1][index] * weight)).join(',')})`;
+    const wave = phase => (1 + Math.sin(phase)) / 2;
+    const spectrum = value => `hsl(${315 + 155 * value} 100% 70%)`;
+    function faceColor(dot, pair) {
+      switch (state.mode) {
+        case 'spiral': return spectrum(wave(dot.angle * 2 + dot.radius / 4));
+        case 'plasma': return spectrum((wave(dot.x / 5) + wave(dot.y / 4)) / 2);
+        case 'radial': return spectrum(wave(dot.radius / 3));
+        case 'dualSpiral': return mix(pair, wave(dot.angle * 2 + dot.radius / 4));
+        case 'dualCircle': return mix(pair, wave(dot.radius / 3));
+        default: return mix(pair, Math.max(0, Math.min(1, (dot.y - 18) / 37)));
+      }
+    }
+    function draw() {
+      const {width, height} = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const ratio = devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const unit = Math.min((width - 40) / 110, (height - 94) / 68);
+      context.translate(width / 2 - 48 * unit, height / 2 - 28 * unit);
+      context.scale(unit, unit);
+      const face = state.colors.face.map(rgb);
+      const cheek = state.colors.cheek.map(rgb);
+      const shade = {face: dot => faceColor(dot, face), horn: () => '#fff4df', cheek: dot => mix(cheek, Math.pow(wave(dot.x * 2 + dot.y * 3), 9))};
+      for (const dot of dots) {
+        const power = Math.sqrt(state.brightness[dot.zone] / 100);
+        context.globalAlpha = power ? .14 + .86 * power : .15;
+        context.fillStyle = power ? shade[dot.zone](dot) : '#736671';
+        context.beginPath();
+        context.arc(dot.x, dot.y, .61, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+    new ResizeObserver(draw).observe(canvas);
+
+    renderCustom();
+    placeBlocks();
+    render();
+  </script>
+</body>
+</html>

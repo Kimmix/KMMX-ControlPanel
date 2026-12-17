@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Cooling fan page ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, h4, p { margin: 0 }
+  body { padding: 32px max(12px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s, opacity .18s }
+  button:active { transform: scale(.97) }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  .group { display: flex; align-items: center; gap: 12px }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  small { display: block; margin-top: 2px; font-size: 12px; opacity: .7 }
+  .switch { width: 46px; height: 26px; border-radius: 36px; background: var(--muted); padding: 4px; transition: background .2s; flex: none }
+  .switch::after { content: ""; display: block; width: 18px; height: 18px; background: var(--paper); border-radius: 50%; transition: transform .2s }
+  [aria-pressed=true] .switch { background: var(--accent) }
+  [aria-pressed=true] .switch::after { transform: translateX(20px) }
+  .spin { animation: spin 1s linear infinite }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none !important } }
+
+  /* Picker page chrome */
+  .top { max-width: 1240px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  section.set { max-width: 1240px; margin: 0 auto 44px }
+  section.set > h2 { font-size: 26px; font-weight: 400; letter-spacing: -.04em; margin-bottom: 4px }
+  section.set > p { color: var(--soft); margin-bottom: 18px }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 22px }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 20px; display: grid; place-items: center; background: var(--base) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h3 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Shared fan card pieces */
+  .card { width: min(100%, 380px); background: var(--tile); border-radius: 24px; padding: 18px; display: grid; gap: 14px }
+  .card h4 { font-size: 16px; font-weight: 600 }
+  .note { color: var(--soft); font-size: 13px }
+  .huge { font: 600 34px var(--mono); letter-spacing: -.02em }
+  .bar { position: relative; height: 40px; border-radius: 14px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: 14px;
+         background: linear-gradient(to right, var(--paper) var(--p), #ffffff14 var(--p)) }
+  .bar > span { color: #fff; mix-blend-mode: difference; pointer-events: none }
+  .bar > span:last-of-type { font-family: var(--mono) }
+  .bar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize }
+  .bar:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px }
+  .off .spin { animation-play-state: paused }
+
+  /* F01 current */
+  .ring { width: 176px; aspect-ratio: 1; border-radius: 50%; margin: 4px auto; display: grid; place-items: center; background: conic-gradient(var(--accent) var(--p), #ffffff14 0) }
+  .ring > div { width: 140px; aspect-ratio: 1; border-radius: 50%; background: var(--card); display: grid; place-content: center; text-align: center }
+  .ring b { font: 600 30px var(--mono) }
+  .line { border-top: 1px solid var(--line) }
+
+  /* F02 presets */
+  .hero { display: flex; align-items: center; gap: 18px; padding: 6px 0 }
+  .fanbig { width: 76px; height: 76px; color: var(--accent) }
+  .off .fanbig { color: var(--muted) }
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: #ffffff0d; border-radius: 16px; padding: 4px }
+  .seg button { height: 40px; border-radius: 12px; text-align: center; font-size: 14px; color: var(--soft) }
+  .seg button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  details summary { cursor: pointer; color: var(--soft); font-size: 13px; margin-bottom: 10px }
+
+  /* F03 dial */
+  .dial { width: 230px; margin: 0 auto; touch-action: none; cursor: grab }
+  .dial .track, .dial .arc { fill: none; stroke-width: 16 }
+  .dial .track { stroke: #ffffff14 }
+  .dial .arc { stroke: var(--accent); stroke-linecap: round }
+  .off .dial .arc { opacity: 0 }
+  .dial .knob { fill: var(--paper) }
+  .dial text { fill: var(--paper); text-anchor: middle }
+  .dial .big { font: 600 34px var(--mono) }
+  .dial .sub { font-size: 14px; fill: var(--soft) }
+
+  /* F04 vertical fill */
+  .vwrap { display: grid; grid-template-columns: 130px 1fr; gap: 12px }
+  .vfill { position: relative; height: 260px; border-radius: 28px; background: #ffffff14; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 20px 0 }
+  .vfill::before { content: ""; position: absolute; inset: auto 0 0; height: var(--p); background: var(--paper); transition: height .1s }
+  .vfill > svg, .vfill > b { position: relative; color: #fff; mix-blend-mode: difference; pointer-events: none }
+  .vfill > b { font: 600 26px var(--mono) }
+  .vfill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; writing-mode: vertical-lr; direction: rtl; cursor: ns-resize }
+  .vfill:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px }
+  .vpresets { display: grid; gap: 8px }
+  .vpresets button { border-radius: 18px; background: var(--raised); padding: 10px 14px }
+  .vpresets button[aria-pressed=true] { background: var(--accent); color: var(--ink) }
+
+  /* F05 stepper */
+  .stepper { display: flex; align-items: center; justify-content: space-between }
+  .round { width: 56px; height: 56px; border-radius: 50%; background: var(--raised); font-size: 26px; text-align: center }
+  .segs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px }
+  .segs button { height: 30px; border-radius: 6px; background: #ffffff14 }
+  .segs button.lit { background: var(--accent) }
+
+  /* F06 dot matrix */
+  .screen { border-radius: 20px; border: 1px solid var(--line); background: var(--card); padding: 12px 14px 16px; display: grid; gap: 8px }
+  .matrix { width: 180px; margin: 0 auto }
+  .matrix circle { fill: #ffffff12 }
+  .matrix circle.on { fill: var(--accent) }
+
+  /* F07 boost */
+  .boost { border-radius: 18px; background: var(--raised); padding: 12px 16px; display: flex; align-items: center; gap: 12px; width: 100%;
+           background-image: linear-gradient(to right, #00000030 var(--b, 0%), transparent var(--b, 0%)) }
+  .boost[aria-pressed=true] { background-color: var(--accent); color: var(--ink) }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-fan" viewBox="0 0 24 24"><g fill="currentColor">
+    <path id="blade" d="M12 10.4c-.7-3.4.3-7 3.1-7.4 2.7-.4 3.7 2.9 1.5 4.6-1.3 1-2.9 1.8-4.6 2.8z"/>
+    <use href="#blade" transform="rotate(120 12 12)"/><use href="#blade" transform="rotate(240 12 12)"/>
+    <circle cx="12" cy="12" r="1.9"/></g></symbol>
+</svg>
+
+<div class="top">
+  <h1>Cooling fan page ideas</h1>
+  <p>Every card works: drag, tap and step through them. The suit only takes a speed from 0 to 100, so 0 is "off" in every idea. <span id="picked"></span></p>
+</div>
+
+<section class="set" data-set="fan">
+  <h2>Fan control card</h2>
+  <p>Replaces the card under "Settings / Cooling fan". Header, Restore defaults and Previous / Next stay as they are.</p>
+  <div class="list">
+
+  <article data-id="F01"><div class="stage">
+    <div class="card" data-fan data-v="21">
+      <h4>Fan control</h4>
+      <button class="row" data-power aria-pressed="true">Fan power<span class="switch"></span></button>
+      <div class="line"></div>
+      <div class="ring"><div><b><span data-out></span>%</b><span data-state></span></div></div>
+      <label class="bar"><span>Fan speed</span><span><span data-out></span>%</span><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+      <p class="note" data-note></p>
+    </div>
+  </div><div class="meta"><span class="num">F01</span><h3>Current</h3><button class="pick">Pick</button><p>For comparison. Power switch, ring and slider are three controls for one number.</p></div></article>
+
+  <article data-id="F02"><div class="stage">
+    <div class="card" data-fan data-v="60">
+      <div class="hero"><svg class="fanbig spin"><use href="#i-fan"/></svg><div><b class="huge"><span data-out></span>%</b><small data-level></small></div></div>
+      <div class="seg" role="group" aria-label="Fan preset">
+        <button data-set-v="0">Off</button><button data-set-v="30">Quiet</button><button data-set-v="60">Balanced</button><button data-set-v="100">Max</button>
+      </div>
+      <details><summary>Fine-tune</summary>
+        <label class="bar"><span>Fan speed</span><span><span data-out></span>%</span><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+      </details>
+    </div>
+  </div><div class="meta"><span class="num">F02</span><h3>Presets first</h3><button class="pick">Pick</button><p>Four big choices cover what you want in costume: off, quiet, balanced, max. The exact slider hides under Fine-tune. The fan icon spins at the real speed.</p></div></article>
+
+  <article data-id="F03"><div class="stage">
+    <div class="card" data-fan data-v="35">
+      <h4>Fan speed</h4>
+      <svg class="dial" viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="Fan speed" aria-valuemin="0" aria-valuemax="100" data-dial>
+        <circle class="track" cx="100" cy="100" r="80"/>
+        <circle class="arc" cx="100" cy="100" r="80" pathLength="100" transform="rotate(-90 100 100)" data-arc/>
+        <g data-knob><circle class="knob" cx="100" cy="20" r="12"/></g>
+        <text class="big" x="100" y="104"><tspan data-out></tspan>%</text>
+        <text class="sub" x="100" y="130" data-state></text>
+      </svg>
+      <p class="note">Drag round the ring (or use the arrow keys). Dragging to 0 turns the fan off, so the power switch goes away.</p>
+    </div>
+  </div><div class="meta"><span class="num">F03</span><h3>Grab the ring</h3><button class="pick">Pick</button><p>Keeps the ring you have but makes it the control. One big target, easy with a gloved paw.</p></div></article>
+
+  <article data-id="F04"><div class="stage">
+    <div class="card" data-fan data-v="45">
+      <h4>Cooling fan</h4>
+      <div class="vwrap">
+        <label class="vfill"><svg class="icon spin"><use href="#i-fan"/></svg><b><span data-out></span>%</b><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+        <div class="vpresets">
+          <button data-set-v="100">Max<small>100%</small></button>
+          <button data-set-v="60">Balanced<small>60%</small></button>
+          <button data-set-v="30">Quiet<small>30%</small></button>
+          <button data-set-v="0">Off<small>0%</small></button>
+        </div>
+      </div>
+    </div>
+  </div><div class="meta"><span class="num">F04</span><h3>Control Centre fill</h3><button class="pick">Pick</button><p>A tall tile you drag up and down, like phone brightness, with presets beside it. Thumb-friendly and readable at a glance.</p></div></article>
+
+  <article data-id="F05"><div class="stage">
+    <div class="card" data-fan data-v="20">
+      <div class="row"><h4>Fan speed</h4><span class="mono" data-level></span></div>
+      <div class="stepper">
+        <button class="round" data-step="-10" aria-label="Slower">−</button>
+        <b class="huge"><span data-out></span>%</b>
+        <button class="round" data-step="10" aria-label="Faster">+</button>
+      </div>
+      <div class="segs" role="group" aria-label="Fan speed in steps of 10">
+        <button data-seg="10" aria-label="10%"></button><button data-seg="20" aria-label="20%"></button><button data-seg="30" aria-label="30%"></button><button data-seg="40" aria-label="40%"></button><button data-seg="50" aria-label="50%"></button>
+        <button data-seg="60" aria-label="60%"></button><button data-seg="70" aria-label="70%"></button><button data-seg="80" aria-label="80%"></button><button data-seg="90" aria-label="90%"></button><button data-seg="100" aria-label="100%"></button>
+      </div>
+      <p class="note">Tap a block or use − / +. Tap − at 10% for off.</p>
+    </div>
+  </div><div class="meta"><span class="num">F05</span><h3>Steps of ten</h3><button class="pick">Pick</button><p>No dragging at all: ten blocks and two buttons. Nobody needs 21% vs 23%, and taps are easier than drags through a suit.</p></div></article>
+
+  <article data-id="F06"><div class="stage">
+    <div class="card" data-fan data-v="50">
+      <div class="screen">
+        <div class="row"><span class="mono">Cooling fan</span><span class="mono"><span data-out></span>% · <span data-state></span></span></div>
+        <svg class="matrix" viewBox="0 0 180 180" aria-hidden="true"></svg>
+      </div>
+      <label class="bar"><span>Fan speed</span><span><span data-out></span>%</span><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+    </div>
+  </div><div class="meta"><span class="num">F06</span><h3>LED fan</h3><button class="pick">Pick</button><p>A dot-matrix fan spins on the same dotted screen as the face preview and the splash scan, at the real speed. Ties the page to the rest of the app.</p></div></article>
+
+  <article data-id="F07"><div class="stage">
+    <div class="card" data-fan data-v="40">
+      <div class="group"><svg class="icon spin"><use href="#i-fan"/></svg><span>Cooling fan<small><span data-out></span>% · <span data-state></span></small></span></div>
+      <label class="bar"><span>Fan speed</span><span><span data-out></span>%</span><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+      <button class="boost" data-boost aria-pressed="false"><svg class="icon"><use href="#i-fan"/></svg><span><b>Boost</b><small data-boost-label></small></span></button>
+    </div>
+  </div><div class="meta"><span class="num">F07</span><h3>Boost</h3><button class="pick">Pick</button><p>Normal slider plus one Boost button: full blast for 30 s after a dance, then back to your speed by itself. Timer runs in the app, no firmware change.</p></div></article>
+
+  <article data-id="F08"><div class="stage">
+    <div class="card" data-fan data-v="21">
+      <button class="row" data-power aria-pressed="true"><span class="group"><svg class="icon spin"><use href="#i-fan"/></svg><span>Cooling fan<small><span data-out></span>% · <span data-state></span></small></span></span><span class="switch"></span></button>
+      <label class="bar"><span>Fan speed</span><span><span data-out></span>%</span><input type="range" min="0" max="100" aria-label="Fan speed"></label>
+    </div>
+  </div><div class="meta"><span class="num">F08</span><h3>No page at all</h3><button class="pick">Pick</button><p>One row plus a slider, dropped straight into the Settings list. The switch remembers your last speed. Saves a whole page and a tap.</p></div></article>
+
+  </div>
+</section>
+
+<script>
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const level = v => !v ? 'Off' : v <= 35 ? 'Quiet' : v <= 70 ? 'Balanced' : 'Max';
+
+  // One function draws every idea from its single 0–100 value.
+  function setFan(root, v) {
+    v = Math.max(0, Math.min(100, Math.round(v)));
+    root.dataset.v = v;
+    if (v) root.dataset.last = v;
+    root.style.setProperty('--p', v + '%');
+    root.classList.toggle('off', !v);
+    $$('[data-out]', root).forEach(e => e.textContent = v);
+    $$('[data-state]', root).forEach(e => e.textContent = v ? 'Running' : 'Off');
+    $$('[data-level]', root).forEach(e => e.textContent = level(v));
+    $$('[data-note]', root).forEach(e => e.textContent = v ? `Fan running at ${v}%.` : 'Fan is off.');
+    $$('input[type=range]', root).forEach(e => e.value = v);
+    $$('[data-power]', root).forEach(e => e.setAttribute('aria-pressed', v > 0));
+    $$('[data-set-v]', root).forEach(e => e.setAttribute('aria-pressed', +e.dataset.setV === v));
+    $$('[data-seg]', root).forEach(e => e.classList.toggle('lit', +e.dataset.seg <= v));
+    $$('.spin', root).forEach(e => e.style.animationDuration = Math.max(.25, 2 - v / 50) + 's');
+    $$('[data-arc]', root).forEach(e => e.setAttribute('stroke-dasharray', `${v} 100`));
+    $$('[data-knob]', root).forEach(e => e.setAttribute('transform', `rotate(${v * 3.6} 100 100)`));
+    $$('[data-dial]', root).forEach(e => { e.setAttribute('aria-valuenow', v); e.setAttribute('aria-valuetext', v ? v + '%' : 'Off') });
+    if (!root.boost) $$('[data-boost-label]', root).forEach(e => e.textContent = `100% for 30 s, then back to ${v}%`);
+  }
+
+  function stopBoost(root, restore) {
+    if (!root.boost) return;
+    clearInterval(root.boost);
+    root.boost = null;
+    const b = root.querySelector('[data-boost]');
+    b.setAttribute('aria-pressed', 'false');
+    b.style.removeProperty('--b');
+    setFan(root, restore ? root.prev : +root.dataset.v);
+  }
+
+  for (const root of $$('[data-fan]')) {
+    setFan(root, +root.dataset.v);
+    root.addEventListener('input', e => { stopBoost(root, false); setFan(root, +e.target.value) });
+    root.addEventListener('click', e => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      const v = +root.dataset.v;
+      if (t.dataset.setV) setFan(root, +t.dataset.setV);
+      if (t.dataset.seg) setFan(root, +t.dataset.seg);
+      if (t.dataset.step) setFan(root, v + +t.dataset.step);
+      if (t.hasAttribute('data-power')) setFan(root, v ? 0 : +root.dataset.last || 40);
+      if (t.hasAttribute('data-boost')) {
+        if (root.boost) return stopBoost(root, true);
+        root.prev = v;
+        let left = 30;
+        const label = t.querySelector('[data-boost-label]');
+        const tick = () => {
+          label.textContent = `Back to ${root.prev}% in ${left} s · tap to stop`;
+          t.style.setProperty('--b', (30 - left) / 30 * 100 + '%');
+          if (left-- <= 0) stopBoost(root, true);
+        };
+        setFan(root, 100);
+        t.setAttribute('aria-pressed', 'true');
+        root.boost = setInterval(tick, 1000);
+        tick();
+      }
+    });
+  }
+
+  // F03: drag round the ring; holding past the top sticks at 0 or 100 instead of wrapping.
+  for (const dial of $$('[data-dial]')) {
+    const root = dial.closest('[data-fan]');
+    const fromPointer = e => {
+      const r = dial.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      let v = ((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360) / 3.6;
+      const cur = +root.dataset.v;
+      if (cur > 75 && v < 25) v = 100; else if (cur < 25 && v > 75) v = 0;
+      setFan(root, v);
+    };
+    dial.addEventListener('pointerdown', e => { dial.setPointerCapture(e.pointerId); fromPointer(e) });
+    dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) fromPointer(e) });
+    dial.addEventListener('keydown', e => {
+      const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+      const v = +root.dataset.v;
+      if (step) setFan(root, v + step);
+      else if (e.key === 'Home') setFan(root, 0);
+      else if (e.key === 'End') setFan(root, 100);
+      else return;
+      e.preventDefault();
+    });
+  }
+
+  // F06: 15×15 LED fan, three tapered blades.
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const svg of $$('.matrix')) {
+    const root = svg.closest('[data-fan]'), dots = [];
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x * 12 + 6); c.setAttribute('cy', y * 12 + 6); c.setAttribute('r', 4.2);
+      svg.append(c);
+      dots.push({ c, r: Math.hypot(x - 7, y - 7), a: Math.atan2(y - 7, x - 7) * 180 / Math.PI });
+    }
+    let rot = 0, then = performance.now();
+    const draw = now => {
+      rot += (now - then) / 1000 * +root.dataset.v * 4;
+      then = now;
+      for (const d of dots) d.c.classList.toggle('on', d.r < 1.5 || (d.r <= 7.2 && (((d.a - rot) % 120) + 120) % 120 < 50 - d.r * 4));
+      if (!still) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
+
+  // One pick per set; kept in memory when storage is unavailable (file preview).
+  const picks = {};
+  for (const set of $$('section.set')) try { picks[set.dataset.set] = localStorage.getItem('kmmx-pick-' + set.dataset.set) } catch {}
+  function showPicks() {
+    const text = [];
+    for (const set of $$('section.set')) {
+      const id = picks[set.dataset.set];
+      set.querySelectorAll('article').forEach(a => {
+        a.classList.toggle('chosen', a.dataset.id === id);
+        a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+      });
+      const chosen = set.querySelector('article.chosen h3');
+      if (chosen) text.push(id + ' ' + chosen.textContent);
+    }
+    document.getElementById('picked').textContent = text.length ? 'Picked: ' + text.join(', ') + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const article = b.closest('article'), set = article.closest('section').dataset.set;
+    picks[set] = article.dataset.id;
+    try { localStorage.setItem('kmmx-pick-' + set, article.dataset.id) } catch {}
+    showPicks();
+  });
+  showPicks();
+</script>
+</body>
+</html>

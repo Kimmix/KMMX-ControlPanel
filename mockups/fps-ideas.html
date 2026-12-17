@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · FPS graph ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(16px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:active { transform: scale(.97) }
+  @media (hover:hover) { button:hover { filter: brightness(1.24) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg, canvas { display: block; flex-shrink: 0 }
+  [hidden] { display: none !important }
+  .icon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .group { display: flex; align-items: center; gap: 10px }
+  .round { display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 46px; height: 46px; flex: none; background: var(--tile) }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+
+  /* Picker page chrome (same as header-ideas.html) */
+  .top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; max-width: 1180px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  .top > .group { flex-wrap: wrap }
+  .seg { display: flex; background: var(--tile); border-radius: 40px; padding: 4px }
+  .seg button, .tool { height: 38px; padding: 0 16px; border-radius: 40px; color: var(--soft); font-size: 14px }
+  .seg [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .tool { background: var(--tile) }
+  .list { display: grid; gap: 22px; max-width: 1180px; margin: auto }
+  article { border: 1px solid var(--line); border-radius: 30px; overflow: hidden }
+  article.chosen { border-color: var(--accent) }
+  .stage { background: var(--base) }
+  .frame { container-type: inline-size; max-width: 1180px; margin: auto; padding: 0 20px 20px; transition: max-width .3s }
+  .phone .frame { max-width: 390px }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line); background: #0d0d10 }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 280px }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* The header now in nothing-mockup.html */
+  .hd { --u: 2.8px; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 96px; border-bottom: 1px solid var(--line) }
+  .lockup { display: flex; align-items: center; gap: calc(3 * var(--u)); position: relative }
+  .logo { width: calc(45 * var(--u)); color: var(--paper) }
+  .mark { width: calc(11 * var(--u)); color: var(--paper) }
+  .logo circle:last-child { animation: pulse 1.6s infinite }
+  .offline .logo circle:last-child { fill: var(--muted); animation: none }
+  @keyframes pulse { 50% { opacity: .3 } }
+  .hd > .group { position: relative }
+  .device { display: flex; align-items: center; gap: 12px; height: 54px; border-radius: 20px; padding: 0 18px 0 16px; background: var(--tile); text-align: left; white-space: nowrap }
+  .device b { display: block; font: 14px var(--mono); letter-spacing: .02em; font-weight: 400 }
+  .device small { color: var(--soft); font-size: 12px }
+  .bars { width: 20px; height: 18px; fill: var(--accent) }
+  .bars rect { transition: opacity .2s }
+  .offline .bars { fill: var(--muted) }
+  .offline .bars rect + rect { opacity: .3 }
+  .page { display: grid; grid-template-columns: 41fr 56fr; gap: 24px; margin-top: 20px; opacity: .45 }
+  .page i { height: 70px; border-radius: 24px; background: var(--tile) }
+
+  /* 01 Original sparkline, restyled */
+  .bg-graph { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .4;
+    mask: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent, #000 30%); mask-composite: intersect }
+  /* 02 LED columns behind the header */
+  .bg-dots { opacity: .35 }
+
+  /* 04 Graph strip as the header border */
+  .v4 { border-bottom: 0; flex-wrap: wrap; padding-top: 14px }
+  .strip { flex: 1 0 100%; min-width: 0; display: flex; align-items: center; gap: 14px; height: 30px; margin-bottom: 4px }
+  .strip canvas { flex: 1; height: 24px; min-width: 0 }
+  .strip span { min-width: 7ch; text-align: right }
+
+  /* 05 Preview caption */
+  .preview { position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 220px; margin-top: 20px; border: 1px solid var(--line); border-radius: 34px; overflow: hidden;
+    background: radial-gradient(circle, #ffffff1a 1.3px, transparent 1.7px) center/9px 9px, var(--card) }
+  .caption { display: flex; align-items: center; justify-content: space-between; padding: 14px 15px 0 25px }
+  .caption > span { display: flex; align-items: center; gap: 10px }
+  .caption > span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent) }
+  .caption canvas { width: 84px; height: 16px }
+  .preview .round { background: var(--raised); width: 44px; height: 44px }
+  .readout { justify-self: center; padding-bottom: 20px; font-size: 14px; color: var(--soft) }
+
+  /* 06 Dashboard tile */
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; max-width: 470px }
+  .tile { display: grid; gap: 18px; padding: 22px 23px; border-radius: 28px; background: var(--tile); font-size: 18px; letter-spacing: -.4px; min-width: 0 }
+  .tile .row { display: flex; justify-content: space-between; align-items: center }
+  .tile canvas { width: 100%; height: 34px }
+  .tile b { font: 17px var(--mono); font-weight: 400 }
+  .switch { width: 46px; height: 26px; border-radius: 36px; background: var(--accent); padding: 4px }
+  .switch::after { content: ""; display: block; width: 18px; height: 18px; background: var(--paper); border-radius: 50%; transform: translateX(20px) }
+
+  /* 07 Dot-matrix number */
+  .counter { display: flex; align-items: end; gap: 8px }
+  .digits { height: calc(7 * var(--u)); color: var(--paper) }
+  .digits.low { color: var(--accent) }
+  .counter .mono { font-size: 11px; line-height: 1 }
+
+  /* 08 Settings card */
+  .card { display: grid; gap: 14px; margin-top: 20px; max-width: 640px; padding: 24px; border-radius: 28px; background: var(--tile) }
+  .card h3 { font-size: 1.05rem; font-weight: 400 }
+  .card canvas { width: 100%; height: 150px }
+  .card p { color: var(--soft); font-size: .875rem }
+  .stats { display: flex; gap: 9px; flex-wrap: wrap; margin: 0 }
+  .stats > div { background: var(--base); border-radius: 14px; padding: 10px 13px; flex: 1 1 auto }
+  .stats dt { color: var(--soft); font-size: .8rem }
+  .stats dd { margin: 4px 0 0; font: .9rem var(--mono) }
+
+  @container (max-width: 500px) {
+    .hd { --u: calc(91px / 45); min-height: 72px }
+    .device { height: 46px; padding: 0 14px; gap: 10px }
+    .page { grid-template-columns: 1fr }
+    .page i + i { display: none }
+    .hide-sm { display: none }
+    .preview { min-height: 190px; border-radius: 26px }
+    .caption { padding-left: 19px }
+    .quick { gap: 10px }
+    .tile { padding: 16px; gap: 14px; font-size: 16px }
+    .card { padding: 16px }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.7 2.6 2 .9 2.5-1.1 2.1 3.5-2 2.1v4l2 2.1-2.1 3.5-2.5-1.1-2 .9L14 22h-4l-.7-2.6-2-.9-2.5 1.1-2.1-3.5 2-2.1v-4l-2-2.1 2.1-3.5 2.5 1.1 2-.9Z"/></symbol>
+  <symbol id="expandIcon" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+</svg>
+<template id="tpl-lockup"><span class="lockup"><svg class="mark" viewBox="0 0 11 9" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span></template>
+<template id="tpl-device"><button class="device dev"><svg class="bars" viewBox="0 0 20 18" aria-hidden="true"><rect y="13" width="3.5" height="5" rx="1"/><rect x="5.5" y="9" width="3.5" height="9" rx="1"/><rect x="11" y="5" width="3.5" height="13" rx="1"/><rect x="16.5" width="3.5" height="18" rx="1"/></svg><span><b>KMMX V4</b><small data-on="Connected" data-off="Disconnected"></small></span></button></template>
+<template id="tpl-gear"><button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button></template>
+
+<div class="top">
+  <div>
+    <h1>FPS graph ideas</h1>
+    <p>Live demo data at 4 readings a second, like the Display FPS notification. <span id="picked"></span></p>
+  </div>
+  <div class="group">
+    <div class="seg" role="group" aria-label="Preview width">
+      <button aria-pressed="true" data-view="desktop">Desktop</button>
+      <button aria-pressed="false" data-view="phone">Phone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Connection">
+      <button aria-pressed="true" data-link="on">Connected</button>
+      <button aria-pressed="false" data-link="off">Offline</button>
+    </div>
+    <button class="tool" id="dip">Drop frames</button>
+  </div>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="frame">
+  <header class="hd"><canvas class="bg-graph" data-draw="line" aria-hidden="true"></canvas><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">01</span><h2>Sparkline behind header</h2><p>The original graph, back where it was: a faded line and fill behind the header, with the reading at the top right. Now in the accent pink.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="02"><div class="stage"><div class="frame">
+  <header class="hd"><canvas class="bg-graph bg-dots" data-draw="dots" data-pitch="7" aria-hidden="true"></canvas><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">02</span><h2>LED columns behind header</h2><p>Same spot, but each reading is a column of dots, like an equaliser on the panel. Full columns mean on target; dropped frames show as short red columns.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="03"><div class="stage"><div class="frame">
+  <header class="hd"><slot data-use="lockup"></slot><div class="group"><slot data-use="device" data-fps-bars></slot><slot data-use="gear"></slot></div></header>
+  <div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">03</span><h2>Signal bars = FPS</h2><p>No graph. The four bars in the device button show render health (4 bars on target, fewer when frames drop) and the status line reads "58 / 60 fps".</p><button class="pick">Pick</button></div></article>
+
+<article data-id="04"><div class="stage"><div class="frame">
+  <header class="hd v4"><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div>
+    <div class="strip"><canvas data-draw="dots" data-pitch="4" aria-hidden="true"></canvas><span class="mono" data-fps="{fps} fps"></span></div>
+  </header>
+  <div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">04</span><h2>Graph as the header line</h2><p>The header's bottom border becomes a thin LED strip that scrolls with the readings, with the number at its end.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="05"><div class="stage"><div class="frame">
+  <header class="hd"><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <div class="preview">
+    <div class="caption"><span class="mono"><span data-fps="{fps} fps" data-none="Half-face preview"></span><canvas data-draw="dots" data-pitch="4" aria-hidden="true"></canvas></span><button class="round" aria-label="Expand preview"><svg class="icon" style="width:19px"><use href="#expandIcon"/></svg></button></div>
+    <div></div><div class="readout">Neutral · Lip sync</div>
+  </div>
+</div></div><div class="meta"><span class="num">05</span><h2>In the preview caption</h2><p>The live preview's label shows the panel's real frame rate with a tiny LED graph, since that is the display being measured. Falls back to "Half-face preview" offline.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="06"><div class="stage"><div class="frame">
+  <header class="hd"><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <div class="quick">
+    <div class="tile"><div class="row"><svg class="icon" viewBox="0 0 32 32" style="width:34px;height:32px" stroke-linecap="round"><path stroke-width="2.6" d="M2 14v4m4.7-9v14m4.7-19v24M16 11v10m4.7-15v20m4.6-15v10m4.7-7v4"/></svg><span class="switch"></span></div>Lip sync</div>
+    <div class="tile"><div class="row"><span>Display</span><b data-fps="{fps}" data-none="--"></b></div><canvas data-draw="dots" data-pitch="5" aria-hidden="true"></canvas></div>
+  </div>
+</div></div><div class="meta"><span class="num">06</span><h2>Dashboard tile</h2><p>A tile in the dashboard beside the quick toggles: the number up top, a 30-second LED graph below.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="07"><div class="stage"><div class="frame">
+  <header class="hd"><slot data-use="lockup"></slot><div class="group">
+    <div class="counter"><svg class="digits" aria-hidden="true"></svg><span class="mono hide-sm" data-fps="/ {target}&#10;fps" data-none="fps" style="white-space:pre"></span></div>
+    <slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">07</span><h2>Dot-matrix counter</h2><p>Just the number, drawn in the same dots as KMMX, next to the device button. Turns pink when frames drop.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="08"><div class="stage"><div class="frame">
+  <header class="hd"><slot data-use="lockup"></slot><div class="group"><slot data-use="device"></slot><slot data-use="gear"></slot></div></header>
+  <section class="card">
+    <h3>Display performance</h3>
+    <canvas data-draw="chart" aria-hidden="true"></canvas>
+    <dl class="stats"><div><dt>Now</dt><dd data-stat="now"></dd></div><div><dt>Average</dt><dd data-stat="avg"></dd></div><div><dt>Lowest</dt><dd data-stat="min"></dd></div><div><dt>Target</dt><dd data-stat="target"></dd></div></dl>
+    <p>Last 30 seconds of HUB75 render rate. The dashed line is the panel's target.</p>
+  </section>
+</div></div><div class="meta"><span class="num">08</span><h2>Settings card</h2><p>The full chart lives in Settings › Device information, with target line and stats. The header stays clean.</p><button class="pick">Pick</button></div></article>
+
+</div>
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ACCENT = css('--accent');
+
+  for (const slot of $$('slot[data-use]')) {
+    const part = document.getElementById('tpl-' + slot.dataset.use).content.cloneNode(true);
+    if ('fpsBars' in slot.dataset) part.querySelector('small').dataset.fps = '{fps} / {target} fps';
+    slot.replaceWith(part);
+  }
+
+  // Dot lettering and mark copied from nothing-mockup.html.
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  const MARK = ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P'];
+  function dot(svg, x, y, radius, color) {
+    const circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', x);
+    circle.setAttribute('cy', y);
+    circle.setAttribute('r', radius);
+    circle.setAttribute('fill', color);
+    svg.append(circle);
+  }
+  for (const logo of $$('.logo')) {
+    let offset = .5;
+    for (const letter of 'KMMX') {
+      letters[letter].forEach((row, y) => [...row].forEach((value, x) => { if (+value) dot(logo, x + offset, y + .5, .424, 'currentColor') }));
+      offset += letters[letter][0].length + 2;
+    }
+    dot(logo, 43, 7.5, 1.5, 'var(--accent)');
+  }
+  for (const mark of $$('.mark')) {
+    MARK.forEach((row, y) => [...row].forEach((value, x) => { if (value !== '.') dot(mark, x + .5, y + .5, .424, value === 'W' ? 'currentColor' : 'var(--accent)') }));
+  }
+
+  // 5×7 digits for the counter, on the same dot pitch as the wordmark.
+  const DIGITS = {
+    0:['01110','10001','10011','10101','11001','10001','01110'], 1:['00100','01100','00100','00100','00100','00100','01110'],
+    2:['01110','10001','00001','00010','00100','01000','11111'], 3:['11111','00010','00100','00010','00001','10001','01110'],
+    4:['00010','00110','01010','10010','11111','00010','00010'], 5:['11111','10000','11110','00001','00001','10001','01110'],
+    6:['00110','01000','10000','11110','10001','10001','01110'], 7:['11111','00001','00010','00100','01000','01000','01000'],
+    8:['01110','10001','10001','01110','10001','10001','01110'], 9:['01110','10001','10001','01111','00001','00010','01100'],
+    '-':['00000','00000','00000','11111','00000','00000','00000']
+  };
+  function drawDigits(svg, text) {
+    const width = text.length * 6 - 1;
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', `0 0 ${width} 7`);
+    svg.style.width = `calc(${width} * var(--u))`;
+    [...text].forEach((char, n) => DIGITS[char].forEach((row, y) => [...row].forEach((bit, x) => {
+      if (+bit) dot(svg, n * 6 + x + .5, y + .5, .424, 'currentColor');
+    })));
+  }
+
+  // Demo feed: Display FPS notifies [measured, target] every 250 ms; keep 30 s like src/core/fps-graph.js.
+  const MAX = 120;
+  const history = [];
+  let target = 60, dip = 0, online = true;
+  function sample() {
+    if (!dip && Math.random() < .005) dip = 6 + Math.floor(Math.random() * 14);
+    const last = history.at(-1) ?? target;
+    let next = dip ? 36 + Math.random() * 12 : target - Math.abs(Math.random() * 2.4 - .4);
+    if (dip) dip--;
+    next = Math.round(last + (next - last) * .6);
+    history.push(Math.max(0, Math.min(255, next)));
+    if (history.length > MAX) history.shift();
+  }
+  for (let i = 0; i < MAX; i++) sample();
+
+  const low = value => value < target * .85;
+  function prep(canvas) {
+    const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return null;
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return {ctx, w, h};
+  }
+  // Original look: line + soft fill, newest reading on the right.
+  function drawLine(canvas) {
+    const view = prep(canvas);
+    if (!view || !history.length) return;
+    const {ctx, w, h} = view;
+    const top = Math.max(target || 60, ...history) * 1.1;
+    const step = w / (MAX - 1), offset = w - (history.length - 1) * step;
+    ctx.beginPath();
+    history.forEach((fps, i) => ctx.lineTo(offset + i * step, h - fps / top * h));
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.lineTo(w, h); ctx.lineTo(offset, h);
+    ctx.fillStyle = ACCENT + '22'; ctx.fill();
+    ctx.fillStyle = ACCENT; ctx.font = '11px ' + css('--mono'); ctx.textAlign = 'right';
+    ctx.fillText(history.at(-1) + ' fps', w - 4, 14);
+  }
+  // LED look: one dot column per reading, newest on the right; full column = on target.
+  function drawDots(canvas) {
+    const view = prep(canvas);
+    if (!view) return;
+    const {ctx, w, h} = view, pitch = Math.max(+canvas.dataset.pitch || 5, w / MAX); // 30 s always spans the width
+    const cols = Math.floor(w / pitch), rows = Math.max(1, Math.floor(h / pitch));
+    const left = w - cols * pitch, top = (h - rows * pitch) / 2;
+    for (let c = 0; c < cols; c++) {
+      const value = history[history.length - cols + c];
+      const lit = value == null ? 0 : Math.max(1, Math.round(Math.min(1, value / target) * rows));
+      for (let r = 0; r < rows; r++) {
+        const on = r < lit;
+        ctx.fillStyle = on ? (low(value) ? ACCENT : '#fff') : '#ffffff1c';
+        ctx.beginPath();
+        ctx.arc(left + (c + .5) * pitch, top + (rows - r - .5) * pitch, pitch * (on ? .36 : .2), 0, 7);
+        ctx.fill();
+      }
+    }
+  }
+  // Settings chart: line, target dashes and a few gridlines.
+  function drawChart(canvas) {
+    const view = prep(canvas);
+    if (!view) return;
+    const {ctx, w, h} = view, pad = 30, top = Math.max(target, ...history, 1) * 1.15;
+    const y = value => h - 6 - value / top * (h - 16);
+    ctx.font = '11px ' + css('--mono'); ctx.fillStyle = css('--soft'); ctx.textAlign = 'left';
+    for (const mark of [0, Math.round(target / 2), target]) {
+      ctx.fillText(mark, 0, y(mark) + 4);
+      ctx.fillStyle = '#ffffff14'; ctx.fillRect(pad, y(mark), w - pad, 1); ctx.fillStyle = css('--soft');
+    }
+    if (!history.length) { ctx.textAlign = 'center'; ctx.fillText('No device data', (w + pad) / 2, h / 2); return }
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, y(target)); ctx.lineTo(w, y(target)); ctx.stroke(); ctx.setLineDash([]);
+    const step = (w - pad) / (MAX - 1), offset = w - (history.length - 1) * step;
+    ctx.beginPath();
+    history.forEach((fps, i) => ctx.lineTo(offset + i * step, y(fps)));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    history.forEach((fps, i) => { if (low(fps)) { ctx.fillStyle = ACCENT; ctx.beginPath(); ctx.arc(offset + i * step, y(fps), 2.5, 0, 7); ctx.fill() } });
+  }
+  const painters = {line: drawLine, dots: drawDots, chart: drawChart};
+
+  function render() {
+    const now = history.at(-1);
+    const live = online && now != null; // connected, and the first reading has arrived
+    for (const canvas of $$('canvas[data-draw]')) {
+      canvas.hidden = !online && canvas.dataset.draw !== 'chart';
+      if (!canvas.hidden) painters[canvas.dataset.draw](canvas);
+    }
+    // Readouts: fall back to the plain status when there is no device data.
+    for (const el of $$('[data-fps]')) {
+      el.textContent = live ? el.dataset.fps.replace('{fps}', now).replace('{target}', target) : (el.dataset.none ?? el.dataset.off ?? '');
+    }
+    const bars = live ? (now >= target * .95 ? 4 : now >= target * .8 ? 3 : now >= target * .6 ? 2 : 1) : 4;
+    for (const small of $$('[data-fps-bars], small[data-fps]')) {
+      small.closest('.device').querySelectorAll('rect').forEach((rect, i) => rect.style.opacity = live && i >= bars ? .25 : '');
+    }
+    for (const svg of $$('.digits')) {
+      drawDigits(svg, live ? String(now) : '--');
+      svg.classList.toggle('low', live && low(now));
+    }
+    const stats = {now: now + ' fps', avg: Math.round(history.reduce((a, b) => a + b, 0) / (history.length || 1)) + ' fps', min: Math.min(...history) + ' fps', target: target + ' fps'};
+    for (const dd of $$('[data-stat]')) dd.textContent = live ? stats[dd.dataset.stat] : '–';
+  }
+  setInterval(() => { if (online && !document.hidden) { sample(); render() } }, 250);
+
+  function press(group, button) { group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button))) }
+  function setOnline(on) {
+    online = on;
+    if (!on) history.length = 0; // fps-graph.js clears its history on disconnect
+    document.body.classList.toggle('offline', !on);
+    $$('[data-on]').forEach(el => el.textContent = on ? el.dataset.on : el.dataset.off);
+    $$('[data-link]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.link === 'on') === on)));
+    render();
+  }
+  $$('[data-view]').forEach(b => b.onclick = () => { press(b.parentElement, b); document.body.classList.toggle('phone', b.dataset.view === 'phone'); setTimeout(render, 320) });
+  $$('[data-link]').forEach(b => b.onclick = () => setOnline(b.dataset.link === 'on'));
+  $$('.dev').forEach(b => b.onclick = () => setOnline(!online));
+  document.getElementById('dip').onclick = () => { if (!online) setOnline(true); dip = 12 };
+  new ResizeObserver(render).observe(document.querySelector('.list'));
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-fps-pick', id) } catch {}
+    showPick(id);
+  });
+  setOnline(true);
+  try { showPick(localStorage.getItem('kmmx-fps-pick')) } catch { showPick(null) }
+</script>
+</body>
+</html>

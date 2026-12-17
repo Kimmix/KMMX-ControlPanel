@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Transitions and motion</title>
+<style>
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  /* Dot size for the dot dissolve mask; registered so it can be animated. */
+  @property --r { syntax: '<length>'; inherits: false; initial-value: 8px }
+  @property --wave { syntax: '<length-percentage>'; inherits: false; initial-value: 200% }
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --inner: 16px; --inner-sm: 10px;
+    --body: "Space Grotesk", Arial, sans-serif;
+    --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body);
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box; scrollbar-width: none }
+  ::-webkit-scrollbar { display: none }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(14px, 4vw) 64px }
+  button, select { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; touch-action: manipulation }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+
+  /* Picker page chrome, as in head-icon-ideas.html. */
+  .top { max-width: 1240px; margin: 0 auto 22px }
+  .top a { color: var(--soft); font-size: 14px }
+  .top h1 { margin-top: 10px; font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px; max-width: 72ch }
+  .bar { max-width: 1240px; margin: 0 auto 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; border-radius: var(--inner); background: var(--tile) }
+  .bar label { display: flex; align-items: center; gap: 10px; font: 13px var(--mono); color: var(--soft) }
+  .bar select { height: 40px; padding: 0 12px; border-radius: var(--inner-sm); background: var(--raised) }
+  .bar button { height: 40px; padding: 0 16px; border-radius: var(--inner-sm); background: var(--raised); font-size: 14px }
+  .bar button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .bar .note { flex: 1 1 100%; font-size: 13px; color: var(--accent) }
+  .list { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 22px }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 22px; display: grid; justify-items: center; gap: 14px; background: var(--base) }
+  .replay { height: 36px; padding: 0 14px; border-radius: var(--inner-sm); background: var(--raised); font-size: 13px }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h3 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .meta .spec { font: 11px var(--mono); color: var(--muted) }
+  .pick { height: 40px; padding: 0 18px; border-radius: var(--inner-sm); background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* A small phone running a trimmed copy of the control panel. */
+  .screen { position: relative; width: 210px; height: 380px; border: 1px solid var(--line); border-radius: 28px; overflow: hidden; background: var(--base); font-size: 11px }
+  .page { position: absolute; inset: 0; padding: 14px 12px; display: grid; align-content: start; gap: 8px; background: var(--base) }
+  .page header { display: flex; align-items: center; gap: 6px; min-height: 30px }
+  .logo { font: 700 13px var(--mono); letter-spacing: .08em; margin-right: auto }
+  .chip { height: 26px; padding: 0 8px; border-radius: 8px; background: var(--tile); font: 10px var(--mono); display: flex; align-items: center; gap: 5px }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent) }
+  .gear { width: 28px; height: 28px; border-radius: 8px; background: var(--tile); display: grid; place-items: center }
+  .face { height: 112px; border-radius: 12px; background: var(--card); color: var(--accent); display: grid; place-items: center }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  .tiles span { height: 54px; padding: 8px; border-radius: 12px; background: var(--tile); display: flex; align-items: end }
+  .tiles span:first-child { background: var(--paper); color: var(--ink) }
+  .back { height: 28px; display: flex; align-items: center; gap: 4px; font: 10px var(--body); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  .page h2 { font-size: 22px; font-weight: 400; letter-spacing: -.03em; margin-bottom: 4px }
+  .rows span { display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 10px; background: var(--tile); margin-bottom: 5px }
+  .scrim { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: #050508b8 }
+  .popup { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--tile); display: grid; gap: 8px }
+  .popup small { font: 9px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
+  .popup strong { font-size: 18px; font-weight: 400 }
+  .popup .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px }
+  .popup button { height: 32px; border-radius: 8px; text-align: center; background: var(--raised) }
+  .popup button:first-child { background: var(--accent); color: var(--ink) }
+  /* Dot grid (--grid cell, --r dot radius) intersected with an optional sweep layer (ripple, scan, sparkle). */
+  .dotmask {
+    mask-image: radial-gradient(circle, #000 var(--r), #0000 calc(var(--r) + .5px)), var(--sweep, linear-gradient(#000, #000));
+    mask-size: var(--grid, 8px) var(--grid, 8px), var(--sweep-size, 100% 100%);
+    mask-repeat: repeat, var(--sweep-repeat, no-repeat);
+    mask-position: 0 0, 0 0;
+    mask-composite: intersect;
+  }
+  /* Accent dots that show through first, for the accent flash variant. */
+  .popup { position: relative }
+  .page::after, .popup::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, var(--accent) 2.6px, #0000 3.1px) 0 0 / var(--grid, 8px) var(--grid, 8px) }
+  .group { max-width: 1240px; margin: 0 auto 14px; font: 12px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
+  .group ~ .group { margin-top: 44px }
+  [hidden] { display: none !important }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="index.html">← Design library</a>
+  <h1>Transitions and motion</h1>
+  <p>Ways to move between the home page, Settings and the device popup. The control panel now uses the coarse sparkle (D11); the other tweaks vary the grid, timing and shape. Each phone is live: tap the gear, the back link, or the connection chip. Play runs the same sequence on every phone at once; slow it down to see the steps.</p>
+</header>
+<section class="bar" aria-label="Playback">
+  <button id="play-all" aria-pressed="false">Play all</button>
+  <label>Speed <select id="speed"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></label>
+  <label>Old page <select id="old-page"><option value="stay">Stays underneath</option><option value="vanish">Vanishes (mockup now)</option></select></label>
+  <p class="note" id="reduced-note" hidden>Your system asks for reduced motion, so the control panel will always switch instantly. Play here still runs, so you can compare.</p>
+</section>
+<h2 class="group">Dot dissolve tweaks</h2>
+<main class="list" id="tweaks"></main>
+<h2 class="group">All styles</h2>
+<section class="list" id="list"></section>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const curve = 'cubic-bezier(.2,.7,.2,1)'; // the curve the mode switch already uses in nothing-mockup.html
+  const ms = n => n / +$('#speed').value;
+
+  // Each option gives page keyframes (dir 1 = forward, -1 = back) and popup keyframes.
+  // inn and out run together; out may be null when the old page just stays underneath.
+  const options = [
+    {num: 'M01', title: 'Instant', text: 'Nothing moves; fastest, and what reduced motion falls back to.',
+      spec: '0 ms', page: () => ({time: 0}), popup: () => ({time: 0})},
+    {num: 'M02', title: 'Crossfade', text: 'Old page fades out while the new one fades in. Calm and neutral; no sense of direction.',
+      spec: 'pages 200 ms · popup 160 ms · ease',
+      page: () => ({time: 200, ease: 'ease', inn: [{opacity: 0}, {opacity: 1}], out: [{opacity: 1}, {opacity: 0}]}),
+      popup: () => ({time: 160, ease: 'ease', inn: [{opacity: 0}, {opacity: 1}]})},
+    {num: 'M03', title: 'Push', text: 'Settings slides in from the right and back slides it away; the popup rises from the bottom like a sheet. Clearest sense of depth.',
+      spec: 'pages 320 ms · popup 300 ms · ease-out',
+      page: dir => ({time: 320, ease: curve,
+        inn: [{transform: `translateX(${dir * 100}%)`}, {transform: 'none'}],
+        out: [{transform: 'none', opacity: 1}, {transform: `translateX(${-dir * 30}%)`, opacity: .4}]}),
+      popup: () => ({time: 300, ease: curve, inn: [{transform: 'translateY(140%)'}, {transform: 'none'}]})},
+    {num: 'M04', title: 'Zoom', text: 'The new page grows in slightly as the old one fades back, like opening an app on Android. Soft, modern.',
+      spec: 'pages 260 ms · popup 220 ms · ease-out',
+      page: dir => ({time: 260, ease: curve,
+        inn: [{transform: `scale(${dir > 0 ? .92 : 1.06})`, opacity: 0}, {transform: 'none', opacity: 1}],
+        out: [{transform: 'none', opacity: 1}, {transform: `scale(${dir > 0 ? 1.04 : .94})`, opacity: 0}]}),
+      popup: () => ({time: 220, ease: curve, inn: [{transform: 'scale(.88)', opacity: 0}, {transform: 'none', opacity: 1}]})},
+    {num: 'M05', title: 'Dot dissolve', text: 'The new page appears through a dot grid whose dots grow in steps, matching the 9×9 dot icons. Most on-brand; a little slower.',
+      spec: 'pages 360 ms · popup 300 ms · 6 steps',
+      page: () => ({time: 360, ease: 'steps(6, end)', mask: true, inn: [{'--r': '0px'}, {'--r': '6px'}]}),
+      popup: () => ({time: 300, ease: 'steps(6, end)', mask: true, inn: [{'--r': '0px'}, {'--r': '6px'}]})},
+    {num: 'M06', title: 'Scan wipe', text: 'The new page is drawn in row by row like the splash LED scan: top down going forward, bottom up going back.',
+      spec: 'pages 300 ms · popup 240 ms · 12 steps',
+      page: dir => ({time: 300, ease: 'steps(12, end)',
+        inn: [{clipPath: dir > 0 ? 'inset(0 0 100% 0)' : 'inset(100% 0 0 0)'}, {clipPath: 'inset(0)'}]}),
+      popup: () => ({time: 240, ease: 'steps(8, end)', inn: [{clipPath: 'inset(50% 0 50% 0)'}, {clipPath: 'inset(0)'}]})}
+  ];
+
+  // Face preview stand-in: two eyes and a smile in dots.
+  const faceDots = [[3,2],[4,2],[11,2],[12,2],[3,3],[4,3],[11,3],[12,3],[4,6],[5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[11,6]]
+    .map(([x, y]) => `<circle cx="${x + .5}" cy="${y + .5}" r=".42"/>`).join('');
+  const phone = `<div class="screen">
+    <section class="page home">
+      <header><span class="logo">KMMX</span><button class="chip">Connected</button>
+        <button class="gear" aria-label="Settings"><svg width="14" height="14" viewBox="0 0 9 9" fill="currentColor"><circle cx="4.5" cy="1" r=".6"/><circle cx="4.5" cy="8" r=".6"/><circle cx="1" cy="4.5" r=".6"/><circle cx="8" cy="4.5" r=".6"/><circle cx="4.5" cy="4.5" r="1.6"/></svg></button></header>
+      <div class="face"><svg width="144" height="72" viewBox="0 0 16 8" fill="currentColor" aria-hidden="true">${faceDots}</svg></div>
+      <div class="tiles"><span>Lip sync</span><span>Fan</span><span>Glitch</span><span>Head</span></div>
+    </section>
+    <section class="page settings" hidden>
+      <header><button class="back">‹ Back</button></header>
+      <h2>Settings</h2>
+      <div class="rows"><span>Face</span><span>Lip sync</span><span>Fan</span><span>Motion</span><span>Display</span><span>Device</span></div>
+    </section>
+    <div class="scrim" hidden><div class="popup" role="dialog" aria-label="Device connection"><small>Device connection</small><strong>Connected</strong>
+      <div class="row"><button>Restart</button><button>Close</button></div></div></div>
+  </div>`;
+
+  // Dot dissolve tweaks. o is the tap point ({x, y} in px) inside the element that appears.
+  const grow = (r = 6) => [{'--r': '0px'}, {'--r': r + 'px'}];
+  const dot = (time, ease, more) => ({time, ease, mask: true, inn: grow(), ...more});
+  // Sparkle: one canvas tile per step, each lighting more cells in a fixed random order; tiles line up with the dot grid.
+  const sparkleTiles = (cell, steps) => {
+    const n = 12, order = Array.from({length: n * n}, () => Math.random());
+    return Array.from({length: steps + 1}, (_, k) => {
+      const c = document.createElement('canvas'); c.width = c.height = n * cell;
+      const g = c.getContext('2d');
+      order.forEach((t, i) => { if (t < k / steps) g.fillRect(i % n * cell, Math.floor(i / n) * cell, cell, cell); });
+      return `url(${c.toDataURL()})`;
+    });
+  };
+  // small: dot radius while sparkling; full: radius that covers a whole cell.
+  const sparkleMotion = (time, tiles, cell, small, full) => dot(time, 'linear', {inn: tiles.map((s, i) => ({'--sweep': s, '--r': i < tiles.length - 1 ? small : full})),
+    vars: {'--grid': cell + 'px', '--sweep-size': `${cell * 12}px ${cell * 12}px`, '--sweep-repeat': 'repeat'}});
+  const fine = sparkleTiles(8, 6), coarse = sparkleTiles(14, 4);
+  const ripple = (time, o) => dot(time, curve, {inn: [{'--wave': '0%', '--r': '2px'}, {'--wave': '125%', '--r': '6px'}],
+    vars: {'--ox': o.x, '--oy': o.y, '--sweep': 'radial-gradient(circle at var(--ox) var(--oy), #000 calc(var(--wave) - 25%), #0000 var(--wave))'}});
+  const scan = (time, to) => dot(time, 'steps(10, end)', {inn: [{'--wave': '0%', '--r': '1.5px'}, {'--wave': '120%', '--r': '6px'}],
+    vars: {'--sweep': `linear-gradient(${to}, #000 calc(var(--wave) - 20%), #0000 var(--wave))`}});
+  const tweaks = [
+    {num: 'D11', title: 'Coarse sparkle, snappy', text: 'What the control panel runs now: LED-sized 14 px dots light in a random order over 4 very quick steps, then fill in. D05 + D09 + D02.',
+      spec: 'pages 150 ms · popup 120 ms · 14 px · 4 steps',
+      page: () => sparkleMotion(150, coarse, 14, '5px', '10px'), popup: () => sparkleMotion(120, coarse, 14, '5px', '10px')},
+    {num: 'D01', title: 'First dissolve', text: 'The first version: 8 px grid, dots grow in 6 steps.',
+      spec: 'pages 360 ms · popup 300 ms · 6 steps', page: () => dot(360, 'steps(6, end)'), popup: () => dot(300, 'steps(6, end)')},
+    {num: 'D02', title: 'Snappy', text: 'Same look, about 40% quicker with fewer steps. Feels more like a tap response than a transition.',
+      spec: 'pages 220 ms · popup 180 ms · 4 steps', page: () => dot(220, 'steps(4, end)'), popup: () => dot(180, 'steps(4, end)')},
+    {num: 'D03', title: 'Smooth', text: 'Dots grow continuously on the ease-out curve instead of in steps. Softer, less digital.',
+      spec: 'pages 300 ms · popup 240 ms · ease-out', page: () => dot(300, curve), popup: () => dot(240, curve)},
+    {num: 'D04', title: 'Fine grid', text: 'A 5 px grid in 8 steps. Reads more like a halftone screen than LEDs.',
+      spec: 'pages 360 ms · popup 300 ms · 5 px · 8 steps',
+      page: () => dot(360, 'steps(8, end)', {inn: grow(4), vars: {'--grid': '5px'}}), popup: () => dot(300, 'steps(8, end)', {inn: grow(4), vars: {'--grid': '5px'}})},
+    {num: 'D05', title: 'LED dots', text: 'A coarse 14 px grid in 4 big steps, like the dot-matrix face itself.',
+      spec: 'pages 400 ms · popup 320 ms · 14 px · 4 steps',
+      page: () => dot(400, 'steps(4, end)', {inn: grow(10), vars: {'--grid': '14px'}}), popup: () => dot(320, 'steps(4, end)', {inn: grow(10), vars: {'--grid': '14px'}})},
+    {num: 'D06', title: 'Cross-dissolve', text: 'The old page shrinks into dots while the new one grows out of them, so the two trade places dot by dot.',
+      spec: 'pages 360 ms · popup 300 ms · 6 steps',
+      page: () => dot(360, 'steps(6, end)', {out: [{'--r': '6px'}, {'--r': '0px'}]}), popup: () => dot(300, 'steps(6, end)')},
+    {num: 'D07', title: 'Ripple from tap', text: 'Dots spread out in a circle from the button you tapped. Shows where the change came from.',
+      spec: 'pages 440 ms · popup 340 ms · ease-out', page: (dir, o) => ripple(440, o), popup: o => ripple(340, o)},
+    {num: 'D08', title: 'Dot scan', text: 'A band of growing dots sweeps down (back: up), mixing the dissolve with the splash LED scan.',
+      spec: 'pages 400 ms · popup 300 ms · 10 steps', page: dir => scan(400, dir > 0 ? 'to bottom' : 'to top'), popup: () => scan(300, 'to bottom')},
+    {num: 'D09', title: 'Sparkle', text: 'Dots light up in a random order, like a glyph matrix booting, then fill in.',
+      spec: 'pages 380 ms · popup 300 ms · 6 steps', page: () => sparkleMotion(380, fine, 8, '3px', '6px'), popup: () => sparkleMotion(300, fine, 8, '3px', '6px')},
+    {num: 'D10', title: 'Accent flash', text: 'The growing dots start pink and turn into the page. Most expressive; pink stays tied to "something changed".',
+      spec: 'pages 360 ms · popup 300 ms · 6 steps', page: () => dot(360, 'steps(6, end)', {flash: true}), popup: () => dot(300, 'steps(6, end)', {flash: true})}
+  ];
+
+  const run = (el, frames, m, reverse) => {
+    if (!frames || !m.time) return Promise.resolve();
+    if (m.mask) el.classList.add('dotmask');
+    const vars = Object.entries(m.vars || {});
+    vars.forEach(([k, v]) => el.style.setProperty(k, v));
+    const timing = {duration: ms(m.time), easing: m.ease, direction: reverse ? 'reverse' : 'normal', fill: 'both'};
+    const anims = [el.animate(frames, timing)];
+    if (m.flash) anims.push(el.animate({opacity: [1, 1, 0]}, {...timing, easing: 'linear', pseudoElement: '::after'}));
+    return anims[0].finished.then(() => {
+      anims.forEach(a => a.cancel()); el.classList.remove('dotmask'); vars.forEach(([k]) => el.style.removeProperty(k));
+    });
+  };
+  const wait = n => new Promise(done => setTimeout(done, ms(n)));
+  // Centre of control, in px from the top-left of box.
+  const originOf = (control, box) => {
+    const c = control.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return {x: c.x + c.width / 2 - b.x + 'px', y: c.y + c.height / 2 - b.y + 'px'};
+  };
+
+  const cards = [...tweaks.map(option => build(option, $('#tweaks'))), ...options.map(option => build(option, $('#list')))];
+  function build(option, list) {
+    const article = document.createElement('article');
+    article.innerHTML = `<div class="stage">${phone}<button class="replay">Play this one</button></div>
+      <div class="meta"><span class="num">${option.num}</span><h3>${option.title}</h3><button class="pick" aria-pressed="false">Pick</button><p>${option.text}</p><span class="spec">${option.spec}</span></div>`;
+    list.append(article);
+    const q = s => article.querySelector(s);
+    const card = {busy: false, home: q('.home'), settings: q('.settings'), scrim: q('.scrim'), popup: q('.popup')};
+
+    // One move at a time per phone, so taps during an animation can't tangle the layers.
+    const once = fn => async (...args) => { if (card.busy) return; card.busy = true; try { await fn(...args); } finally { card.busy = false; } };
+    card.go = once(async dir => {
+      const from = dir > 0 ? card.home : card.settings, to = dir > 0 ? card.settings : card.home;
+      if (from.hidden) return;
+      const motion = option.page(dir, originOf(dir > 0 ? q('.gear') : q('.back'), q('.screen')));
+      if ($('#old-page').value === 'vanish' && !motion.out) from.hidden = true;
+      to.hidden = false; to.style.zIndex = 1; from.style.zIndex = 0;
+      await Promise.all([run(to, motion.inn, motion), run(from, motion.out, motion)]);
+      from.hidden = true; to.style.zIndex = '';
+      if (article.contains(document.activeElement)) (dir > 0 ? q('.back') : q('.gear')).focus({preventScroll: true});
+    });
+    card.popupOpen = once(async open => {
+      if (open) card.scrim.hidden = false;
+      const motion = option.popup(originOf(q('.chip'), card.popup));
+      // Closing plays the same motion backwards, a little quicker.
+      const timing = open ? motion : {...motion, time: motion.time * .75};
+      await Promise.all([run(card.scrim, [{opacity: 0}, {opacity: 1}], {time: timing.time, ease: 'ease'}, !open), run(card.popup, motion.inn, timing, !open)]);
+      if (!open) card.scrim.hidden = true;
+      if (article.contains(document.activeElement)) (open ? q('.popup button') : q('.chip')).focus({preventScroll: true});
+    });
+    // While a play run owns the phone, taps are ignored so the sequence can't be knocked out of step.
+    card.play = async () => {
+      if (card.playing) return;
+      card.playing = true;
+      await new Promise(done => { const check = () => card.busy ? requestAnimationFrame(check) : done(); check(); });
+      card.home.hidden = false; card.settings.hidden = card.scrim.hidden = true;
+      await card.go(1); await wait(700);
+      await card.go(-1); await wait(500);
+      await card.popupOpen(true); await wait(900);
+      await card.popupOpen(false);
+      card.playing = false;
+    };
+    const tap = fn => () => { if (!card.playing) fn(); };
+
+    q('.gear').onclick = tap(() => card.go(1));
+    q('.back').onclick = tap(() => card.go(-1));
+    q('.chip').onclick = tap(() => card.popupOpen(true));
+    article.querySelectorAll('.popup button').forEach(b => b.onclick = tap(() => card.popupOpen(false)));
+    card.scrim.onclick = event => { if (event.target === card.scrim && !card.playing) card.popupOpen(false); };
+    card.scrim.onkeydown = event => { if (event.key === 'Escape' && !card.playing) card.popupOpen(false); };
+    q('.replay').onclick = card.play;
+    q('.pick').onclick = event => {
+      for (const other of document.querySelectorAll('article')) { other.classList.remove('chosen'); const p = other.querySelector('.pick'); p.setAttribute('aria-pressed', 'false'); p.textContent = 'Pick'; }
+      article.classList.add('chosen');
+      event.currentTarget.setAttribute('aria-pressed', 'true');
+      event.currentTarget.textContent = 'Picked';
+    };
+    return card;
+  }
+
+  let looping = false;
+  $('#play-all').onclick = async () => {
+    looping = !looping;
+    $('#play-all').setAttribute('aria-pressed', String(looping));
+    while (looping) { await Promise.all(cards.map(card => card.play())); await wait(600); }
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  $('#reduced-note').hidden = !reduced.matches;
+</script>
+</body>
+</html>

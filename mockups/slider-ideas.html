@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Slider ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --base: #101014;
+    --panel: #16161a;
+    --track: #333338;
+    --paper: #f7f7f5;
+    --muted: #b7b7bf;
+    --accent: #ff446c;
+    --line: #ffffff21;
+    --mono: "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.45 "Helvetica Neue", Arial, sans-serif;
+    background: var(--base);
+    color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body { max-width: 1240px; margin: auto; padding: 0 clamp(16px,4vw,48px) 40px }
+  h1, h2, p { margin: 0 }
+  button, input { font: inherit; accent-color: var(--accent) }
+  button, label, input[type="range"] { cursor: pointer }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  header { min-height: 78px; border-bottom: 1px solid var(--line) }
+  .brand { display: flex; align-items: center; gap: 13px; font: 700 17px var(--mono); letter-spacing: .12em }
+  .mark { width: 27px; height: 27px; border-radius: 5px; background: radial-gradient(circle, var(--accent) 1.4px, transparent 1.65px) center/7px 7px }
+  .subtle { color: var(--muted) }
+  .sample { font: 13px var(--mono); letter-spacing: .03em }
+  .intro { margin: 34px 0 22px; align-items: end; flex-wrap: wrap }
+  h1 { font-size: clamp(40px,6vw,76px); font-weight: 400; letter-spacing: -.07em; line-height: 1.02 }
+  .intro p { margin-top: 12px; color: var(--muted); max-width: 49ch }
+  .options { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+  .pill { border: 1px solid var(--line); background: var(--panel); color: var(--paper); border-radius: 40px; min-height: 44px; padding: 0 16px }
+  .pill:hover, .step:hover { background: #2a2a30 }
+  .link { display: flex; align-items: center; gap: 9px }
+  .link input { width: 17px; height: 17px; margin: 0 }
+  .gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px }
+  .card {
+    --value: 64%;
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    min-height: 222px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--panel);
+  }
+  .card:focus-within { border-color: #ff446c77 }
+  .card > .row { min-height: 44px }
+  .card h2 { font-weight: 500; font-size: 19px; letter-spacing: -.035em }
+  output { color: var(--paper); font: 15px var(--mono); font-variant-numeric: tabular-nums }
+  .card p { font-size: 14px; color: var(--muted); margin-top: 5px }
+  .demo { position: relative; margin-top: 19px; min-width: 0 }
+  .range {
+    --thumb: 20px;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    margin: 0;
+    background: transparent;
+    border-radius: 10px;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: var(--height,6px);
+    border-radius: var(--shape,99px);
+    background: var(--fill,linear-gradient(90deg,var(--accent) var(--value),var(--track) var(--value)));
+  }
+  .range::-moz-range-track {
+    height: var(--height,6px);
+    border-radius: var(--shape,99px);
+    background: var(--fill,linear-gradient(90deg,var(--accent) var(--value),var(--track) var(--value)));
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: var(--knob,20px);
+    margin-top: calc((var(--height,6px) - var(--knob,20px))/2);
+    border-radius: var(--knob-shape,50%);
+    background: var(--knob-color,var(--paper));
+  }
+  .range::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--knob,20px);
+    border: 0;
+    border-radius: var(--knob-shape,50%);
+    background: var(--knob-color,var(--paper));
+  }
+  .endpoints { font: 12px var(--mono); color: var(--muted); padding: 0 1px }
+  .segment .range {
+    --height: 24px;
+    --shape: 0;
+    --fill: repeating-linear-gradient(90deg,transparent 0 5px,var(--panel) 5px 9px),
+      linear-gradient(90deg,var(--paper) var(--value),var(--track) var(--value));
+    --thumb: 6px;
+    --knob: 36px;
+    --knob-shape: 3px;
+    --knob-color: var(--accent);
+  }
+  .capsule .range {
+    --height: 34px;
+    --thumb: 25px;
+    --knob: 26px;
+    --knob-shape: 9px;
+    --fill: linear-gradient(90deg,var(--paper) var(--value),var(--track) var(--value));
+    --knob-color: var(--accent);
+  }
+  .matrix .range {
+    --height: 24px;
+    --shape: 0;
+    --thumb: 11px;
+    --knob: 26px;
+    --knob-shape: 3px;
+    --fill: radial-gradient(circle,transparent 1.65px,var(--panel) 2px) left center/8px 8px,
+      linear-gradient(90deg,var(--accent) var(--value),var(--track) var(--value));
+  }
+  .ticks .range { --height: 3px; --thumb: 15px; --knob: 15px; --knob-shape: 3px; --knob-color: var(--accent) }
+  .tick-labels { display: grid; grid-template-columns: repeat(5,1fr); text-align: center; margin-top: -3px; font: 12px var(--mono); color: var(--muted) }
+  .tick-labels span::before { display: block; content: ""; width: 1px; height: 7px; background: var(--muted); margin: 0 auto 5px }
+  .tick-labels span:first-child { text-align: left }
+  .tick-labels span:last-child { text-align: right }
+  .tick-labels span:first-child::before { margin-left: 7px }
+  .tick-labels span:last-child::before { margin-right: 7px }
+  .precision .demo { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 10px }
+  .precision .range { --height: 4px; --thumb: 14px; --knob: 14px }
+  .step { min-width: 44px; min-height: 44px; border: 0; border-radius: 13px; background: var(--track); color: var(--paper); font-size: 22px }
+  .step:disabled { color: #909099; cursor: default }
+  .exact { display: flex; align-items: center; gap: 4px; font: 15px var(--mono) }
+  .exact input { width: 52px; min-height: 44px; background: var(--base); color: var(--paper); border: 1px solid var(--line); border-radius: 10px; text-align: center; padding: 0 2px }
+  .exact input::-webkit-inner-spin-button { appearance: none }
+  .exact input { appearance: textfield }
+  .precision .endpoints { margin: 0 54px }
+  @media (max-width: 860px) { .gallery { grid-template-columns: repeat(2,minmax(0,1fr)) } }
+  @media (max-width: 540px) {
+    header { min-height: 60px }
+    .intro { margin-top: 26px; gap: 16px }
+    .gallery { grid-template-columns: 1fr }
+    .card { min-height: 190px }
+  }
+</style>
+</head>
+<body>
+  <header class="row">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>KMMX</div>
+    <span class="sample subtle">Control panel</span>
+  </header>
+  <main>
+    <section class="intro row" aria-labelledby="title">
+      <div>
+        <h1 id="title">Slider ideas</h1>
+        <p>Try six controls at the same level. Turn off linking to compare different values side by side.</p>
+      </div>
+      <div class="options">
+        <label class="pill link"><input type="checkbox" id="linked" checked> Link values</label>
+        <button class="pill" type="button" id="restore">Restore defaults</button>
+      </div>
+    </section>
+    <section class="gallery" id="gallery" aria-label="Interactive slider alternatives"></section>
+  </main>
+  <script>
+    const defaultLevel = 64;
+    const concepts = [
+      { id: "segment", title: "Segmented LED", note: "Matches the Face brightness control." },
+      { id: "capsule", title: "Capsule", note: "A filled track with a large thumb." },
+      { id: "matrix", title: "Dot matrix", note: "A pixel track that echoes the face display." },
+      { id: "thin", title: "Thin track", note: "A simple track for settings lists." },
+      { id: "ticks", title: "Graduated scale", note: "Reference marks for repeatable adjustments." },
+      { id: "precision", title: "Precision stepper", note: "Drag, step by 1, or enter an exact value." }
+    ];
+    const gallery = document.querySelector("#gallery");
+    const linked = document.querySelector("#linked");
+    const examples = concepts.map(({id,title,note}) => {
+      const card = document.createElement("article");
+      card.className = "card " + id;
+      const precise = id === "precision";
+      const readout = precise
+        ? '<label class="exact"><input id="exact" type="number" inputmode="numeric" aria-label="Exact precision level in percent" min="0" max="100" value="64"><span aria-hidden="true">%</span></label>'
+        : '<output for="' + id + '-range">64%</output>';
+      const endpoints = id === "ticks"
+        ? '<div class="tick-labels" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>'
+        : '<div class="endpoints row" aria-hidden="true"><span>0</span><span>100</span></div>';
+      const minus = precise ? '<button class="step" type="button" aria-label="Decrease by one percent">−</button>' : "";
+      const plus = precise ? '<button class="step" type="button" aria-label="Increase by one percent">+</button>' : "";
+      card.innerHTML = '<div class="row"><h2><label for="' + id + '-range">' + title + '</label></h2>' + readout + '</div>' +
+        '<p>' + note + '</p><div class="demo">' + minus + '<input class="range" id="' + id +
+        '-range" type="range" min="0" max="100" value="64">' + plus + '</div>' + endpoints;
+      gallery.append(card);
+      const range = card.querySelector(".range");
+      const output = card.querySelector("output");
+      const exact = card.querySelector("#exact");
+      const [decrease, increase] = card.querySelectorAll(".step");
+      const example = { range, render };
+
+      function render(value) {
+        card.style.setProperty("--value", value + "%");
+        range.value = value;
+        range.setAttribute("aria-valuetext", value + "%");
+        if (output) output.value = value + "%";
+        if (exact) {
+          if (exact.valueAsNumber !== value) exact.value = value;
+          decrease.disabled = value === 0;
+          increase.disabled = value === 100;
+        }
+      }
+
+      range.addEventListener("input", () => change(example, range.valueAsNumber));
+      if (exact) {
+        exact.addEventListener("input", () => {
+          if (Number.isInteger(exact.valueAsNumber) && exact.validity.valid) change(example, exact.valueAsNumber);
+        });
+        exact.addEventListener("change", () => {
+          if (Number.isFinite(exact.valueAsNumber)) change(example, exact.valueAsNumber);
+          else exact.value = range.value;
+        });
+        decrease.addEventListener("click", () => change(example, range.valueAsNumber - 1));
+        increase.addEventListener("click", () => change(example, range.valueAsNumber + 1));
+      }
+      render(defaultLevel);
+      return example;
+    });
+    let lastLevel = defaultLevel;
+
+    function change(example, value) {
+      lastLevel = Math.max(0, Math.min(100, Math.round(value)));
+      if (linked.checked) examples.forEach(item => item.render(lastLevel));
+      else example.render(lastLevel);
+    }
+
+    linked.addEventListener("change", () => {
+      if (linked.checked) examples.forEach(item => item.render(lastLevel));
+    });
+    document.querySelector("#restore").addEventListener("click", () => {
+      lastLevel = defaultLevel;
+      examples.forEach(item => item.render(defaultLevel));
+    });
+  </script>
+</body>
+</html>

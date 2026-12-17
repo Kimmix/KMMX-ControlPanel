@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Settings page header ideas (mobile)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, h4, p, ol { margin: 0 }
+  ol { padding: 0; list-style: none }
+  body { padding: 32px max(12px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s, filter .18s, opacity .18s }
+  button:active { transform: scale(.97) }
+  @media (hover:hover) { button:hover { filter: brightness(1.24) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px }
+  .round { display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 46px; height: 46px; flex: none; background: var(--tile) }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  .val { font: 13px var(--mono); color: var(--soft); white-space: nowrap }
+  .sep { width: 10px; height: 10px; color: var(--muted) }
+
+  /* Picker page chrome */
+  .top { max-width: 1240px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 22px; max-width: 1240px; margin: auto }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 20px; display: grid; place-items: center }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Phone screen with a stand-in Cooling fan page */
+  .phone { position: relative; width: min(360px, 100%); height: 720px; overflow: hidden auto; scrollbar-width: none; border: 1px solid var(--line); border-radius: 44px; background: var(--base); padding: 20px 14px 28px }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px }
+  .bar h3 { font-size: 26px; font-weight: 400; letter-spacing: -.05em }
+  .title { font-size: 30px; font-weight: 400; letter-spacing: -.05em; margin-bottom: 14px }
+  .fill { display: grid; gap: 12px }
+  .mock { display: grid; align-content: start; gap: 12px; padding: 18px; border-radius: 26px; background: var(--card) }
+  .mock h5 { margin: 0; font-size: 1.05rem; font-weight: 400 }
+  .mock i { display: block; height: 10px; border-radius: 8px; background: var(--raised) }
+  .mock i:nth-child(odd) { width: 70% }
+  .dial { justify-self: center; width: 150px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--card) 59%, transparent 60%), conic-gradient(var(--accent) 126deg, var(--raised) 0) }
+
+  /* 02 Crumb over title */
+  .stacked { display: grid; gap: 2px }
+  .stacked .mono { justify-self: start; padding: 2px 0 }
+
+  /* 03 Full path */
+  .path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 12px var(--mono); letter-spacing: .1em; text-transform: uppercase }
+  .path li { display: flex; align-items: center; gap: 8px }
+  .path button { color: var(--soft); padding: 6px 0 }
+  .path [aria-current] { color: var(--paper) }
+  .path [aria-current]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px }
+
+  /* 04 Labelled back pill */
+  .backpill { display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px 0 10px; border-radius: 40px; background: var(--tile); font-size: 15px; margin-bottom: 22px }
+  .backpill .icon { width: 18px; height: 18px }
+  .big { display: flex; align-items: center; gap: 14px; font-size: 42px; font-weight: 400; letter-spacing: -.055em; line-height: 1; margin-bottom: 20px }
+  .big .icon { width: 34px; height: 34px }
+
+  /* 05 Step dots with previous / next */
+  .stepper { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-bottom: 8px }
+  .stepper h4 { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 400; letter-spacing: -.04em; min-width: 0 }
+  .stepper .round { width: 40px; height: 40px }
+  .stepper .icon { width: 20px; height: 20px }
+  .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 16px }
+  .steps i { width: 6px; height: 6px; border-radius: 50%; background: #ffffff24 }
+  .steps i.on { width: 18px; border-radius: 4px; background: var(--accent) }
+  .steps .val { margin-left: auto }
+
+  /* 06 Title menu */
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 26px; letter-spacing: -.05em }
+  .switch .icon { width: 16px; height: 16px; color: var(--soft); transition: transform .18s }
+  .switch[aria-expanded=true] .icon { transform: rotate(180deg) }
+  .menu { position: absolute; left: 14px; right: 14px; top: 84px; z-index: 3; display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 24px; background: #1c1c21; box-shadow: 0 20px 50px #000a }
+  .menu[hidden] { display: none }
+  .menu button { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; min-height: 50px; padding: 0 12px; border-radius: 16px }
+  .menu [aria-current] { background: var(--paper); color: var(--ink) }
+  .menu [aria-current] .val { color: var(--muted) }
+  .menu .icon { width: 20px; height: 20px }
+
+  /* 07 Title folds into the bar */
+  .fold .bar { position: sticky; top: -20px; z-index: 2; margin: -20px -14px 0; padding: 20px 14px 10px; background: var(--base) }
+  .fold .bar > span { display: grid; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s }
+  .fold .bar h3 { font-size: 18px; letter-spacing: -.02em }
+  .fold.folded .bar > span { opacity: 1; transform: none }
+  .fold.folded .bar { border-bottom: 1px solid var(--line) }
+  .fold .title { font-size: 42px; letter-spacing: -.055em; margin: 12px 0 18px }
+  .fold .fill .mock { min-height: 160px }
+
+  /* 08 Tile carries over */
+  .head-tile { display: grid; grid-template-columns: 1fr auto; gap: 26px; padding: 18px; margin-bottom: 12px; border-radius: 26px; background: var(--tile) }
+  .head-tile .icon { width: 30px; height: 30px }
+  .head-tile h4 { grid-column: 1 / -1; font-size: 30px; font-weight: 400; letter-spacing: -.05em; line-height: 1.05 }
+  .head-tile h4 .mono { display: block; margin-bottom: 6px; letter-spacing: .11em }
+
+  /* 09 Previous / next at the bottom */
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px }
+  .pager button { display: grid; gap: 6px; padding: 14px 16px; border-radius: 22px; background: var(--tile) }
+  .pager .mono { display: flex; align-items: center; gap: 4px }
+  .pager .mono .icon { width: 12px; height: 12px }
+  .pager button:last-child { text-align: right }
+  .pager button:last-child .mono { justify-content: flex-end }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <h1>Where am I? ideas</h1>
+  <p>Header ideas for a Settings category page on a phone, shown on Cooling fan. <span id="picked"></span></p>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <h4 class="title">Cooling fan</h4>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">01</span><h2>Current</h2><button class="pick">Pick</button><p>Today: "Settings" stays in the bar and the category name sits under it, for comparison.</p></div></article>
+
+<article data-id="02"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button>
+    <div class="stacked"><button class="mono">Settings /</button><h3>Cooling fan</h3></div></div>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">02</span><h2>Crumb over title</h2><button class="pick">Pick</button><p>The bar title becomes the category, with a small mono "SETTINGS /" above it that you can tap to go up. Saves a whole line of height.</p></div></article>
+
+<article data-id="03"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button>
+    <nav aria-label="Breadcrumb"><ol class="path">
+      <li><button>Face</button><svg class="sep"><use href="#i-next"/></svg></li>
+      <li><button>Settings</button><svg class="sep"><use href="#i-next"/></svg></li>
+      <li><span aria-current="page">Fan</span></li>
+    </ol></nav></div>
+  <h4 class="title">Cooling fan</h4>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">03</span><h2>Full path</h2><button class="pick">Pick</button><p>A classic breadcrumb in the bar: Face › Settings › Fan, dot chevrons between, a pink dot on where you are. Every step is tappable.</p></div></article>
+
+<article data-id="04"><div class="stage"><div class="phone">
+  <button class="backpill"><svg class="icon"><use href="#i-back"/></svg>Settings</button>
+  <h4 class="big"><svg class="icon"><use href="#i-fan"/></svg>Cooling fan</h4>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">04</span><h2>Labelled back</h2><button class="pick">Pick</button><p>The back button says where it goes ("‹ Settings"), and the page gets a big title with its dot icon. No separate crumb needed.</p></div></article>
+
+<article data-id="05"><div class="stage"><div class="phone" data-stepper>
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button><span class="mono">Settings</span></div>
+  <div class="stepper">
+    <h4><svg class="icon"><use href="#i-fan"/></svg><span>Cooling fan</span></h4>
+    <button class="round" data-step="-1" aria-label="Previous category"><svg class="icon"><use href="#i-back"/></svg></button>
+    <button class="round" data-step="1" aria-label="Next category"><svg class="icon"><use href="#i-next"/></svg></button>
+  </div>
+  <div class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span class="val"></span></div>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">05</span><h2>Step dots</h2><button class="pick">Pick</button><p>Shows "04 / 05" with a dot row, and ‹ › buttons hop to the next category without going back to the grid. Try the arrows.</p></div></article>
+
+<article data-id="06"><div class="stage"><div class="phone" data-menu>
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button>
+    <div class="stacked"><span class="mono">Settings</span><button class="switch" aria-expanded="false" aria-haspopup="true"><span>Cooling fan</span><svg class="icon"><use href="#i-down"/></svg></button></div></div>
+  <div class="menu" hidden></div>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">06</span><h2>Title menu</h2><button class="pick">Pick</button><p>The title is a switcher: tap "Cooling fan ⌄" for a menu of every category with its value. Jump sideways in one tap. Try it.</p></div></article>
+
+<article data-id="07"><div class="stage"><div class="phone fold">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button>
+    <span><span class="mono">Settings</span><h3>Cooling fan</h3></span></div>
+  <h4 class="title">Cooling fan</h4>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">07</span><h2>Folding title</h2><button class="pick">Pick</button><p>Big title at the top; scroll and it folds into the sticky bar as "SETTINGS / Cooling fan", so you always know where you are. Scroll the phone.</p></div></article>
+
+<article data-id="08"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button><span class="mono">Settings · 04</span></div>
+  <div class="head-tile"><svg class="icon"><use href="#i-fan"/></svg><span class="val">35%</span><h4>Cooling fan</h4></div>
+  <div class="fill"></div>
+</div></div><div class="meta"><span class="num">08</span><h2>Tile carries over</h2><button class="pick">Pick</button><p>The tile you tapped in the grid becomes the page header: same icon, same value in the corner, so the jump from grid to page feels like the tile opened up.</p></div></article>
+
+<article data-id="09"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back to Settings"><svg class="icon"><use href="#i-back"/></svg></button>
+    <div class="stacked"><button class="mono">Settings /</button><h3>Cooling fan</h3></div></div>
+  <div class="fill"></div>
+  <nav class="pager" aria-label="Other categories">
+    <button><span class="mono"><svg class="icon"><use href="#i-back"/></svg>Previous</span>Motion &amp; gestures</button>
+    <button><span class="mono">Next<svg class="icon"><use href="#i-next"/></svg></span>Device information</button>
+  </nav>
+</div></div><div class="meta"><span class="num">09</span><h2>Crumb + previous / next</h2><button class="pick">Pick</button><p>Idea 02's crumb, plus two cards at the bottom of the page to move to the neighbouring category once you've scrolled to the end.</p></div></article>
+
+</div>
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  // Dot icons copied from nothing-mockup.html, plus a down chevron.
+  const dotIcons = {
+    'i-sun':    ['....#....','.#.....#.','...###...','..#...#..','#.#...#.#','..#...#..','...###...','.#.....#.','....#....'],
+    'i-audio':  ['..#......','..#...#..','..#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','..#.#.#..','..#...#..','..#......'],
+    'i-motion': ['.........','...#.....','...#.....','..#.#....','##..#..##','....#.#..','.....#...','.....#...','.........'],
+    'i-fan':    ['.###...#.','####...##','...#...##','...#.####','....#....','####.#...','##...#...','##...####','.#...###.'],
+    'i-device': ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..'],
+    'i-back':   ['.........','......#..','.....#...','....#....','...#.....','....#....','.....#...','......#..','.........'],
+    'i-next':   ['.........','..#......','...#.....','....#....','.....#...','....#....','...#.....','..#......','.........'],
+    'i-down':   ['.........','.........','.#.....#.','..#...#..','...#.#...','....#....','.........','.........','.........']
+  };
+  const sprite = document.querySelector('svg[width="0"]');
+  for (const [id, rows] of Object.entries(dotIcons)) {
+    const symbol = document.createElementNS(svgNS, 'symbol');
+    symbol.id = id;
+    symbol.setAttribute('viewBox', '0 0 9 9');
+    rows.forEach((row, y) => [...row].forEach((value, x) => {
+      if (value !== '#') return;
+      const circle = document.createElementNS(svgNS, 'circle');
+      circle.setAttribute('cx', x + .5); circle.setAttribute('cy', y + .5); circle.setAttribute('r', .42);
+      circle.setAttribute('fill', 'currentColor');
+      symbol.append(circle);
+    }));
+    sprite.append(symbol);
+  }
+
+  // Stand-in page body: the Cooling fan card plus filler cards.
+  for (const fill of $$('.fill')) fill.innerHTML =
+    '<div class="mock"><h5>Fan control</h5><div class="dial"></div><i></i><i></i></div>' +
+    '<div class="mock"><h5>Speed</h5><i></i><i></i><i></i></div>' +
+    '<div class="mock"><h5>Schedule</h5><i></i><i></i><i></i><i></i></div>';
+
+  const categories = [['Display & colors','sun','80%'],['Lip sync','audio','On'],['Motion & gestures','motion','5/5'],['Cooling fan','fan','35%'],['Device information','device','']];
+
+  // 05 Step dots: previous / next cycle the category.
+  const stepper = document.querySelector('[data-stepper]');
+  let step = 3;
+  function showStep() {
+    const [name, icon] = categories[step];
+    stepper.querySelector('.stepper span').textContent = name;
+    stepper.querySelector('.stepper use').setAttribute('href', '#i-' + icon);
+    stepper.querySelectorAll('.steps i').forEach((dot, i) => dot.className = i === step ? 'on' : '');
+    stepper.querySelector('.steps .val').textContent = String(step + 1).padStart(2, '0') + ' / 05';
+  }
+  stepper.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    step = (step + +b.dataset.step + categories.length) % categories.length;
+    showStep();
+  });
+  showStep();
+
+  // 06 Title menu.
+  const menuPhone = document.querySelector('[data-menu]');
+  const toggle = menuPhone.querySelector('.switch');
+  const menu = menuPhone.querySelector('.menu');
+  function buildMenu(current) {
+    menu.innerHTML = categories.map(([name, icon, value]) =>
+      `<button ${name === current ? 'aria-current="page"' : ''}><svg class="icon"><use href="#i-${icon}"/></svg><span>${name.replace('&', '&amp;')}</span><span class="val">${value}</span></button>`).join('');
+    menu.querySelectorAll('button').forEach((b, i) => b.onclick = () => {
+      toggle.querySelector('span').textContent = categories[i][0];
+      setMenu(false);
+    });
+  }
+  function setMenu(open) {
+    if (open) buildMenu(toggle.querySelector('span').textContent);
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) menu.querySelector('[aria-current]').focus();
+  }
+  toggle.onclick = () => setMenu(menu.hidden);
+  menuPhone.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); toggle.focus(); } });
+
+  // 07 Folding title: fold once the big title scrolls under the bar.
+  const fold = document.querySelector('.fold');
+  fold.addEventListener('scroll', () => fold.classList.toggle('folded', fold.scrollTop > 40));
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-crumb-pick', id) } catch {}
+    showPick(id);
+  });
+  try { showPick(localStorage.getItem('kmmx-crumb-pick')) } catch { showPick(null) }
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KMMX · Head orientation ideas</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark; --accent:#ff446c; --soft:#c6c6ce; --mono:"Cascadia Mono",Consolas,monospace; font:16px/1.35 Arial,sans-serif; background:#101014; color:white}
+body {margin:0 auto; max-width:1090px; padding:36px 20px}
+h1,h2,p {margin:0}
+small, b {font: bold 12px var(--mono); letter-spacing:1.5px; color:var(--accent)}
+h1 {font-size:clamp(30px,5vw,46px); letter-spacing:-.045em; margin:5px 0}
+p,label {color:var(--soft); font-size:14px}
+form,header,footer,label {display:flex; align-items:center; gap:12px}
+form {position:sticky; top:0; z-index:1; background:#101014f7; padding:16px 0; margin:8px 0; gap:22px; flex-wrap:wrap}
+label {flex:1 1 215px}
+input {width:100%; min-width:60px; accent-color:var(--accent); cursor:pointer}
+output,strong {font:18px var(--mono); color:white; min-width:4ch; text-align:right}
+button {font: bold 14px Arial; background:#29292f; color:white; border:0; border-radius:24px; padding:12px 19px; cursor:pointer}
+button:hover {background:#414149}
+button:first-child {background:white;color:#101014; min-width:108px}
+button:first-child:hover {background:#ffdbe3}
+summary {cursor:pointer; margin:24px 0; color:var(--soft)}
+main,section {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
+article {background:#16161a; border-radius:28px; padding:22px}
+h2 {font-size:18px}
+svg {display:block; width:100%; height:clamp(158px,18vw,202px); background:#09090b; border-radius:16px; margin:16px 0; fill:white}
+text {font:12px var(--mono); fill:var(--soft); text-anchor:middle}
+footer {justify-content:space-around; font-size:14px; color:var(--soft)}
+strong {margin-left:6px}
+article p {margin-top:15px; border-top:1px solid #ffffff15; padding-top:13px}
+
+h1 {margin:15px 0 10px}
+h1 svg {width:min(100%,585px);height:auto;background:none;border-radius:0;margin:0}
+small::before {content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:currentColor; margin-right:9px}
+b {border-radius:50%; background:white; color:#101014; width:32px; height:32px; display:grid; place-items:center; letter-spacing:0}
+h2 {font-weight:500; letter-spacing:-.03em; font-size:21px}
+header::after {content:""; margin-left:auto; width:48px; height:24px; background:radial-gradient(circle,#68686e 1.45px,transparent 1.6px) 0 0/8px 8px}
+footer span {display:flex; align-items:center; justify-content:space-between; flex:1; padding:10px 14px; background:#101014; border-radius:28px; font:12px var(--mono); text-transform:uppercase; letter-spacing:1px}
+strong {font-size:21px;letter-spacing:-1px}
+article p {border:0;padding:0;font-size:13px}
+input {appearance:none; height:22px; background:radial-gradient(circle,#77777f 1.6px,transparent 1.8px) center/7px 7px repeat-x}
+input::-webkit-slider-thumb {appearance:none;background:var(--accent);width:16px;height:16px;border-radius:50%}
+input::-moz-range-thumb {background:var(--accent);width:16px;height:16px;border:0;border-radius:50%}
+@media(max-width:380px){footer span {padding:9px;letter-spacing:0} strong {font-size:17px}}
+@media(max-width:730px){
+ main,section {grid-template-columns:1fr}
+ body {padding:22px 12px}
+ form {gap:12px}
+ label {flex-basis:100%}
+ article {padding:18px}
+}
+</style>
+</head>
+<body>
+<small>KMMX / MOTION &nbsp; ( SIMULATION )</small>
+<h1>Head orientation</h1>
+<p>Adjust pitch and roll or play the demo to compare all four widgets.</p>
+<form>
+<label>Pitch <input id="pitch" type="range" min="-45" max="45" value="12"><output for="pitch"></output></label>
+<label>Roll <input id="roll" type="range" min="-45" max="45" value="-8"><output for="roll"></output></label>
+<div>
+<button type="button" id="play">Play demo</button>
+<button type="button" id="level">Level</button>
+<button type="reset">Reset</button>
+</div>
+</form>
+<main></main><details><summary>Original previews · 01–04</summary><section></section></details>
+<script>
+const $ = selector => document.querySelector(selector);
+const pitch = $('#pitch'), roll = $('#roll');
+const pink = '#ff446c';
+const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+// Five-column dot lettering, drawn locally so the page works offline.
+const glyphs = {
+  H:[17,17,17,31,17,17,17], E:[31,16,16,30,16,16,31], A:[14,17,17,31,17,17,17],
+  D:[30,17,17,17,17,17,30], O:[14,17,17,17,17,17,14], R:[30,17,17,30,20,18,17],
+  I:[31,4,4,4,4,4,31], N:[17,25,25,21,19,19,17], T:[31,4,4,4,4,4,4]
+};
+const heading = $('h1');
+const letters = heading.textContent.toUpperCase();
+heading.setAttribute('aria-label',heading.textContent);
+heading.innerHTML = `<svg aria-hidden="true" viewBox="0 0 ${letters.length*6-1} 7">${[...letters].map((letter,i)=>
+  (glyphs[letter]||[]).map((row,y)=>repeat(5,x=>row & (16>>x) ?
+    `<circle cx="${6*i+x+.5}" cy="${y+.5}" r=".395"/>` : '')).join('')
+).join('')}</svg>`;
+const ticks = repeat(31,i=>`<path transform="rotate(${(i-15)*5})" d="M0 -65v${i%5?5:11}" stroke="${i%5?'#515159':'#ddd'}" stroke-width="2"/>`);
+const cards = [
+  ['Pixel face','Watch the face nod and tilt with your head.',`
+    <defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#303036"/></pattern></defs>
+    <rect width="360" height="160" fill="url(#dots)"/>
+    <path d="M40 80h35M285 80h35" stroke="#888" stroke-dasharray="3 4"/>
+    <g id="head">
+      <rect x="-85" y="-21" width="170" height="42" rx="15" fill="#48484f"/>
+      <rect x="-74" y="-53" width="148" height="106" rx="42" fill="#101014" stroke="white" stroke-width="4"/>
+      <g id="face">
+        ${[-29,29].map(x=>repeat(10,i=>`<circle cx="${x+i%2*6-3}" cy="${Math.floor(i/2)*6-16}" r="2.6"/>`)).join('')}
+        ${repeat(7,i=>`<circle cx="${(i-3)*6}" cy="${15-Math.max(0,Math.abs(i-3)-1)*4}" r="2.6" fill="${pink}"/>`)}
+      </g>
+    </g>`],
+  ['Artificial horizon','Read roll from the slope and pitch from the height.',`
+    <clipPath id="window"><circle r="62"/></clipPath>
+    <g transform="translate(180 80)">
+      <circle r="71" fill="none" stroke="#55555c" stroke-width="5" stroke-dasharray="2 7.294"/>
+      <g clip-path="url(#window)">
+        <g id="sky">
+          <rect x="-110" y="-120" width="220" height="120" fill="#393942"/>
+          <path d="M-110 0H110" stroke="white" stroke-width="2"/>
+          ${repeat(11,i=>`<path d="M-14 ${(i-5)*16}h28" stroke="white"/>`)}
+        </g>
+      </g>
+      <path d="M-88 0h56l8 8M88 0H32l-8 8" fill="none" stroke="${pink}" stroke-width="4"/>
+      <circle r="4" fill="${pink}"/>
+    </g><text x="53" y="84">0°</text><text x="307" y="84">0°</text>`],
+  ['Twin gauges','Compare each angle against its own zero mark.',
+    ['Pitch','Roll'].map((name,i)=>`<g transform="translate(${92+i*176} 99)">
+      ${ticks}
+      <path d="M0 -48V-53" stroke="white"/>
+      <g id="needle${i}"><path d="M-4 0L0 -62L4 0Z" fill="${pink}"/></g>
+      <circle r="7" fill="${pink}"/><circle r="3"/>
+      <text x="-60" y="7">−45</text><text x="60" y="7">+45</text>
+      <text y="-73">0</text><text y="36">${name}</text>
+    </g>`).join('')],
+  ['Center bars','See direction and distance from neutral at a glance.',
+    ['Pitch','Roll'].map((name,i)=>`<g transform="translate(180 ${49+i*67})">
+      <text y="-18">${name}</text><text x="-144" y="-18">−45°</text><text x="144" y="-18">+45°</text>
+      ${repeat(49,j=>`<rect x="${(j-24)*6-2}" y="-8" width="4" height="16" rx="2" fill="#393940"/>`)}
+      <rect id="bar${i}" y="-8" height="16" rx="2" fill="${pink}"/>
+      <path d="M0 -12v24" stroke="white" stroke-width="2"/>
+    </g>`).join('')]
+];
+
+// Each rail fills outwards from zero. Rotate the scale for vertical pitch.
+function rail(id,x,y,length,vertical=false){
+  const count = 2*Math.round(length/12);
+  return `<g transform="translate(${x} ${y}) rotate(${vertical?-90:0})">
+    ${repeat(count+1,j=>`<circle cx="${length*(j/count-.5)}" r="2" fill="#55555e"/>`)}
+    <g transform="scale(${length/200} 1)">
+      <rect id="${id}" y="-2" height="4" rx="2" fill="white"/>
+    </g>
+    <path d="M0 -7v14" stroke="white" stroke-width="1.5"/>
+    <circle id="${id}Tip" data-length="${length}" r="5" fill="${pink}"/>
+  </g>`;
+}
+function horizon(id,x,y,shape){
+  return `<g transform="translate(${x} ${y})">
+    <pattern id="${id}Grid" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r="${id==='orbit'?1.95:1.45}" fill="${id==='wide'?'#97979e':'#eeeeef'}"/>
+    </pattern>
+    <clipPath id="${id}Mask">${shape}</clipPath>
+    <g clip-path="url(#${id}Mask)">
+      <rect x="-200" y="-100" width="400" height="200" fill="#1a1a20"/>
+      <g id="${id}">
+        <rect x="-200" y="-200" width="400" height="200" fill="url(#${id}Grid)"/>
+        <path d="M-200 0H200" stroke="white" stroke-width="2"/>
+        ${repeat(13,i=>`<path d="M-13 ${(i-6)*15}h26" stroke="#ffffffad"/>`)}
+      </g>
+    </g>
+    <path d="M-35 0h21l5 5M35 0H14l-5 5" stroke="${pink}" stroke-width="3" fill="none"/>
+    <circle r="3" fill="${pink}"/>
+  </g>`;
+}
+const hybrids = [
+  ['Split display','Check the horizon first, then read each axis on its own scale.',`
+    ${horizon('split',79,80,'<circle r="58"/>')}
+    <circle cx="79" cy="80" r="64" fill="none" stroke="#ddd" stroke-linecap="round" stroke-width="3" stroke-dasharray=".1 7.94"/>
+    ${['Pitch','Roll'].map((label,i)=>`<text x="192" y="${42+i*65}">${label}</text>
+      <text id="value${i}" x="318" y="${42+i*65}"></text>${rail('split'+i,254,63+i*65,154)}`).join('')}`],
+  ['Framed horizon','Pitch moves along the left edge. Roll fills the scale below.',`
+    ${horizon('wide',197,66,'<rect x="-133" y="-52" width="266" height="104" rx="12"/>')}
+    ${rail('side',40,66,96,true)}${rail('bottom',197,139,254)}
+    <text transform="translate(19 66) rotate(-90)">Pitch</text><text x="39" y="143">Roll</text>`],
+  ['Moving level','One bar shows both angles. Its height tracks pitch and the pink dot tracks roll.',`
+    ${repeat(7,i=>`<path d="M24 ${20+i*20}h312" stroke="${i===3?'#888892':'#2c2c34'}" stroke-dasharray=".2 7.8" stroke-width="2.5" stroke-linecap="round"/>`)}
+    <path d="M180 10v140" stroke="#55555e" stroke-dasharray=".2 7.8" stroke-width="2.5" stroke-linecap="round"/>
+    ${rail('lift',32,80,56,true)}
+    <g id="beam">
+      <rect x="-97" y="-13" width="194" height="26" rx="13" fill="#09090b" stroke="white" stroke-width="3"/>
+      ${rail('balance',0,0,166)}
+    </g>`],
+  ['Orbital gauge','The outer arc measures roll. The two vertical bars mirror pitch.',`
+    ${horizon('orbit',180,85,'<circle r="56"/>')}
+    <g transform="translate(180 85)">
+      ${repeat(37,i=>`<path transform="rotate(${(i-18)*5})" d="M0 -73v${i%3?5:9}" stroke="#dedee1" stroke-width="2.5" stroke-linecap="round"/>`)}
+      <path id="arc" stroke="${pink}" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M0 -78v16" stroke="white" stroke-width="2"/>
+    </g>
+    ${rail('leftPitch',70,85,104,true)}${rail('rightPitch',290,85,104,true)}
+    <text x="70" y="21">+</text><text x="290" y="21">+</text>
+    <text x="70" y="154">−</text><text x="290" y="154">−</text>`]
+];
+const gallery = (items,start) => items.map(([title,description,graphic],i)=>`
+  <article><header><b>0${i+start}</b><h2>${title}</h2></header>
+  <svg viewBox="0 0 360 160" aria-hidden="true">${graphic}</svg>
+  <footer><span>Pitch <strong class="pitch"></strong></span><span>Roll <strong class="roll"></strong></span></footer>
+  <p>${description}</p></article>`).join('');
+
+
+$('main').innerHTML = gallery(hybrids,5);
+$('section').innerHTML = gallery(cards,1);
+
+function fillRail(id,angle){
+  const x = angle*100/45;
+  $('#'+id).setAttribute('x',Math.min(x,0));
+  $('#'+id).setAttribute('width',Math.abs(x));
+  const tip = $('#'+id+'Tip');
+  tip.setAttribute('cx',x*Number(tip.dataset.length)/200);
+}
+
+function render(){
+  const p = +pitch.value, r = +roll.value;
+  for(const id of ['split','wide','orbit']){
+    $('#'+id).setAttribute('transform',`rotate(${-r}) translate(0 ${p*.85})`);
+  }
+  for(const id of ['split0','side','lift','leftPitch','rightPitch']) fillRail(id,p);
+  for(const id of ['split1','bottom','balance']) fillRail(id,r);
+  $('#beam').setAttribute('transform',`translate(180 ${80-p*.62}) rotate(${-r}) scale(${Math.min(1,48/(84*Math.sin(Math.abs(r)*Math.PI/180)+13))})`);
+  const rad = r*Math.PI/90;
+  $('#arc').setAttribute('d',r ? `M0 -69 A69 69 0 0 ${r>0?1:0} ${69*Math.sin(rad)} ${-69*Math.cos(rad)}` : '');
+  $('#head').setAttribute('transform',`translate(180 80) rotate(${r}) scale(1 ${Math.cos(p*Math.PI/180)})`);
+  $('#face').setAttribute('transform',`translate(0 ${-p*.52})`);
+  $('#sky').setAttribute('transform',`rotate(${-r}) translate(0 ${p*.9})`);
+  [p,r].forEach((angle,i)=>{
+    $('#value'+i).textContent = String(angle).replace('-','−')+'°';
+    const axis = i?'roll':'pitch';
+    document.querySelectorAll('.'+axis+',output[for="'+axis+'"]').forEach(el=>{
+      el.textContent = String(angle).replace('-','−')+'°';
+    });
+    $('#needle'+i).setAttribute('transform',`rotate(${angle*75/45})`);
+    const width = angle*144/45;
+    $('#bar'+i).setAttribute('x',Math.min(0,width));
+    $('#bar'+i).setAttribute('width',Math.abs(width));
+  });
+}
+let frame;
+function stop(){
+  cancelAnimationFrame(frame);
+  frame = null;
+  $('#play').textContent = 'Play demo';
+}
+$('#play').onclick = ()=>{
+  if(frame) return stop();
+  $('#play').textContent = 'Pause';
+  const start = performance.now();
+  const a = Math.asin(pitch.value/45), b = Math.asin(roll.value/45);
+  function animate(now){
+    const t = (now-start)/1000;
+    pitch.value = Math.round(45*Math.sin(a+t));
+    roll.value = Math.round(45*Math.sin(b+t*.73));
+    render();
+    frame = requestAnimationFrame(animate);
+  }
+  frame = requestAnimationFrame(animate);
+};
+$('form').oninput = ()=>{stop(); render()};
+$('form').onreset = ()=>{stop(); requestAnimationFrame(render)};
+$('#level').onclick = ()=>{stop(); pitch.value = roll.value = 0; render()};
+render();
+</script>
+</body>
+</html>

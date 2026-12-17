@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Settings page ideas (mobile)</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(12px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:active { transform: scale(.97) }
+  @media (hover:hover) { button:hover { filter: brightness(1.24) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px }
+  .round { display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 46px; height: 46px; flex: none; background: var(--tile) }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  .val { font: 13px var(--mono); color: var(--soft); white-space: nowrap }
+  .next { width: 14px; height: 14px; color: var(--soft) }
+
+  /* Picker page chrome */
+  .top { max-width: 1240px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 22px; max-width: 1240px; margin: auto }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 20px; display: grid; place-items: center }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Phone screen */
+  .phone { width: min(360px, 100%); height: 720px; overflow: hidden auto; scrollbar-width: none; border: 1px solid var(--line); border-radius: 44px; background: var(--base); padding: 20px 14px 28px }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px }
+  .bar h3 { font-size: 26px; font-weight: 400; letter-spacing: -.05em }
+
+  /* 01 Current */
+  .cards { display: grid; gap: 8px }
+  .cat { display: grid; grid-template-columns: 25px 1fr auto; align-items: center; gap: 12px; min-height: 70px; padding: 13px 16px; border-radius: 20px; background: var(--tile) }
+  .cat small, .row small, .tile small { display: block; margin-top: 3px; font-size: .76rem; color: var(--soft) }
+
+  /* 02 Grouped rows with values */
+  .group-label { margin: 18px 6px 8px }
+  .group-label:first-of-type { margin-top: 4px }
+  .stack { border-radius: 24px; background: var(--tile); overflow: hidden }
+  .row { display: grid; grid-template-columns: 38px 1fr auto 14px; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 16px 10px 12px; position: relative }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 62px; right: 0; height: 1px; background: var(--line) }
+  .chip { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--raised) }
+  .chip .icon { width: 20px; height: 20px }
+
+  /* 03 Tile grid */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+  .tile { display: grid; grid-template-rows: auto 1fr auto; gap: 18px; min-height: 148px; padding: 16px; border-radius: 26px; background: var(--tile) }
+  .tile .icon { width: 30px; height: 30px }
+  .tile > span:first-child { display: flex; justify-content: space-between; align-items: start }
+  .tile b { font-weight: 400; font-size: 17px; letter-spacing: -.3px; align-self: end }
+  .tile.wide { grid-column: span 2; min-height: 0; grid-template-rows: auto; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px }
+  .tile.wide b { align-self: center }
+
+  /* 04 Numbered index */
+  .bar.big { display: grid; gap: 14px; margin-bottom: 22px }
+  .bar.big h3 { font-size: 42px; letter-spacing: -.055em; line-height: 1 }
+  .index button { display: grid; grid-template-columns: 34px 1fr 14px; align-items: center; gap: 10px; width: 100%; padding: 18px 4px; border-top: 1px solid var(--line) }
+  .index button:last-child { border-bottom: 1px solid var(--line) }
+  .index .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em; align-self: start; padding-top: 7px }
+  .index b { display: block; font-weight: 400; font-size: 23px; letter-spacing: -.04em }
+  .index small { display: block; margin-top: 4px; font-size: .8rem; color: var(--soft) }
+
+  /* 05 Device hero */
+  .hero { position: relative; display: grid; gap: 16px; padding: 20px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 28px;
+    background: radial-gradient(circle, #ffffff14 1.2px, transparent 1.6px) center/8px 8px, var(--card) }
+  .lockup { --u: 2.4px; display: flex; align-items: center; gap: calc(3 * var(--u)) }
+  .logo { width: calc(45 * var(--u)); color: var(--paper) }
+  .mark { width: calc(11 * var(--u)); color: var(--paper) }
+  .hero h4 { margin: 0; font: 400 20px var(--mono) }
+  .hero .status { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; color: var(--soft) }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite }
+  @keyframes pulse { 50% { opacity: .3 } }
+  .actions { display: flex; gap: 8px }
+  .pill { height: 40px; padding: 0 16px; border-radius: 40px; background: var(--raised); font-size: 14px }
+  .pill.light { background: var(--paper); color: var(--ink) }
+
+  /* 06 Live cards */
+  .live { display: grid; gap: 8px }
+  .live > button { display: grid; gap: 14px; padding: 16px 18px; border-radius: 22px; background: var(--tile) }
+  .live .head { display: grid; grid-template-columns: 22px 1fr auto 14px; align-items: center; gap: 12px }
+  .meter { display: flex; gap: 4px; height: 10px; align-items: center }
+  .meter i { width: 6px; height: 6px; border-radius: 50%; background: #ffffff24 }
+  .meter i.on { background: var(--soft) }
+  .meter i.hot { background: var(--accent) }
+  .gestures { display: flex; flex-wrap: wrap; gap: 6px }
+  .gestures span { padding: 5px 9px; border-radius: 20px; border: 1px solid var(--line); font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft) }
+  .gestures .on { background: var(--paper); color: var(--ink); border-color: var(--paper) }
+
+  /* 07 Tabs instead of an index */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -14px 16px; padding: 0 14px }
+  .tabs button { display: flex; align-items: center; gap: 8px; flex: none; height: 44px; padding: 0 16px 0 12px; border-radius: 40px; background: var(--tile); color: var(--soft); font-size: 14px }
+  .tabs .icon { width: 18px; height: 18px }
+  .tabs [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .pane { display: grid; gap: 10px }
+  .pane h4 { margin: 4px 0 4px; font-size: 22px; font-weight: 400; letter-spacing: -.04em }
+  .mock { height: 92px; border-radius: 22px; background: var(--tile) }
+  .mock.tall { height: 180px }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <h1>Settings page ideas</h1>
+  <p>Mobile layouts for the Settings main page. Values shown are the mockup's defaults. <span id="picked"></span></p>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <nav class="cards">
+    <button class="cat"><svg class="icon"><use href="#i-sun"/></svg><span>Display &amp; colors<small>Brightness, LEDs and effects</small></span><span>›</span></button>
+    <button class="cat"><svg class="icon"><use href="#i-audio"/></svg><span>Lip sync<small>Microphone readings and mouth tuning</small></span><span>›</span></button>
+    <button class="cat"><svg class="icon"><use href="#i-motion"/></svg><span>Motion &amp; gestures<small>Orientation, detection and glitch</small></span><span>›</span></button>
+    <button class="cat"><svg class="icon"><use href="#i-fan"/></svg><span>Cooling fan<small>Power and speed</small></span><span>›</span></button>
+    <button class="cat"><svg class="icon"><use href="#i-device"/></svg><span>Device information<small>Hardware and connection</small></span><span>›</span></button>
+  </nav>
+</div></div><div class="meta"><span class="num">01</span><h2>Current</h2><button class="pick">Pick</button><p>Today's list of cards, for comparison.</p></div></article>
+
+<article data-id="02"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <div class="mono group-label">Face</div>
+  <nav class="stack">
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-sun"/></svg></span><span>Display &amp; colors</span><span class="val">80%</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-audio"/></svg></span><span>Lip sync</span><span class="val">On</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-motion"/></svg></span><span>Motion &amp; gestures</span><span class="val">5 on</span><svg class="next"><use href="#i-next"/></svg></button>
+  </nav>
+  <div class="mono group-label">Hardware</div>
+  <nav class="stack">
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-fan"/></svg></span><span>Cooling fan</span><span class="val">35%</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-device"/></svg></span><span>Device information</span><span class="val">KMMX V4</span><svg class="next"><use href="#i-next"/></svg></button>
+  </nav>
+</div></div><div class="meta"><span class="num">02</span><h2>Grouped with values</h2><button class="pick">Pick</button><p>Two inset groups (Face, Hardware) with hairline rows. Each row shows its current value instead of a description, so you can see state at a glance.</p></div></article>
+
+<article data-id="03"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <nav class="tiles">
+    <button class="tile"><span><svg class="icon"><use href="#i-sun"/></svg><span class="val">80%</span></span><span></span><b>Display &amp; colors<small>Gradient</small></b></button>
+    <button class="tile"><span><svg class="icon"><use href="#i-audio"/></svg><span class="val">On</span></span><span></span><b>Lip sync<small>Natural</small></b></button>
+    <button class="tile"><span><svg class="icon"><use href="#i-motion"/></svg><span class="val">5/5</span></span><span></span><b>Motion<small>Gestures on</small></b></button>
+    <button class="tile"><span><svg class="icon"><use href="#i-fan"/></svg><span class="val">35%</span></span><span></span><b>Cooling fan<small>Running</small></b></button>
+    <button class="tile wide"><svg class="icon"><use href="#i-device"/></svg><b>Device information<small>KMMX V4 · Connected</small></b><svg class="next"><use href="#i-next"/></svg></button>
+  </nav>
+</div></div><div class="meta"><span class="num">03</span><h2>Tile grid</h2><button class="pick">Pick</button><p>2-column tiles like the dashboard's Lip sync / Slot machine tiles: big dot icon, value in the corner, name at the bottom. Device info spans the width.</p></div></article>
+
+<article data-id="04"><div class="stage"><div class="phone">
+  <div class="bar big"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <nav class="index">
+    <button><span class="num">01</span><span><b>Display &amp; colors</b><small>Brightness, LEDs and effects</small></span><svg class="next"><use href="#i-next"/></svg></button>
+    <button><span class="num">02</span><span><b>Lip sync</b><small>Microphone readings and mouth tuning</small></span><svg class="next"><use href="#i-next"/></svg></button>
+    <button><span class="num">03</span><span><b>Motion &amp; gestures</b><small>Orientation, detection and glitch</small></span><svg class="next"><use href="#i-next"/></svg></button>
+    <button><span class="num">04</span><span><b>Cooling fan</b><small>Power and speed</small></span><svg class="next"><use href="#i-next"/></svg></button>
+    <button><span class="num">05</span><span><b>Device information</b><small>Hardware and connection</small></span><svg class="next"><use href="#i-next"/></svg></button>
+  </nav>
+</div></div><div class="meta"><span class="num">04</span><h2>Numbered index</h2><button class="pick">Pick</button><p>No cards: a big title and a typographic list with pink mono numbers and hairlines, like a Nothing spec sheet.</p></div></article>
+
+<article data-id="05"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <section class="hero">
+    <span class="lockup"><svg class="mark" viewBox="0 0 11 9" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span>
+    <div><h4>KMMX V4</h4><div class="status"><i class="pulse"></i>Connected · Bluetooth</div></div>
+    <div class="actions"><button class="pill light">Details</button><button class="pill">Restart</button><button class="pill">Disconnect</button></div>
+  </section>
+  <nav class="stack">
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-sun"/></svg></span><span>Display &amp; colors</span><span class="val">80%</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-audio"/></svg></span><span>Lip sync</span><span class="val">On</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-motion"/></svg></span><span>Motion &amp; gestures</span><span class="val">5 on</span><svg class="next"><use href="#i-next"/></svg></button>
+    <button class="row"><span class="chip"><svg class="icon"><use href="#i-fan"/></svg></span><span>Cooling fan</span><span class="val">35%</span><svg class="next"><use href="#i-next"/></svg></button>
+  </nav>
+</div></div><div class="meta"><span class="num">05</span><h2>Device hero</h2><button class="pick">Pick</button><p>Device information becomes a card at the top with the dot logo, live status and Restart / Disconnect, so the most-used device actions are one tap away. The other four stay as a grouped list.</p></div></article>
+
+<article data-id="06"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <nav class="live">
+    <button><span class="head"><svg class="icon"><use href="#i-sun"/></svg><span>Display &amp; colors</span><span class="val">Gradient</span><svg class="next"><use href="#i-next"/></svg></span><span class="meter" data-meter="80"></span></button>
+    <button><span class="head"><svg class="icon"><use href="#i-audio"/></svg><span>Lip sync</span><span class="val">Mic</span><svg class="next"><use href="#i-next"/></svg></span><span class="meter" data-mic></span></button>
+    <button><span class="head"><svg class="icon"><use href="#i-motion"/></svg><span>Motion &amp; gestures</span><span class="val">5/5</span><svg class="next"><use href="#i-next"/></svg></span><span class="gestures"><span class="on">Tap</span><span class="on">Pet</span><span class="on">Tilt</span><span class="on">Flip</span><span class="on">Boop</span></span></button>
+    <button><span class="head"><svg class="icon"><use href="#i-fan"/></svg><span>Cooling fan</span><span class="val">35%</span><svg class="next"><use href="#i-next"/></svg></span><span class="meter" data-meter="35"></span></button>
+    <button><span class="head"><svg class="icon"><use href="#i-device"/></svg><span>Device information</span><span class="val">Connected</span><svg class="next"><use href="#i-next"/></svg></span></button>
+  </nav>
+</div></div><div class="meta"><span class="num">06</span><h2>Live cards</h2><button class="pick">Pick</button><p>Each card previews its page in dots: brightness and fan as dot meters, a live mic level for lip sync, gesture chips that are lit when on.</p></div></article>
+
+<article data-id="07"><div class="stage"><div class="phone">
+  <div class="bar"><button class="round" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button><h3>Settings</h3></div>
+  <nav class="tabs" aria-label="Settings categories">
+    <button aria-pressed="true" data-tab="Display &amp; colors"><svg class="icon"><use href="#i-sun"/></svg>Display</button>
+    <button aria-pressed="false" data-tab="Lip sync"><svg class="icon"><use href="#i-audio"/></svg>Lip sync</button>
+    <button aria-pressed="false" data-tab="Motion &amp; gestures"><svg class="icon"><use href="#i-motion"/></svg>Motion</button>
+    <button aria-pressed="false" data-tab="Cooling fan"><svg class="icon"><use href="#i-fan"/></svg>Fan</button>
+    <button aria-pressed="false" data-tab="Device information"><svg class="icon"><use href="#i-device"/></svg>Device</button>
+  </nav>
+  <div class="pane"><h4>Display &amp; colors</h4><div class="mock tall"></div><div class="mock"></div><div class="mock"></div></div>
+</div></div><div class="meta"><span class="num">07</span><h2>Tabs, no index</h2><button class="pick">Pick</button><p>Skip the index page on phones: Settings opens straight onto Display, with a scrolling row of dot-icon pills to switch category. One tap fewer, and no Back-to-Settings step.</p></div></article>
+
+</div>
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  // Dot icons copied from nothing-mockup.html, plus a forward chevron.
+  const dotIcons = {
+    'i-sun':    ['....#....','.#.....#.','...###...','..#...#..','#.#...#.#','..#...#..','...###...','.#.....#.','....#....'],
+    'i-audio':  ['..#......','..#...#..','..#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','..#.#.#..','..#...#..','..#......'],
+    'i-motion': ['.........','...#.....','...#.....','..#.#....','##..#..##','....#.#..','.....#...','.....#...','.........'],
+    'i-fan':    ['.###...#.','####...##','...#...##','...#.####','....#....','####.#...','##...#...','##...####','.#...###.'],
+    'i-device': ['..#####..','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.....#.','.#.###.#.','..#####..'],
+    'i-back':   ['.........','......#..','.....#...','....#....','...#.....','....#....','.....#...','......#..','.........'],
+    'i-next':   ['.........','..#......','...#.....','....#....','.....#...','....#....','...#.....','..#......','.........']
+  };
+  function plot(target, rows, radius = .42) {
+    rows.forEach((row, y) => [...row].forEach((value, x) => {
+      if (value === '.' || value === '0') return;
+      const circle = document.createElementNS(svgNS, 'circle');
+      circle.setAttribute('cx', x + .5);
+      circle.setAttribute('cy', y + .5);
+      circle.setAttribute('r', radius);
+      circle.setAttribute('fill', value === 'P' ? 'var(--accent)' : 'currentColor');
+      target.append(circle);
+    }));
+  }
+  const sprite = document.querySelector('svg[width="0"]');
+  for (const [id, rows] of Object.entries(dotIcons)) {
+    const symbol = document.createElementNS(svgNS, 'symbol');
+    symbol.id = id;
+    symbol.setAttribute('viewBox', '0 0 9 9');
+    plot(symbol, rows);
+    sprite.append(symbol);
+  }
+
+  // Logo lockup for the device hero, same bitmaps as the header.
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  for (const logo of $$('.logo')) {
+    let offset = 0;
+    for (const letter of 'KMMX') {
+      const rows = letters[letter].map(row => '.'.repeat(offset) + row);
+      plot(logo, rows);
+      offset += letters[letter][0].length + 2;
+    }
+    const red = document.createElementNS(svgNS, 'circle');
+    red.setAttribute('cx', 43); red.setAttribute('cy', 7.5); red.setAttribute('r', 1.5); red.setAttribute('fill', 'var(--accent)');
+    logo.append(red);
+  }
+  for (const mark of $$('.mark')) {
+    plot(mark, ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P']);
+  }
+
+  // Dot meters: 20 dots, lit to the value.
+  for (const meter of $$('[data-meter]')) {
+    const lit = Math.round(meter.dataset.meter / 5);
+    meter.innerHTML = Array.from({length: 20}, (_, i) => `<i class="${i < lit ? 'on' : ''}"></i>`).join('');
+  }
+  // Demo mic level for the lip sync card.
+  const mic = document.querySelector('[data-mic]');
+  mic.innerHTML = '<i></i>'.repeat(20);
+  let level = 6;
+  function tickMic() {
+    level = Math.max(1, Math.min(20, level + Math.round(Math.random() * 6 - 3)));
+    [...mic.children].forEach((dot, i) => dot.className = i < level ? (i >= 16 ? 'hot' : 'on') : '');
+  }
+  tickMic();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(tickMic, 160);
+
+  // Tabs idea: switch the visible category title.
+  $$('.tabs button').forEach(button => button.onclick = () => {
+    button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    button.closest('.phone').querySelector('.pane h4').textContent = button.dataset.tab;
+    button.scrollIntoView({inline: 'nearest', block: 'nearest'});
+  });
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-settings-pick', id) } catch {}
+    showPick(id);
+  });
+  try { showPick(localStorage.getItem('kmmx-settings-pick')) } catch { showPick(null) }
+</script>
+</body>
+</html>

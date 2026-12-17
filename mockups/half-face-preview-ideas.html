@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Half-face preview · KMMX</title>
+  <style>
+    @font-face{font-family:Doto;src:url(fonts/doto/doto.ttf);font-weight:100 900;font-display:swap}
+    @font-face{font-family:Space;src:url(fonts/spacegrotesk/spacegrotesk.ttf);font-weight:300 700;font-display:swap}
+    @font-face{font-family:Mono;src:url(fonts/spacemono/spacemono.ttf);font-display:swap}
+    :root{color-scheme:dark;--base:#101014;--tile:#19191e;--line:#34323a;--text:#f5f1f4;--muted:#b5afbd;--pink:#ff7895;--mono:Mono,Consolas,monospace;background:var(--base);color:var(--text);font:16px/1.45 Space,system-ui,sans-serif}
+    *{box-sizing:border-box}
+    body{max-width:1280px;margin:auto;padding:0 clamp(14px,4vw,52px) 36px}
+    h1,h2,p,figure{margin:0}
+    button{color:inherit;font:inherit;cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid var(--pink);outline-offset:4px}
+    .topbar,.stage-head,.stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .topbar{min-height:68px;border-bottom:1px solid var(--line)}
+    .topbar a{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--muted)}
+    .topbar a:hover{color:var(--text)}
+    .brand{display:flex;align-items:center;gap:8px;font:900 21px Doto,monospace;letter-spacing:.08em}
+    .brand::before,.stage-head::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pink)}
+    .intro{margin:clamp(26px,5vw,58px) 0 22px}
+    h1{font:900 clamp(36px,6.8vw,78px)/1 Doto,monospace;letter-spacing:-.055em}
+    .intro p{margin-top:8px;color:var(--muted)}
+    .layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:16px;align-items:start}
+    .player,.choices{background:var(--tile);border:1px solid var(--line);border-radius:25px;padding:14px;min-width:0}
+    .player{position:sticky;top:14px}
+    .stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:radial-gradient(ellipse at 52% 50%,#281924,#100e13 74%)}
+    .stage-head,.stage-foot{position:relative;z-index:1;padding:13px 15px 0;font:11px var(--mono);letter-spacing:.055em;text-transform:uppercase;color:var(--muted)}
+    .stage-head{justify-content:flex-start;color:var(--pink);gap:8px}
+    .stage-foot{padding:0 15px 13px}
+    .stage canvas{display:block;width:100%;aspect-ratio:640/388}
+    .lighting{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}
+    .lighting-label{color:var(--muted);font:11px var(--mono);text-transform:uppercase;margin-inline:3px 5px}
+    .light{min-height:44px;padding:5px 13px;background:#111115;border:1px solid var(--line);border-radius:999px;font-size:14px}
+    .light[aria-pressed=true]{background:var(--text);color:var(--base);border-color:var(--text)}
+    .light[aria-pressed=false]:hover{border-color:#877686}
+    .choices h2{margin:2px 5px 12px;font-size:19px;letter-spacing:-.03em}
+    .options{display:grid;gap:8px}
+    .option{display:grid;grid-template-columns:minmax(80px,42%) minmax(0,1fr);align-items:center;gap:9px;padding:7px;border:1px solid var(--line);border-radius:15px;background:#131217;text-align:left}
+    .option:hover{border-color:#877686}
+    .option[aria-pressed=true]{border-color:var(--pink);background:#332029}
+    .option canvas{display:block;width:100%;aspect-ratio:640/388;border-radius:9px;background:#151018}
+    .option strong,.option small{display:block}
+    .option strong{font-size:15px;line-height:1.15}
+    .option small{margin-top:4px;color:var(--muted);font-size:12px;line-height:1.25}
+    @media(max-width:740px){.layout{grid-template-columns:minmax(0,1fr)}.player{position:static}}
+    @media(max-width:410px){.player,.choices{padding:9px}.light{padding-inline:9px}.lighting-label{flex-basis:100%;margin-top:3px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html"><span aria-hidden="true">←</span> Design library</a>
+    <span class="brand">KMMX</span>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Half-face preview</h1>
+      <p>Pick a rendering style for the visor, horn and cheek panel.</p>
+    </div>
+    <div class="layout">
+      <section class="player" aria-label="Selected preview">
+        <figure class="stage">
+          <div class="stage-head">Simulated preview</div>
+          <canvas id="hero" role="img" aria-label="Dot-matrix helmet half-face"></canvas>
+          <figcaption class="stage-foot"><span id="chosen" aria-live="polite">Visor profile</span><span id="lit">All LEDs</span></figcaption>
+        </figure>
+        <div class="lighting" role="group" aria-labelledby="light-label">
+          <span class="lighting-label" id="light-label">Lighting zones</span>
+          <button class="light" type="button" data-light="all" aria-pressed="true">All</button>
+          <button class="light" type="button" data-light="face" aria-pressed="false">Face</button>
+          <button class="light" type="button" data-light="horn" aria-pressed="false">Horn</button>
+          <button class="light" type="button" data-light="cheek" aria-pressed="false">Cheek panel</button>
+        </div>
+      </section>
+      <section class="choices" aria-labelledby="options-title">
+        <h2 id="options-title">Rendering styles</h2>
+        <div class="options" role="group" aria-labelledby="options-title">
+          <button class="option" type="button" data-style="visor" aria-pressed="true"><canvas aria-hidden="true"></canvas><span><strong>Visor profile</strong><small>Glossy shell and cheek bezel</small></span></button>
+          <button class="option" type="button" data-style="matrix" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>Matrix only</strong><small>LED shapes on a dark grid</small></span></button>
+          <button class="option" type="button" data-style="map" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>Zone map</strong><small>Outline and labeled lighting zones</small></span></button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const width = 640;
+    const height = 388;
+    const hero = document.getElementById('hero');
+    const options = [...document.querySelectorAll('[data-style]')];
+    const lights = [...document.querySelectorAll('[data-light]')];
+    let style = 'visor';
+    let light = 'all';
+
+    // One visible side of the helmet. The horn and cheek are separate LED fields.
+    const shell = new Path2D('M67 185Q199 60 334 82Q411 81 460 135L489 180Q535 203 570 229L531 264Q512 320 463 335L297 349L127 359Q104 357 91 332Q73 284 67 185Z');
+    const visor = new Path2D('M70 187Q194 70 327 87Q417 85 457 176L451 224Q408 251 390 299Q368 339 284 345L128 354Q109 352 99 331Q83 292 70 187Z');
+    const highlight = new Path2D('M76 188Q211 63 335 93Q402 97 438 151Q403 134 364 139L90 195Z');
+    const eye = new Path2D('M293 207Q324 165 390 152Q396 175 377 197Q351 225 293 207Z M376 211L398 180L400 210Z');
+    const nose = new Path2D('M113 234Q135 214 164 215Q143 226 121 242Z');
+    const mouth = new Path2D('M116 301Q123 310 137 301L152 286L162 294Q181 312 218 281Q236 267 256 268Q277 265 305 249Q338 237 376 230Q352 249 328 260Q307 268 296 281Q278 295 257 291Q241 286 221 300Q167 327 124 329Q116 326 116 301Z');
+    const horn = new Path2D('M341 88Q363 30 417 26Q451 25 484 45Q469 73 451 110Q410 112 341 88Z');
+    const bezel = new Path2D('M448 215C483 201 514 217 518 251C522 286 500 319 461 332C426 343 402 326 400 298C396 262 417 228 448 215Z');
+    const panel = new Path2D('M451 230C479 218 502 231 505 254C508 284 488 308 460 318C435 327 415 314 414 292C412 266 428 241 451 230Z');
+    const cheekMark = new Path2D('M450 299L453 245L486 276L469 272Z M431 301L446 271L444 292Z');
+    const panels = [
+      {zone:'face', mask:[eye,nose,mouth], x:[106,405], y:[151,333], step:5.2, radius:1.65},
+      {zone:'horn', mask:[horn], x:[338,485], y:[24,115], step:5.2, radius:1.7},
+      {zone:'cheek', mask:[panel], x:[409,508], y:[222,322], step:4.8, radius:1.53}
+    ];
+    const maskContext = document.createElement('canvas').getContext('2d');
+    for (const panel of panels) {
+      panel.dots = [];
+      for (let y = panel.y[0]; y < panel.y[1]; y += panel.step) {
+        for (let column = panel.x[0]; column < panel.x[1]; column += panel.step) {
+          const x = column + (panel.zone === 'horn' ? 0 : (y - panel.y[0]) * .13);
+          const row = y - (column - panel.x[0]) * (panel.zone === 'face' ? .13 : .09);
+          if (panel.mask.some(path => maskContext.isPointInPath(path, x, row))) {
+            const mark = panel.zone === 'cheek' && maskContext.isPointInPath(cheekMark, x, row);
+            panel.dots.push({x, y:row, mark});
+          }
+        }
+      }
+    }
+
+    function gradient(ctx, x, y, endX, endY, colors) {
+      const fill = ctx.createLinearGradient(x,y,endX,endY);
+      colors.forEach((color,index) => fill.addColorStop(index / (colors.length - 1), color));
+      return fill;
+    }
+
+    function drawShell(ctx, treatment) {
+      if (treatment === 'matrix') return;
+      const profile = treatment === 'visor';
+      ctx.lineWidth = profile ? 2 : 1.35;
+      ctx.fillStyle = profile ? gradient(ctx,270,80,360,342,['#36303d','#201d2a','#131218']) : '#15131b';
+      ctx.strokeStyle = profile ? '#575061' : '#51485a';
+      ctx.fill(shell);
+      ctx.stroke(shell);
+      ctx.fillStyle = profile ? gradient(ctx,310,90,325,350,['#25202a','#0d0c10','#141019']) : '#100e14';
+      ctx.fill(visor);
+      ctx.strokeStyle = profile ? '#615360' : '#615165';
+      ctx.stroke(visor);
+      if (profile) {
+        ctx.fillStyle = gradient(ctx,253,85,275,181,['#615469','#211b27']);
+        ctx.fill(highlight);
+      }
+      ctx.fillStyle = profile ? '#161b26' : '#131923';
+      ctx.fill(horn);
+      ctx.strokeStyle = '#576473';
+      ctx.stroke(horn);
+      ctx.fillStyle = profile ? gradient(ctx,432,215,481,332,['#6b6477','#242231','#51475b']) : '#282230';
+      ctx.fill(bezel);
+      ctx.strokeStyle = '#625568';
+      ctx.stroke(bezel);
+      ctx.fillStyle = '#100d16';
+      ctx.fill(panel);
+    }
+
+    const guides = {
+      face: {name:'FACE DISPLAY', label:[123,101], line:[[121,111],[121,147],[175,176]]},
+      horn: {name:'HORN', label:[513,44], line:[[511,55],[488,55],[471,65]]},
+      cheek: {name:'CHEEK PANEL', label:[501,363], line:[[500,352],[500,334],[483,319]]}
+    };
+
+    function render(ctx, treatment, focus, labels) {
+      ctx.fillStyle = treatment === 'map' ? '#baa0c438' : '#bea1b72b';
+      for (let y = 5; y < height; y += 10) {
+        for (let x = 7; x < width; x += 10) ctx.fillRect(x,y,1.1,1.1);
+      }
+      drawShell(ctx,treatment);
+      ctx.fillStyle = '#201922';
+      if (treatment !== 'matrix') ctx.fill(panel);
+      const faceColor = gradient(ctx,0,154,0,329,['#ffdcce','#ff8d9f','#ff3b70']);
+      const colors = {face:faceColor,horn:'#d6eeff',cheek:'#ff5791'};
+      for (const {zone,dots,radius} of panels) {
+        const active = focus === 'all' || zone === focus;
+        ctx.save();
+        ctx.globalAlpha = active ? 1 : .16;
+        for (const dot of dots) {
+          ctx.fillStyle = colors[zone];
+          if (zone === 'cheek') ctx.fillStyle = dot.mark ? '#ff9dc1' : '#783852';
+          ctx.beginPath();
+          ctx.arc(dot.x,dot.y,radius,0,Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (treatment === 'map' && labels) {
+        ctx.font = '15px Consolas, monospace';
+        ctx.lineWidth = 1;
+        for (const [zone,{name,label,line}] of Object.entries(guides)) {
+          ctx.globalAlpha = focus === 'all' || zone === focus ? 1 : .45;
+          ctx.strokeStyle = '#a98ba7';
+          ctx.fillStyle = '#f4d9ed';
+          ctx.beginPath();
+          ctx.moveTo(...line[0]);
+          line.slice(1).forEach(point => ctx.lineTo(...point));
+          ctx.stroke();
+          ctx.fillText(name,...label);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function draw(canvas,treatment,focus,labels) {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(canvas.width / width,0,0,canvas.height / height,0,0);
+      render(ctx,treatment,focus,labels);
+    }
+
+    function drawHero() { draw(hero,style,light,true); }
+
+    for (const option of options) {
+      option.addEventListener('click',() => {
+        style = option.dataset.style;
+        options.forEach(button => button.setAttribute('aria-pressed',button === option));
+        document.getElementById('chosen').textContent = option.querySelector('strong').textContent;
+        drawHero();
+      });
+    }
+    for (const button of lights) {
+      button.addEventListener('click',() => {
+        light = button.dataset.light;
+        lights.forEach(candidate => candidate.setAttribute('aria-pressed',candidate === button));
+        document.getElementById('lit').textContent = light === 'all' ? 'All LEDs' : `${button.textContent} focus`;
+        drawHero();
+      });
+    }
+    const observer = new ResizeObserver(() => {
+      drawHero();
+      options.forEach(option => draw(option.querySelector('canvas'),option.dataset.style,'all',false));
+    });
+    observer.observe(hero);
+    observer.observe(document.querySelector('.choices'));
+  </script>
+</body>
+</html>

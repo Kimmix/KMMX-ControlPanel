@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMMX · Redesign library</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#101014;color:#fff;font:16px/1.45 Arial,sans-serif;--pink:#ff446c;--mono:Consolas,monospace}
+body{max-width:1060px;margin:auto;padding:clamp(20px,5vw,60px) 20px}
+header,footer,a{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,h2,small{font:13px var(--mono);letter-spacing:1px;text-transform:uppercase}
+header span:before{content:"";display:inline-block;background:var(--pink);width:10px;height:10px;border-radius:50%;margin-right:10px}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.hero{margin:26px 0;background:#f4f4f3;color:#101014;border-radius:32px;padding:clamp(24px,4vw,44px)}
+h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.055em;line-height:1.05;margin:14px 0 28px}
+.hero strong{display:inline-block;background:#101014;color:white;padding:13px 20px;border-radius:32px;font-size:15px}
+.hero:hover strong{background:#bf1744}
+svg{width:34%;max-width:260px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+section{background:#19191e;border-radius:26px;padding:20px}
+h2{color:var(--pink);margin:4px 0 16px}
+section a{padding:15px 0;border-top:1px solid #ffffff16}
+section a:after{content:"↗";color:#99999f}
+.new-badge{margin-left:auto;padding:3px 7px;border-radius:999px;background:#3d202b;color:#ff9cb0;font:11px var(--mono);text-transform:uppercase}
+section a:hover,section a:hover:after,footer a:hover{color:var(--pink)}
+footer{color:#bcbcc3;margin-top:26px;font-size:12px}
+@media(max-width:760px){nav{grid-template-columns:1fr}svg{width:29%}header,footer{font-size:11px}}
+</style>
+</head>
+<body>
+<header><span>KMMX / Control panel</span><span>Design library</span></header>
+<main>
+<a class="hero" href="nothing-mockup.html">
+<div><small>Nothing OS concept</small><h1>Control panel</h1><strong>Open mockup →</strong></div>
+<svg viewBox="0 0 220 150" aria-hidden="true">
+<defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle fill="white" cx="4" cy="4" r="3"/></pattern></defs>
+<rect x="4" y="4" width="212" height="142" rx="64" fill="#101014"/>
+<g fill="url(#dots)"><rect x="48" y="40" width="32" height="48" rx="14"/><rect x="144" y="40" width="32" height="48" rx="14"/></g>
+<path d="M84 104q26 24 52 0" fill="none" stroke="#ff446c" stroke-width="9" stroke-linecap="round"/>
+</svg>
+</a>
+<nav aria-label="Design studies">
+<section><h2>01 / Layout</h2>
+<a href="nothing-os-02.html">Nothing OS 02</a>
+<a href="nothing-dashboard-variants.html">Dashboard variants</a>
+<a href="header-ideas.html">Header</a>
+<a href="header-ideas-2.html">Header ideas 02</a>
+<a href="header-pill-ideas.html">Instrument pill variants <span class="new-badge">New</span></a>
+<a href="breadcrumb-ideas.html">Mobile navigation</a>
+<a href="settings-ideas.html">Mobile settings</a>
+<a href="desktop-settings-ideas.html">Desktop settings</a>
+<a href="display-colors-ideas.html">Display &amp; colors</a>
+<a href="display-layout-ideas.html">Display &amp; colors layouts</a>
+<a href="workshop-layout-ideas.html">Palette workshop layouts</a>
+<a href="quick-settings-ideas-2.html">Quick settings</a>
+</section>
+<section><h2>02 / Controls</h2>
+<a href="component-ideas.html">Component library</a>
+<a href="slider-ideas.html">Sliders</a>
+<a href="effect-picker-ideas.html">Face effect picker</a>
+<a href="slot-settings-ideas.html">Slot tile and settings</a>
+<a href="fan-ideas.html">Cooling fan</a>
+<a href="font-ideas.html">Font pairings</a>
+</section>
+<section><h2>03 / Previews</h2>
+<a href="face-page-ideas.html">Face page</a>
+<a href="nothing-preview-ideas.html">Face display</a>
+<a href="half-face-preview-ideas.html">Half-face preview</a>
+<a href="microphone-ideas.html">Microphone and noise gate</a>
+<a href="orientation-ideas.html">Head orientation</a>
+<a href="head-icon-ideas.html">Head tile icon</a>
+<a href="motion-ideas.html">Transitions and motion</a>
+<a href="fps-ideas.html">FPS graph</a>
+<a href="loading-preview.html">Pairing animations</a>
+<a href="author-easter-egg-ideas.html">Author easter egg</a>
+</section>
+</nav>
+</main>
+<footer><a href="../index.html">← Current app</a><a href="README.md">Design brief ↗</a></footer>
+</body>
+</html>

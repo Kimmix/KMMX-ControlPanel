@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>Dashboard variants · KMMX Control Panel</title>
+<style>
+  @font-face{font-family:Doto;src:url(fonts/doto/doto.ttf);font-weight:100 900;font-display:swap}
+  @font-face{font-family:Space;src:url(fonts/spacegrotesk/spacegrotesk.ttf);font-weight:300 700;font-display:swap}
+  @font-face{font-family:Mono;src:url(fonts/spacemono/spacemono.ttf);font-display:swap}
+  :root {
+    color-scheme:dark;
+    --page:#101014;
+    --tile:#16161a;
+    --field:#0b0b0e;
+    --raised:#25252d;
+    --line:#35353e;
+    --ink:#0b0b0c;
+    --text:#fff;
+    --soft:#c6c6c6;
+    --accent:#ff446c;
+    --accent-text:#ff8da5;
+    --display:Doto,Space,system-ui,sans-serif;
+    --mono:Mono,Consolas,monospace;
+    --gap:16px;
+    --radius:24px;
+    --panel-padding:clamp(16px,2vw,24px);
+    font:16px/1.4 Space,system-ui,sans-serif;
+    background:var(--page);
+    color:var(--text);
+  }
+  * {box-sizing:border-box}
+  body {margin:0}
+  h1,h2,p,dl,dd {margin:0}
+  h2 {font-size:1.15rem;letter-spacing:-.035em}
+  button,input {font:inherit;color:inherit}
+  button {cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--raised);min-height:44px}
+  button[aria-pressed=true] {color:var(--ink);background:var(--text);border-color:var(--text)}
+  button[aria-disabled=true] {cursor:default}
+  button:focus-visible,input:focus-visible,a:focus-visible {outline:3px solid var(--accent-text);outline-offset:3px}
+  @media (hover:hover) {
+    button:not([aria-disabled=true],[aria-pressed=true]):hover {border-color:var(--soft)}
+    a:hover {color:var(--text)}
+  }
+  a {color:var(--soft);text-underline-offset:4px}
+  .wrap {max-width:1248px;margin:auto;padding:0 clamp(16px,4vw,48px) 36px}
+  .top,.row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .top {border-bottom:1px solid var(--line);min-height:64px;flex-wrap:wrap}
+  .top a {display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;text-decoration:none}
+  .brand {font-weight:700;letter-spacing:.12em}
+  .intro {padding:clamp(22px,4.5vw,48px) 0 20px}
+  .intro h1 {font:900 clamp(2.15rem,6vw,4.7rem)/1 var(--display);letter-spacing:-.055em}
+  .intro p {margin-top:12px;color:var(--soft);max-width:54ch}
+  .comparison {display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+  .comparison button,.zone-picker button {padding:8px 14px}
+  .summary {min-height:1.4em;color:var(--soft);font-size:.9rem;margin-bottom:18px}
+  .board {display:grid;gap:var(--gap);align-items:start}
+  .panel {min-width:0;padding:var(--panel-padding);border:1px solid var(--line);border-radius:var(--radius);background:var(--tile)}
+  .panel > .row:first-child {margin-bottom:14px;flex-wrap:wrap}
+  .status {display:inline-flex;align-items:center;gap:7px;font: .75rem var(--mono);color:var(--soft)}
+  .status::before {content:"";width:7px;height:7px;border:1px solid var(--accent-text);border-radius:50%}
+  .display {grid-area:display}
+  .quick {grid-area:quick}
+  .motion {grid-area:motion}
+  .board[data-layout=balanced] {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:max-content 1fr;grid-template-areas:"display quick" "display motion"}
+  .board[data-layout=preview] {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"display display" "quick motion"}
+  .board[data-layout=controls] {grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:max-content 1fr;grid-template-areas:"quick display" "motion display"}
+  .stage {
+    display:grid;place-items:center;overflow:hidden;position:relative;border:1px solid var(--line);border-radius:16px;
+    background:radial-gradient(ellipse at 52% 48%,var(--raised),var(--field) 70%);
+  }
+  .stage canvas {display:block;width:min(100%,640px);height:auto}
+  .display-controls {display:grid;gap:12px;margin-top:14px}
+  .zone-picker {display:flex;gap:6px;flex-wrap:wrap}
+  .field {min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+  .field label {font-size:.92rem}
+  .field output {font: .83rem var(--mono);white-space:nowrap}
+  input[type=range] {display:block;width:100%;height:44px;margin:0;accent-color:var(--accent)}
+  input[type=color] {width:44px;height:44px;padding:4px;border:0;background:transparent;cursor:pointer}
+  .color-row {min-height:44px}
+  .color-row output {margin-left:auto}
+  .board[data-layout=preview] .display {display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);align-items:center;column-gap:var(--panel-padding)}
+  .board[data-layout=preview] .display > .row:first-child {grid-column:1/-1}
+  .board[data-layout=preview] .display-controls {margin-top:0}
+  .tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .quick-button {display:flex;flex-direction:column;justify-content:space-between;align-items:start;gap:12px;min-height:96px;padding:12px;text-align:left}
+  .tile-value {font: .83rem var(--mono);white-space:nowrap}
+  .quick-button .tile-value {color:var(--soft)}
+  .quick-button[aria-pressed=true] .tile-value,.quick-button[aria-disabled=true] .tile-value {color:inherit}
+  .quick-button[aria-disabled=true] {background:var(--accent);color:var(--ink);border-color:var(--accent)}
+  .quick-button strong {font-weight:650}
+  .fan-level {margin-top:8px}
+  .board[data-layout=controls] .tiles {grid-template-columns:1fr}
+  .board[data-layout=controls] .quick-button {flex-direction:row;align-items:center;min-height:54px}
+  .horizon {position:relative;display:grid;place-items:center;min-height:104px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--field)}
+  .horizon-sky {position:absolute;inset:-100%;background:radial-gradient(circle,var(--accent-text) 1px,transparent 1.25px) 0 0/8px 8px;clip-path:inset(0 0 50% 0);opacity:.38;transform:translateY(var(--pitch)) rotate(var(--roll))}
+  .horizon-line {width:78%;height:1px;background:var(--soft);transform:translateY(var(--pitch)) rotate(var(--roll))}
+  .horizon-index {position:absolute;width:26px;height:12px;border:solid var(--text);border-width:0 1px 1px;top:calc(50% - 6px)}
+  .motion-data {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .motion-data div {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+  .motion-data dt {font-size:.8rem;color:var(--soft)}
+  .motion-data dd {font: .83rem var(--mono)}
+  .sample {padding:5px 10px;font-size:.84rem}
+  .study-links {display:flex;flex-wrap:wrap;gap:0 18px;margin-top:14px;font-size:.85rem}
+  .study-links a {display:inline-flex;align-items:center;min-height:44px}
+  .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (max-width:800px) {
+    .board[data-layout=balanced],.board[data-layout=preview] {grid-template-columns:minmax(0,1fr);grid-template-areas:"display" "quick" "motion"}
+    .board[data-layout=controls] {grid-template-columns:minmax(0,1fr);grid-template-areas:"quick" "display" "motion"}
+    .board[data-layout] {grid-template-rows:auto}
+  }
+  @media (max-width:580px) {
+    .board[data-layout=preview] .display {display:block}
+    .board[data-layout=preview] .display-controls {margin-top:14px}
+    .comparison button {flex:1 1 auto;padding-inline:10px}
+    .zone-picker button {flex:1 1 auto;padding-inline:9px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="index.html">KMMX</a>
+    <a href="nothing-mockup.html">Original mockup ↗</a>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Dashboard variants</h1>
+      <p>Compare three layouts for the KMMX V4. Lighting, fan and motion settings are simulated and carry across layouts.</p>
+    </div>
+    <div class="comparison" role="group" aria-label="Dashboard layout">
+      <button type="button" data-layout-choice="balanced" aria-pressed="true">Balanced</button>
+      <button type="button" data-layout-choice="preview" aria-pressed="false">Preview first</button>
+      <button type="button" data-layout-choice="controls" aria-pressed="false">Controls first</button>
+    </div>
+    <p class="summary" id="layout-summary" aria-live="polite">A large helmet preview with quick controls and motion alongside.</p>
+
+    <div class="board" id="board" data-layout="balanced">
+      <section class="panel display" id="display" aria-labelledby="display-title">
+        <div class="row">
+          <h2 id="display-title">Display &amp; colors</h2>
+          <span class="status">Simulated preview</span>
+        </div>
+        <div class="stage">
+          <canvas id="helmet" width="960" height="582" role="img" aria-label="Simulated side view of the helmet, visor selected"></canvas>
+        </div>
+        <div class="display-controls">
+          <div class="zone-picker" role="group" aria-label="Lighting zone">
+            <button type="button" data-zone="visor" aria-pressed="true">Visor</button>
+            <button type="button" data-zone="horn" aria-pressed="false">Horn</button>
+            <button type="button" data-zone="cheek" aria-pressed="false">Cheek</button>
+          </div>
+          <div class="field">
+            <div class="row"><label id="brightness-label" for="brightness">Visor brightness</label><output id="brightness-value">82%</output></div>
+            <input type="range" id="brightness" min="0" max="100" value="82" aria-valuetext="82 percent">
+          </div>
+          <div class="field row color-row">
+            <label id="color-label" for="led-color">Visor color</label>
+            <output id="color-value">#FF8AA5</output>
+            <input type="color" id="led-color" value="#ff8aa5">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel quick" id="quick" aria-labelledby="quick-title">
+        <div class="row"><h2 id="quick-title">Quick settings</h2></div>
+        <div class="tiles">
+          <button class="quick-button" id="fan" type="button" aria-pressed="true" aria-labelledby="fan-label" aria-describedby="fan-value">
+            <strong id="fan-label">Fan</strong><span class="tile-value" id="fan-value">48%</span>
+          </button>
+          <button class="quick-button" id="glitch" type="button" aria-labelledby="glitch-label" aria-describedby="glitch-value">
+            <strong id="glitch-label">Glitch</strong><span class="tile-value" id="glitch-value">Tap</span>
+          </button>
+        </div>
+        <div class="field fan-level">
+          <div class="row"><label for="fan-speed">Fan speed</label><output id="fan-speed-value">48%</output></div>
+          <input type="range" id="fan-speed" min="0" max="100" value="48" aria-valuetext="48 percent">
+        </div>
+        <span class="sr-only" id="reaction-status" role="status"></span>
+      </section>
+
+      <section class="panel motion" id="motion" aria-labelledby="motion-title">
+        <div class="row"><h2 id="motion-title">Motion</h2><button class="sample" id="motion-sample" type="button">Next sample</button></div>
+        <div class="horizon" id="horizon" aria-hidden="true"><div class="horizon-sky"></div><div class="horizon-line"></div><div class="horizon-index"></div></div>
+        <dl class="motion-data" aria-live="polite">
+          <div><dt>Pitch</dt><dd id="pitch">+8°</dd></div>
+          <div><dt>Roll</dt><dd id="roll">−12°</dd></div>
+        </dl>
+      </section>
+    </div>
+    <nav class="study-links" aria-label="Related studies">
+      <a href="README.md">Design guidelines ↗</a>
+      <a href="half-face-preview-ideas.html">Half-face preview ↗</a>
+      <a href="quick-settings-ideas-2.html">Quick Settings study ↗</a>
+      <a href="orientation-ideas.html">Motion study ↗</a>
+    </nav>
+  </main>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  const board = $('board');
+  const layouts = {
+    balanced: {order:['display','quick','motion'], summary:'A large helmet preview with quick controls and motion alongside.'},
+    preview: {order:['display','quick','motion'], summary:'The helmet and lighting controls lead, with quick controls and motion below.'},
+    controls: {order:['quick','display','motion'], summary:'Fan speed and reactions come first, with the helmet preview one glance away.'}
+  };
+  const layoutButtons = [...document.querySelectorAll('[data-layout-choice]')];
+  layoutButtons.forEach(button => button.addEventListener('click', () => {
+    const name = button.dataset.layoutChoice;
+    if (board.dataset.layout === name) return;
+    const {order, summary} = layouts[name];
+    board.dataset.layout = name;
+    if (board.firstElementChild.id !== order[0]) board.append(...order.map($));
+    $('layout-summary').textContent = summary;
+    for (const choice of layoutButtons) choice.setAttribute('aria-pressed', String(choice === button));
+  }));
+
+  // The shell and LED paths follow the half-face preview study.
+  const shell = new Path2D('M67 185Q199 60 334 82Q411 81 460 135L489 180Q535 203 570 229L531 264Q512 320 463 335L297 349L127 359Q104 357 91 332Q73 284 67 185Z');
+  const visor = new Path2D('M70 187Q194 70 327 87Q417 85 457 176L451 224Q408 251 390 299Q368 339 284 345L128 354Q109 352 99 331Q83 292 70 187Z');
+  const eye = new Path2D('M293 207Q324 165 390 152Q396 175 377 197Q351 225 293 207Z M376 211L398 180L400 210Z');
+  const mouth = new Path2D('M116 301Q123 310 137 301L152 286L162 294Q181 312 218 281Q236 267 256 268Q277 265 305 249Q338 237 376 230Q352 249 328 260Q307 268 296 281Q278 295 257 291Q241 286 221 300Q167 327 124 329Q116 326 116 301Z');
+  const horn = new Path2D('M341 88Q363 30 417 26Q451 25 484 45Q469 73 451 110Q410 112 341 88Z');
+  const cheek = new Path2D('M451 230C479 218 502 231 505 254C508 284 488 308 460 318C435 327 415 314 414 292C412 266 428 241 451 230Z');
+  const zones = {
+    visor:{name:'Visor', color:'#ff8aa5', brightness:82, paths:[eye,mouth], bounds:[109,150,405,335]},
+    horn:{name:'Horn', color:'#d7eaff', brightness:65, paths:[horn], bounds:[338,24,486,114]},
+    cheek:{name:'Cheek', color:'#ff5d98', brightness:72, paths:[cheek], bounds:[411,220,510,323]}
+  };
+  const canvas = $('helmet');
+  const ctx = canvas.getContext('2d');
+  for (const zone of Object.values(zones)) {
+    const [left,top,right,bottom] = zone.bounds;
+    zone.dots = [];
+    for (let y = top; y < bottom; y += 5) {
+      for (let x = left; x < right; x += 5) {
+        if (zone.paths.some(path => ctx.isPointInPath(path,x,y))) zone.dots.push([x,y]);
+      }
+    }
+  }
+  let selectedZone = 'visor';
+  let reacting = false;
+
+  function paint(path, fill, stroke) {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.fill(path);
+    ctx.stroke(path);
+  }
+
+  function drawHelmet() {
+    ctx.setTransform(1.5,0,0,1.5,0,0);
+    ctx.clearRect(0,0,640,388);
+    ctx.lineWidth = 1.5;
+    const shellFill = ctx.createLinearGradient(95,82,460,342);
+    shellFill.addColorStop(0,'#3b3a44');
+    shellFill.addColorStop(.45,'#24242d');
+    shellFill.addColorStop(1,'#111118');
+    paint(shell,shellFill,'#605f6b');
+    paint(visor,'#111118','#42424d');
+    paint(horn,'#171c24','#575d69');
+    paint(cheek,'#19141e','#595063');
+    ctx.strokeStyle = '#ff8da5';
+    ctx.setLineDash([4,4]);
+    ctx.stroke({visor,horn,cheek}[selectedZone]);
+    ctx.setLineDash([]);
+    for (const [key,zone] of Object.entries(zones)) {
+      ctx.globalAlpha = (key === selectedZone ? 1 : .52) * zone.brightness / 100;
+      ctx.fillStyle = zone.color;
+      ctx.beginPath();
+      zone.dots.forEach(([x,y], index) => {
+        const dx = reacting && key === 'visor' && index % 5 === 0 ? 9 : 0;
+        ctx.moveTo(x + dx + 1.65,y);
+        ctx.arc(x + dx,y,1.65,0,Math.PI * 2);
+      });
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const zoneButtons = [...document.querySelectorAll('[data-zone]')];
+  const brightness = $('brightness');
+  const color = $('led-color');
+  function updateLighting() {
+    const {name,brightness:level,color:hex} = zones[selectedZone];
+    $('brightness-label').textContent = name + ' brightness';
+    $('color-label').textContent = name + ' color';
+    $('brightness-value').textContent = level + '%';
+    $('color-value').textContent = hex.toUpperCase();
+    brightness.value = level;
+    brightness.setAttribute('aria-valuetext',level + ' percent');
+    color.value = hex;
+    canvas.setAttribute('aria-label','Simulated side view of the helmet, ' + name.toLowerCase() + ' selected');
+    drawHelmet();
+  }
+  zoneButtons.forEach(button => button.addEventListener('click', () => {
+    selectedZone = button.dataset.zone;
+    for (const choice of zoneButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    updateLighting();
+  }));
+  brightness.addEventListener('input', () => {
+    zones[selectedZone].brightness = Number(brightness.value);
+    updateLighting();
+  });
+  color.addEventListener('input', () => {
+    zones[selectedZone].color = color.value;
+    updateLighting();
+  });
+
+  const fanButton = $('fan');
+  const fanSlider = $('fan-speed');
+  let fanSpeed = 48;
+  let lastFanSpeed = fanSpeed;
+  function setFanSpeed(level) {
+    fanSpeed = level;
+    if (level > 0) lastFanSpeed = level;
+    fanButton.setAttribute('aria-pressed',String(level > 0));
+    $('fan-value').textContent = level > 0 ? level + '%' : 'Off';
+    $('fan-speed-value').textContent = level + '%';
+    fanSlider.value = level;
+    fanSlider.setAttribute('aria-valuetext',level + ' percent');
+  }
+  fanButton.addEventListener('click', () => setFanSpeed(fanSpeed > 0 ? 0 : lastFanSpeed));
+  fanSlider.addEventListener('input', () => setFanSpeed(Number(fanSlider.value)));
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const glitchButton = $('glitch');
+  glitchButton.addEventListener('click', () => {
+    if (glitchButton.getAttribute('aria-disabled') === 'true') return;
+    glitchButton.setAttribute('aria-disabled','true');
+    $('glitch-value').textContent = 'Playing';
+    $('reaction-status').textContent = 'Glitch playing';
+    reacting = !reducedMotion.matches;
+    drawHelmet();
+    setTimeout(() => {
+      reacting = false;
+      glitchButton.removeAttribute('aria-disabled');
+      $('glitch-value').textContent = 'Tap';
+      $('reaction-status').textContent = 'Glitch finished';
+      drawHelmet();
+    }, 650);
+  });
+  reducedMotion.addEventListener('change', event => {
+    if (event.matches && reacting) {
+      reacting = false;
+      drawHelmet();
+    }
+  });
+
+  const motionSamples = [[8,-12],[-10,17],[0,0],[14,-4]];
+  let sample = 0;
+  const degrees = value => (value < 0 ? '−' : value > 0 ? '+' : '') + Math.abs(value) + '°';
+  function updateMotion() {
+    const [pitch,roll] = motionSamples[sample];
+    $('pitch').textContent = degrees(pitch);
+    $('roll').textContent = degrees(roll);
+    $('horizon').style.setProperty('--pitch',pitch * 1.3 + 'px');
+    $('horizon').style.setProperty('--roll',roll + 'deg');
+  }
+  $('motion-sample').addEventListener('click', () => {
+    sample = (sample + 1) % motionSamples.length;
+    updateMotion();
+  });
+  updateLighting();
+  updateMotion();
+</script>
+</body>
+</html>

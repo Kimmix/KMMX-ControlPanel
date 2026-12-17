@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Header ideas</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, p { margin: 0 }
+  body { padding: 32px max(16px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:active { transform: scale(.97) }
+  @media (hover:hover) { button:hover { filter: brightness(1.24) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+  .group { display: flex; align-items: center; gap: 10px }
+  .round { display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 46px; height: 46px; flex: none; background: var(--tile); position: relative }
+  @keyframes pulse { 50% { opacity: .3 } }
+
+  /* Picker page chrome */
+  .top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; max-width: 1180px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px }
+  .top > .group { flex-wrap: wrap }
+  .device, .textbtn, .chip, .sig, .status { white-space: nowrap }
+  .seg { display: flex; background: var(--tile); border-radius: 40px; padding: 4px }
+  .seg button { height: 38px; padding: 0 16px; border-radius: 40px; color: var(--soft); font-size: 14px }
+  .seg [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .list { display: grid; gap: 22px; max-width: 1180px; margin: auto }
+  article { border: 1px solid var(--line); border-radius: 30px; overflow: hidden }
+  article.chosen { border-color: var(--accent) }
+  .stage { background: var(--base) }
+  .frame { container-type: inline-size; max-width: 1180px; margin: auto; padding: 0 20px 20px; transition: max-width .3s }
+  .phone .frame { max-width: 390px }
+  .page { display: grid; grid-template-columns: 41fr 56fr; gap: 24px; margin-top: 20px; opacity: .45 }
+  .page i { height: 80px; border-radius: 24px; background: var(--tile) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line); background: #0d0d10 }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 280px }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Shared header base: the current mockup header */
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 96px; border-bottom: 1px solid var(--line) }
+  .logo { width: 126px; color: var(--paper) }
+  .brand-text { margin-left: 11px; padding: 2px 0 2px 21px; border-left: 1px solid var(--line); font-size: 18px; letter-spacing: -.45px }
+  .device { display: flex; align-items: center; gap: 10px; height: 46px; border-radius: 32px; padding: 0 17px; font: 14px var(--mono); letter-spacing: .02em; background: var(--tile) }
+  .device .icon:first-child { width: 20px }
+  .device .icon:last-child { width: 16px; margin-left: 3px }
+  .badge::after { content: ""; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--tile) }
+  .offline .badge::after { background: var(--muted) }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+  .textbtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; font: 14px var(--mono) }
+  .textbtn .icon { width: 16px; color: var(--soft) }
+
+  /* 02 Status strip */
+  .v2 { display: grid; grid-template-columns: 1fr auto 1fr }
+  .v2 .round { justify-self: end }
+  .v2 .status { display: flex; gap: 16px; align-items: center }
+  .v2 .status > span + span { padding-left: 16px; border-left: 1px solid var(--line) }
+  .v2 b { color: var(--paper); font-weight: 400 }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite }
+  .offline .pulse { background: var(--muted); animation: none }
+
+  /* 03 Floating capsule */
+  .v3 { min-height: 0; margin-top: 16px; padding: 7px 7px 7px 24px; border: 1px solid var(--line); border-radius: 60px; background: var(--tile) }
+  .v3 .round { background: var(--raised) }
+  .v3 .badge::after { box-shadow: 0 0 0 3px #262629 }
+  .v3 .name { margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--line) }
+
+  /* 04 Glyph line */
+  .v4 { position: relative; border-bottom: 0 }
+  .v4::after, .v4 .scan { content: ""; position: absolute; inset: auto 0 0; height: 6px; background: radial-gradient(circle, var(--muted) 1.3px, transparent 1.7px) 0 50%/8px 6px repeat-x }
+  .v4 .scan { background-image: radial-gradient(circle, var(--accent) 1.6px, transparent 2px); mask: linear-gradient(90deg, transparent 42%, #000 50%, transparent 58%) 100% 0/300% 100%; animation: scan 2.8s linear infinite; z-index: 1 }
+  @keyframes scan { to { mask-position: 0 0 } }
+  .offline .v4 .scan { display: none }
+
+  /* 05 Two-line + signal */
+  .v5 .stack { display: grid; gap: 9px }
+  .v5 .logo { width: 150px }
+  .v5 .sig { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px 0 16px; border-radius: 20px; background: var(--tile); text-align: left }
+  .v5 .sig b { display: block; font: 14px var(--mono); font-weight: 400 }
+  .v5 .sig small { color: var(--soft); font-size: 12px }
+  .bars { width: 20px; height: 18px; fill: var(--accent) }
+  .offline .bars { fill: var(--muted) }
+  .offline .bars rect + rect { opacity: .3 }
+
+  /* 06 Nav in header */
+  .v6 { display: grid; grid-template-columns: 1fr auto 1fr }
+  .v6 .round { justify-self: end }
+  .v6 .seg button { height: 40px; padding: 0 22px; font-size: 15px }
+
+  /* 07 Big dot-matrix */
+  .v7 { min-height: 168px; align-items: end; padding-bottom: 22px }
+  .v7 .stack { display: grid; gap: 12px }
+  .v7 .logo { width: 290px }
+
+  /* 08 Live face chip */
+  .chip { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px 0 6px; border-radius: 22px; background: var(--tile); text-align: left }
+  .chip .thumb { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 16px; background: var(--card); border: 1px solid var(--line) }
+  .chip .thumb svg { width: 32px; height: 26px; transition: filter .2s, opacity .2s }
+  .offline .chip .thumb svg { filter: grayscale(1); opacity: .4 }
+  .chip b { display: block; font: 14px var(--mono); font-weight: 400 }
+  .chip small { color: var(--soft); font-size: 12px }
+  .chip > .icon { width: 16px; color: var(--soft) }
+
+  /* 09 Logo dot as status light */
+  .v9 .logo circle:last-child { animation: pulse 1.6s infinite }
+  .offline .v9 .logo circle:last-child { fill: var(--muted); animation: none }
+  .v9 .textbtn small { font: 11px var(--mono); color: var(--soft); letter-spacing: .1em; text-transform: uppercase }
+
+  /* 10–14 Dot-matrix logo mark (asset/svg/control-icon.svg on an LED grid) */
+  .section { display: flex; align-items: center; gap: 13px; margin-top: 18px; font-size: 22px; font-weight: 400; letter-spacing: -.03em }
+  .section::after { content: ""; flex: 1; height: 1px; background: var(--line) }
+  /* --u is one dot of the wordmark (126px / 45 columns), so the mark is exactly as tall as KMMX. */
+  .hd { --u: 2.8px }
+  .mark { height: calc(9 * var(--u)); width: calc(11 * var(--u)); color: var(--paper) }
+  .mark .off { fill: #ffffff14 }
+  .offline .mark .lit { fill: var(--muted) }
+  .boot .lit { animation: boot .45s calc(var(--i) * 40ms) both }
+  @keyframes boot { from { opacity: .1 } 60% { opacity: 1; filter: brightness(1.8) } }
+  .lockup { display: flex; align-items: center; gap: calc(3 * var(--u)) }
+  .tile { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; background: var(--card); border: 1px solid var(--line) }
+  .v12 { display: grid; grid-template-columns: 1fr auto 1fr }
+  .v12 .round:last-child { justify-self: end }
+  .v14 { min-height: 112px }
+  .v14 .stack { display: grid; gap: 12px }
+
+  @container (max-width: 500px) {
+    .page { grid-template-columns: 1fr }
+    .page i + i { display: none }
+    .hd { min-height: 72px }
+    .logo, .v5 .logo { width: 91px }
+    .brand-text, .hide-sm { display: none }
+    .device { padding-inline: 12px; gap: 5px; font-size: 13px }
+    .v2 { grid-template-columns: 1fr auto; padding-bottom: 12px; row-gap: 6px }
+    .v2 .status { grid-row: 2; grid-column: 1 / -1; gap: 12px; font-size: 11px }
+    .v2 .status > span + span { padding-left: 12px }
+    .v3 { padding-left: 18px }
+    .v5 .sig { height: 46px; padding: 0 14px }
+    .v6 .seg button { padding: 0 13px; font-size: 14px; height: 38px }
+    .v7 { min-height: 120px; padding-bottom: 16px }
+    .v7 .logo { width: 172px }
+    .v7 .device span { display: none }
+    .chip { padding-right: 12px; gap: 8px }
+    .hd { --u: calc(91px / 45) }
+    .tile { width: 42px; height: 42px; border-radius: 14px }
+    .v14 { min-height: 84px }
+    .v14 .stack { gap: 8px }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><pattern id="dots" width="1.15" height="1.15" patternUnits="userSpaceOnUse"><circle cx=".575" cy=".575" r=".44" fill="#ff446c"/></pattern></defs>
+  <symbol id="bt" viewBox="0 0 24 24"><path d="m5 6 13 12-6 4V2l6 4L5 18"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.7 2.6 2 .9 2.5-1.1 2.1 3.5-2 2.1v4l2 2.1-2.1 3.5-2.5-1.1-2 .9L14 22h-4l-.7-2.6-2-.9-2.5 1.1-2.1-3.5 2-2.1v-4l-2-2.1 2.1-3.5 2.5 1.1 2-.9Z"/></symbol>
+</svg>
+
+<div class="top">
+  <div>
+    <h1>Header ideas</h1>
+    <p>Pick one for nothing-mockup.html. Tap a device button to see the offline state. <span id="picked"></span></p>
+  </div>
+  <div class="group">
+    <div class="seg" role="group" aria-label="Preview width">
+      <button aria-pressed="true" data-view="desktop">Desktop</button>
+      <button aria-pressed="false" data-view="phone">Phone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Connection">
+      <button aria-pressed="true" data-link="on">Connected</button>
+      <button aria-pressed="false" data-link="off">Offline</button>
+    </div>
+  </div>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="frame">
+  <header class="hd">
+    <div class="group"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="brand-text">Control Panel</span></div>
+    <div class="group">
+      <button class="device dev"><svg class="icon"><use href="#bt"/></svg><span data-on="KMMX V4" data-off="Offline"></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">01</span><h2>Current</h2><p>Baseline from the mockup: logo, divider label, device pill, settings.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="02"><div class="stage"><div class="frame">
+  <header class="hd v2">
+    <svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg>
+    <div class="status mono">
+      <span class="group dev" role="button" tabindex="0"><i class="pulse"></i><b data-on="KMMX V4" data-off="Offline"></b></span>
+      <span>Lip sync <b>On</b></span>
+      <span>Fan <b>35%</b></span>
+      <span class="hide-sm">Brightness <b>80%</b></span>
+    </div>
+    <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">02</span><h2>Status strip</h2><p>Centre line of live readouts in mono caps. On a phone it drops to a second row.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="03"><div class="stage"><div class="frame">
+  <header class="hd v3">
+    <div class="group"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="name mono hide-sm" data-on="KMMX V4 · Linked" data-off="No device"></span></div>
+    <div class="group" style="gap:6px">
+      <button class="round badge dev" aria-label="Device"><svg class="icon" style="width:20px"><use href="#bt"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">03</span><h2>Floating capsule</h2><p>The whole header becomes one rounded pill, matching the Eye / Mouth switch. Status dot on the Bluetooth button.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="04"><div class="stage"><div class="frame">
+  <header class="hd v4">
+    <div class="group"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="brand-text">Control Panel</span></div>
+    <div class="group">
+      <button class="textbtn dev"><span data-on="KMMX V4" data-off="Offline"></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+    <i class="scan" aria-hidden="true"></i>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">04</span><h2>Glyph line</h2><p>The bottom border is a row of LED dots. A red scan runs along it while connected, echoing the splash.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="05"><div class="stage"><div class="frame">
+  <header class="hd v5">
+    <div class="stack"><span class="mono hide-sm">Control panel — 01</span><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></div>
+    <div class="group">
+      <button class="sig dev">
+        <svg class="bars" viewBox="0 0 20 18" aria-hidden="true"><rect x="0" y="13" width="3.5" height="5" rx="1"/><rect x="5.5" y="9" width="3.5" height="9" rx="1"/><rect x="11" y="5" width="3.5" height="13" rx="1"/><rect x="16.5" y="0" width="3.5" height="18" rx="1"/></svg>
+        <span><b>KMMX V4</b><small data-on="Connected" data-off="Offline"></small></span>
+      </button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">05</span><h2>Two-line + signal</h2><p>Small mono overline above a bigger logo. Device shown as a signal meter with a status line.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="06"><div class="stage"><div class="frame">
+  <header class="hd v6">
+    <svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg>
+    <nav class="seg tabs" aria-label="Sections">
+      <button aria-pressed="true">Face</button>
+      <button aria-pressed="false">Settings</button>
+    </nav>
+    <button class="round badge dev" aria-label="Device"><svg class="icon" style="width:20px"><use href="#bt"/></svg></button>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">06</span><h2>Nav in header</h2><p>Face / Settings become a segmented switch in the centre, replacing the gear button. Device moves to the corner.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="07"><div class="stage"><div class="frame">
+  <header class="hd v7">
+    <div class="stack"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="mono hide-sm">Fursuit face controller</span></div>
+    <div class="group">
+      <button class="device dev"><svg class="icon"><use href="#bt"/></svg><span data-on="KMMX V4" data-off="Offline"></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">07</span><h2>Big dot-matrix</h2><p>Oversized LED wordmark as the hero, Nothing-poster style. Costs vertical space on phones.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="08"><div class="stage"><div class="frame">
+  <header class="hd">
+    <div class="group"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="brand-text">Control Panel</span></div>
+    <div class="group">
+      <button class="chip dev">
+        <span class="thumb"><svg viewBox="1.6551 1.6507 20.08 15.4737" aria-hidden="true"><path fill="url(#dots)" d="M2.7123 1.8051C2.791 1.8051 5.3666 1.6507 9.0126 2.6481C10.8356 3.1468 12.9261 3.9334 15.106 5.1712C17.2859 6.409 19.555 8.098 21.7352 10.4015C21.7352 10.4015 19.7687 11.9744 17.0727 13.1814C14.3767 14.3883 10.9511 15.2293 8.0328 13.7651C6.2751 12.8833 5.0637 11.6948 4.2353 10.4082C3.4069 9.1216 2.9616 7.7369 2.736 6.4623C2.2847 3.9132 2.7123 1.8051 2.7123 1.8051ZM1.9406 8.9933C3.9144 16.8018 10.968 15.9659 10.968 15.9659C10.968 15.9659 1.6551 17.1245 1.6551 17.1245C1.6551 17.1245 1.9406 8.9933 1.9406 8.9933Z"/></svg></span>
+        <span class="hide-sm"><b>KMMX V4</b><small data-on="Showing Neutral" data-off="Offline"></small></span>
+        <svg class="icon"><use href="#chev"/></svg>
+      </button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">08</span><h2>Live face chip</h2><p>The device button carries a tiny LED thumbnail of the current eye, so the suit's state is visible even when the preview scrolls away.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="09"><div class="stage"><div class="frame">
+  <header class="hd v9">
+    <div class="group"><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg><span class="brand-text">Control Panel</span></div>
+    <div class="group">
+      <button class="textbtn dev"><span style="display:grid;text-align:right">KMMX V4<small data-on="Linked" data-off="Offline"></small></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">09</span><h2>Logo dot = status light</h2><p>The red dot in the KMMX wordmark pulses while connected and goes grey offline. Quietest option; no pill.</p><button class="pick">Pick</button></div></article>
+
+<h2 class="section">With the logo mark</h2>
+
+<article data-id="10"><div class="stage"><div class="frame">
+  <header class="hd v10">
+    <div class="group"><span class="lockup"><svg class="mark" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span><span class="brand-text">Control Panel</span></div>
+    <div class="group">
+      <button class="device dev"><svg class="icon"><use href="#bt"/></svg><span data-on="KMMX V4" data-off="Offline"></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">10</span><h2>Mark + wordmark</h2><p>The control icon redrawn as a 9-dot glyph, same height and dot size as KMMX, so the two read as one logo. Same layout as today otherwise.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="11"><div class="stage"><div class="frame">
+  <header class="hd">
+    <div class="group" style="gap:14px"><span class="tile"><svg class="mark" data-panel aria-hidden="true"></svg></span><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></div>
+    <div class="group">
+      <button class="device dev"><svg class="icon"><use href="#bt"/></svg><span data-on="KMMX V4" data-off="Offline"></span><svg class="icon"><use href="#chev"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">11</span><h2>LED tile badge</h2><p>The same-size mark sits on a mini LED panel with the unlit dots showing, like the face preview. Doubles as the app icon.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="12"><div class="stage"><div class="frame">
+  <header class="hd v12">
+    <button class="round badge dev" aria-label="Device"><svg class="icon" style="width:20px"><use href="#bt"/></svg></button>
+    <span class="lockup"><svg class="mark" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span>
+    <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">12</span><h2>Centred lockup</h2><p>Mark and KMMX centred together, device on the left and settings on the right. Symmetric and phone-first.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="13"><div class="stage"><div class="frame">
+  <header class="hd">
+    <div class="group" style="gap:16px"><span class="lockup"><svg class="mark" data-boot aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span><span class="mono hide-sm" style="white-space:nowrap" data-on="Linked" data-off="Not connected"></span></div>
+    <div class="group">
+      <button class="textbtn dev"><span data-on="Disconnect" data-off="Connect"></span></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">13</span><h2>Mark as status</h2><p>The mark is the connection light: it boots on column by column when the suit links and greys out when it drops. Try the Connect button.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="14"><div class="stage"><div class="frame">
+  <header class="hd v14">
+    <div class="stack"><span class="lockup"><svg class="mark" aria-hidden="true"></svg><svg class="logo" viewBox="0 0 45 9" role="img" aria-label="KMMX"></svg></span><span class="mono">Control panel · V4</span></div>
+    <div class="group">
+      <button class="round badge dev" aria-label="Device"><svg class="icon" style="width:20px"><use href="#bt"/></svg></button>
+      <button class="round" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i></div>
+</div></div><div class="meta"><span class="num">14</span><h2>Lockup + caption</h2><p>Mark and KMMX as one line with a mono caption underneath, no divider. A little taller than today.</p><button class="pick">Pick</button></div></article>
+
+</div>
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  // Dot lettering copied from nothing-mockup.html.
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  function dot(svg, x, y, radius, color) {
+    const circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', x);
+    circle.setAttribute('cy', y);
+    circle.setAttribute('r', radius);
+    circle.setAttribute('fill', color);
+    svg.append(circle);
+  }
+  for (const logo of $$('.logo')) {
+    let offset = .5;
+    for (const letter of 'KMMX') {
+      letters[letter].forEach((row, y) => [...row].forEach((value, x) => { if (+value) dot(logo, x + offset, y + .5, .424, 'currentColor') }));
+      offset += letters[letter][0].length + 2;
+    }
+    dot(logo, 43, 7.5, 1.5, 'var(--accent)');
+  }
+
+  // asset/svg/control-icon.svg redrawn on the wordmark's 9-row dot grid: W = white half, P = pink half.
+  const MARK = [
+    '.....W.....',
+    '....WW.....',
+    '....WW.....',
+    '...W.W.....',
+    '..W..W.P...',
+    '..W..W.PP..',
+    '.W.WWW.P.P.',
+    '.WW..W.P.PP',
+    'W....W.PP.P'
+  ];
+  for (const svg of $$('.mark')) {
+    svg.setAttribute('viewBox', '0 0 11 9');
+    MARK.forEach((row, y) => [...row].forEach((value, x) => {
+      if (value !== '.') {
+        dot(svg, x + .5, y + .5, .424, value === 'W' ? 'currentColor' : 'var(--accent)');
+        svg.lastChild.classList.add('lit');
+        svg.lastChild.style.setProperty('--i', x);
+      } else if ('panel' in svg.dataset) {
+        dot(svg, x + .5, y + .5, .22, '');
+        svg.lastChild.classList.add('off');
+      }
+    }));
+  }
+
+  function press(group, button) { group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button))) }
+  function setOffline(off) {
+    document.body.classList.toggle('offline', off);
+    $$('[data-on]').forEach(el => el.textContent = off ? el.dataset.off : el.dataset.on);
+    $$('[data-link]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.link === 'off') === off)));
+    $$('.mark[data-boot]').forEach(svg => { svg.classList.remove('boot'); if (!off) { svg.getBBox(); svg.classList.add('boot') } });
+  }
+  $$('[data-view]').forEach(b => b.onclick = () => { press(b.parentElement, b); document.body.classList.toggle('phone', b.dataset.view === 'phone') });
+  $$('[data-link]').forEach(b => b.onclick = () => setOffline(b.dataset.link === 'off'));
+  $$('.dev').forEach(b => {
+    b.onclick = () => setOffline(!document.body.classList.contains('offline'));
+    b.onkeydown = e => { if (b.tagName !== 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); b.click() } };
+  });
+  $$('.tabs button').forEach(b => b.onclick = () => press(b.parentElement, b));
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-header-pick', id) } catch {}
+    showPick(id);
+  });
+  setOffline(false);
+  try { showPick(localStorage.getItem('kmmx-header-pick')) } catch { showPick(null) }
+</script>
+</body>
+</html>

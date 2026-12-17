@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Tiles, widgets and reactions</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0e0b16;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --mono: "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+    font: 16px/1.35 "Helvetica Neue", Arial, sans-serif;
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(12px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s, opacity .18s; touch-action: manipulation }
+  button:enabled:active { transform: scale(.97) }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  .mono { font: 12px var(--mono); letter-spacing: .11em; text-transform: uppercase; color: var(--soft) }
+
+  /* Picker page chrome */
+  .top { max-width: 1240px; margin: 0 auto 28px }
+  .top h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px; max-width: 72ch }
+  .list { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 22px }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 20px; display: grid; justify-items: center; align-items: start; background: var(--base) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h3 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: 40px; background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Preview stand-in */
+  .col { width: min(100%, 380px); display: grid; gap: 12px }
+  .pv { position: relative; height: 140px; border-radius: 28px; border: 1px solid var(--line); background: radial-gradient(circle, #ffffff10 1.1px, transparent 1.5px) center/7px 7px, var(--card); padding: 14px 16px }
+  .pv .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+  .pv .caption .mono { display: flex; align-items: center; gap: 8px; font-size: 11px }
+  .pv .caption .mono::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+  .pv .chip { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 10px; border-radius: 40px; background: #ffffff1a; font-size: 13px }
+  .pv .chip .icon { width: 16px; height: 16px }
+  .pv .result { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 13px var(--mono); color: var(--soft); transition: color .2s }
+  .pv .result.flash { color: var(--accent) }
+
+  /* Panel header and edit mode */
+  .panel { display: grid; gap: 10px }
+  .qhead { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 0 4px }
+  .edit { height: 32px; padding: 0 14px; border-radius: 40px; background: var(--raised); font-size: 13px }
+  .editing .edit { background: var(--paper); color: var(--ink) }
+  .slot { position: relative; min-width: 0 }
+  .rm, .size { position: absolute; z-index: 1; display: none; place-items: center; height: 24px; border-radius: 20px }
+  .rm { top: -7px; right: -7px; width: 24px; background: var(--accent); color: var(--ink) }
+  .size { bottom: -7px; right: -7px; padding: 0 9px; background: var(--paper); color: var(--ink); font: 11px var(--mono) }
+  .rm .icon, .add .icon { width: 12px; height: 12px }
+  .editing .rm, .editing .size { display: grid }
+  .editing .slot > .qt { pointer-events: none; outline: 1px dashed #ffffff40; outline-offset: -1px; animation: wiggle .3s ease-in-out infinite alternate }
+  .editing .slot:nth-child(2n) > .qt { animation-delay: -.15s }
+  @keyframes wiggle { from { rotate: -.6deg } to { rotate: .6deg } }
+  .tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 22px; border: 1px dashed #ffffff30 }
+  .tray[hidden] { display: none }
+  .tray:empty::after { content: "Everything is on the panel."; font-size: 13px; color: var(--soft) }
+  .tray b { flex: 1 1 100%; font: 400 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--soft) }
+  .add { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 10px; border-radius: 40px; background: var(--raised); font-size: 13px }
+
+  /* Tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+  .tiles.three { grid-template-columns: repeat(3, 1fr) }
+  .span { grid-column: 1 / -1 }
+  .qt { position: relative; overflow: hidden; display: grid; align-content: space-between; gap: 14px; width: 100%; height: 100%; min-height: 100px; padding: 16px; border-radius: 24px; background: var(--tile); font-size: 15px; user-select: none; -webkit-user-select: none }
+  .qt .row small { font: 12px var(--mono); opacity: .7 }
+  .qt .icon { width: 26px; height: 26px }
+  .qt[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .qt.react .icon { color: var(--accent) }
+  .firing { background: var(--accent) !important; color: var(--ink) !important }
+  .firing .icon { color: var(--ink) !important }
+  .drain { position: absolute; left: 16px; right: 16px; bottom: 9px; height: 3px; background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px) left center/6px 3px; transform-origin: left; scale: 0 1 }
+  .firing .drain { scale: 1 1 }
+  .draining .drain { animation: drain var(--ms, 1.5s) linear forwards }
+  @keyframes drain { from { scale: 1 1 } to { scale: 0 1 } }
+
+  /* Live visuals */
+  .meter { width: 46px; height: 26px; color: var(--accent) }
+  .meter.wide { flex: 1; width: auto; min-width: 0 }
+  .spinner { width: 26px; height: 26px; animation: turn var(--dur, 2s) linear infinite }
+  .spinner.off { animation-play-state: paused; opacity: .45 }
+  .glow { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, var(--accent) 1.2px, transparent 1.6px) center/5px 5px; opacity: var(--glow, .8) }
+  @keyframes turn { to { rotate: 1turn } }
+
+  /* R04 pages */
+  .pages { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; column-gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain }
+  .pages::-webkit-scrollbar { display: none }
+  .page { scroll-snap-align: start }
+  .pdots { display: flex; justify-content: center; gap: 4px }
+  .pdots button { display: grid; place-items: center; width: 24px; height: 24px }
+  .pdots button::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); transition: background .2s, width .2s }
+  .pdots [aria-current]::after { background: var(--paper) }
+
+  /* R05 round reactions */
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
+  .rb { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--soft); background: none !important }
+  .rb .disc { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--tile); color: var(--accent); transition: background .18s, color .18s }
+  .rb.firing { color: var(--paper) !important }
+  .rb.firing .disc { background: var(--accent); color: var(--ink) }
+
+  /* R08 dotted */
+  [data-dotted] .qt { border: 1px solid var(--line); background: radial-gradient(circle, #ffffff1e 1.1px, transparent 1.5px) center/8px 8px, var(--ink) }
+  [data-dotted] .qt[aria-pressed=true] { background: radial-gradient(circle, #00000022 1.1px, transparent 1.5px) center/8px 8px, var(--paper) }
+  [data-dotted] .qt.firing { background: radial-gradient(circle, #0000002e 1.1px, transparent 1.5px) center/8px 8px, var(--accent) !important }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <h1>Tiles, widgets and reactions</h1>
+  <p>Eight ways to mix quick tiles (Q01), live widgets (Q05) and reactions (Q07) under the preview. Everything works and shares one pretend device. Reactions play for 1.5 seconds; in R06 you can also hold them. <span id="picked"></span></p>
+</div>
+
+<div class="list">
+
+  <article data-id="R01"><div class="stage"><div class="col">
+    <div class="panel" data-quick data-live data-title="Quick settings" data-items="lip,fanOn,gestures,bright"></div>
+  </div></div><div class="meta"><span class="num">R01</span><h3>Live tiles</h3><button class="pick">Pick</button><p>Q01 tiles, but each tile's icon is its live widget: Lip sync shows the mic meter, Fan spins at its speed, Brightness glows. One tap still toggles. Editable.</p></div></article>
+
+  <article data-id="R02"><div class="stage"><div class="col">
+    <div class="panel" data-quick data-title="Quick settings" data-items="lip,fanOn,glitch,hearts"></div>
+  </div></div><div class="meta"><span class="num">R02</span><h3>One grid, toggles and reactions mixed</h3><button class="pick">Pick</button><p>Q01 with reactions allowed as tiles. Reaction tiles have a pink icon and play once; a dotted bar drains while they run. Edit to build your own mix.</p></div></article>
+
+  <article data-id="R03"><div class="stage"><div class="col">
+    <div class="panel">
+      <div class="tiles three" data-fixed="lip:w:live,fanOn::live,glitch,hearts"></div>
+    </div>
+  </div></div><div class="meta"><span class="num">R03</span><h3>Wide mic widget + three small</h3><button class="pick">Pick</button><p>Lip sync gets a full-width tile with a big live meter, since it's what you watch most. Under it: Fan (live), Glitch and Hearts.</p></div></article>
+
+  <article data-id="R04"><div class="stage"><div class="col">
+    <div class="panel" data-paged>
+      <div class="qhead"><span class="mono" data-page-title>Toggles</span><span class="mono">Swipe</span></div>
+      <div class="pages">
+        <div class="page tiles" data-fixed="lip,fanOn,gestures,bright" data-name="Toggles"></div>
+        <div class="page tiles" data-fixed="lip:w:live,fanOn::live,bright::live" data-name="Live"></div>
+        <div class="page tiles" data-fixed="glitch,blink,hearts,boop" data-name="Reactions"></div>
+      </div>
+      <div class="pdots"></div>
+    </div>
+  </div></div><div class="meta"><span class="num">R04</span><h3>Three swipeable pages</h3><button class="pick">Pick</button><p>All three ideas, each on its own page of the same size: Toggles, Live, Reactions. Swipe or tap the dots. Takes no more room than Q01.</p></div></article>
+
+  <article data-id="R05"><div class="stage"><div class="col">
+    <div class="panel">
+      <div class="tiles" data-fixed="lip::live,fanOn::live,gestures,bright::live"></div>
+      <div class="strip">
+        <button class="rb" data-action="glitch"><span class="disc"><svg class="icon"><use href="#i-glitch"/></svg></span>Glitch</button>
+        <button class="rb" data-action="blink"><span class="disc"><svg class="icon"><use href="#i-blink"/></svg></span>Blink</button>
+        <button class="rb" data-action="hearts"><span class="disc"><svg class="icon"><use href="#i-heart"/></svg></span>Hearts</button>
+        <button class="rb" data-action="boop"><span class="disc"><svg class="icon"><use href="#i-boop"/></svg></span>Boop</button>
+      </div>
+    </div>
+  </div></div><div class="meta"><span class="num">R05</span><h3>Live tiles + reaction buttons</h3><button class="pick">Pick</button><p>Settings on top as live tiles, reactions below as a row of round buttons, so the two kinds never look alike.</p></div></article>
+
+  <article data-id="R06"><div class="stage"><div class="col">
+    <div class="panel">
+      <div class="qhead"><span class="mono">Reactions</span></div>
+      <div class="tiles" data-fixed="glitch:::hold,blink:::hold,hearts:::hold,boop:::hold"></div>
+    </div>
+  </div></div><div class="meta"><span class="num">R06</span><h3>Hold to keep a reaction</h3><button class="pick">Pick</button><p>Q07 as big tiles. Tap plays it for 1.5 seconds; press and hold keeps it on until you let go, for photos.</p></div></article>
+
+  <article data-id="R07"><div class="stage"><div class="col">
+    <div class="panel" data-quick data-live data-sizes data-title="Quick settings" data-items="lip:w,fanOn,bright,glitch,hearts:w"></div>
+  </div></div><div class="meta"><span class="num">R07</span><h3>Tiles you can resize</h3><button class="pick">Pick</button><p>Like phone widgets: in Edit, each tile can be small or wide, and wide tiles show more of their live widget. Add, remove and resize any toggle or reaction.</p></div></article>
+
+  <article data-id="R08"><div class="stage"><div class="col">
+    <div class="panel" data-quick data-live data-dotted data-title="Quick settings" data-items="lip,fanOn,glitch,hearts"></div>
+  </div></div><div class="meta"><span class="num">R08</span><h3>Dotted tiles</h3><button class="pick">Pick</button><p>R01 + R02 in the dot-matrix look of the Shuffle tile: dotted black tiles, white when on, pink while a reaction plays. Editable.</p></div></article>
+
+</div>
+
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Dot icons from quick-settings-ideas.html, plus i-boop.
+  const dotIcons = {
+    'i-sun':    ['....#....','.#.....#.','...###...','..#...#..','#.#...#.#','..#...#..','...###...','.#.....#.','....#....'],
+    'i-audio':  ['..#......','..#...#..','..#.#.#..','#.#.#.#.#','#.#.#.#.#','#.#.#.#.#','..#.#.#..','..#...#..','..#......'],
+    'i-slots':  ['.........','#########','#.......#','#.#.#.#.#','#.......#','#########','...#.#...','..#####..','.........'],
+    'i-motion': ['.........','...#.....','...#.....','..#.#....','##..#..##','....#.#..','.....#...','.....#...','.........'],
+    'i-fan':    ['.###...#.','####...##','...#...##','...#.####','....#....','####.#...','##...#...','##...####','.#...###.'],
+    'i-glitch': ['.........','##.####..','.........','...##.###','#........','.###.##..','.........','..####.##','.........'],
+    'i-heart':  ['.........','.##...##.','#..#.#..#','#...#...#','#.......#','.#.....#.','..#...#..','...#.#...','....#....'],
+    'i-blink':  ['.........','.........','.........','.........','#.......#','.#.....#.','..#####..','.#..#..#.','.........'],
+    'i-boop':   ['...###...','..#...#..','.#.....#.','#...#...#','#..###..#','#...#...#','.#.....#.','..#...#..','...###...'],
+    'i-plus':   ['.........','....#....','....#....','....#....','.#######.','....#....','....#....','....#....','.........'],
+    'i-minus':  ['.........','.........','.........','.........','.#######.','.........','.........','.........','.........']
+  };
+  function plot(target, rows, radius = .42) {
+    target.replaceChildren();
+    rows.forEach((row, y) => [...row].forEach((value, x) => {
+      if (value === '.') return;
+      const circle = document.createElementNS(svgNS, 'circle');
+      circle.setAttribute('cx', x + .5); circle.setAttribute('cy', y + .5); circle.setAttribute('r', radius);
+      circle.setAttribute('fill', 'currentColor');
+      target.append(circle);
+    }));
+  }
+  const sprite = document.querySelector('svg[width="0"]');
+  for (const [id, rows] of Object.entries(dotIcons)) {
+    const symbol = document.createElementNS(svgNS, 'symbol');
+    symbol.id = id;
+    symbol.setAttribute('viewBox', '0 0 9 9');
+    plot(symbol, rows);
+    sprite.append(symbol);
+  }
+  const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+
+  // One pretend device shared by every idea.
+  const model = { lip: true, fanOn: true, fan: 35, gestures: true, bright: 80 };
+  const catalog = {
+    lip:      { name: 'Lip sync',   icon: 'audio',  kind: 'switch', live: 'meter' },
+    fanOn:    { name: 'Fan',        icon: 'fan',    kind: 'switch', live: 'fan' },
+    gestures: { name: 'Gestures',   icon: 'motion', kind: 'switch' },
+    bright:   { name: 'Brightness', icon: 'sun',    kind: 'step', steps: [25, 50, 80, 100], live: 'glow' },
+    glitch:   { name: 'Glitch',     icon: 'glitch', kind: 'action' },
+    blink:    { name: 'Blink',      icon: 'blink',  kind: 'action' },
+    hearts:   { name: 'Hearts',     icon: 'heart',  kind: 'action' },
+    boop:     { name: 'Boop',       icon: 'boop',   kind: 'action' }
+  };
+  let micLevel = 0;
+  function stateText(key) {
+    if (key === 'tap') return 'Tap';
+    if (key === 'hold') return 'Hold';
+    if (key === 'fanOn') return model.fanOn ? model.fan + '%' : 'Off';
+    if (key === 'lip' && model.lip) return micLevel + '%';
+    if (typeof model[key] === 'boolean') return model[key] ? 'On' : 'Off';
+    return model[key] + '%';
+  }
+
+  // One tile builder for every idea. live swaps the icon for the widget; hold makes a reaction holdable.
+  function visual(key, live, wide) {
+    const kind = live && catalog[key].live;
+    if (kind === 'meter') return '<svg class="meter' + (wide ? ' wide' : '') + '" viewBox="0 0 ' + (wide ? 25 : 13) + ' 9" data-meter aria-hidden="true"></svg>';
+    if (kind === 'fan') return '<svg class="spinner" data-fan aria-hidden="true"><use href="#i-fan"/></svg>';
+    if (kind === 'glow') return '<span class="glow" data-glow aria-hidden="true"></span>';
+    return icon(catalog[key].icon);
+  }
+  function tile(key, { live = false, wide = false, hold = false } = {}) {
+    const item = catalog[key], action = item.kind === 'action';
+    const attrs = hold ? 'data-hold="' + key + '"' : { switch: 'data-switch="' + key + '" aria-pressed="false"', step: 'data-step="' + key + '"', action: 'data-action="' + key + '"' }[item.kind];
+    return '<button class="qt' + (action ? ' react' : '') + '" ' + attrs + '><span class="row">' + visual(key, live, wide) + '<small data-state="' + (action ? (hold ? 'hold' : 'tap') : key) + '"></small></span><span>' + item.name + '</span>' + (action ? '<span class="drain" aria-hidden="true"></span>' : '') + '</button>';
+  }
+  // Fixed layouts read "key:w:live:hold" (empty parts mean no).
+  $$('[data-fixed]').forEach(box => {
+    box.innerHTML = box.dataset.fixed.split(',').map(spec => {
+      const [key, wide, live, hold] = spec.split(':');
+      return '<div class="slot' + (wide ? ' span' : '') + '">' + tile(key, { wide: !!wide, live: !!live, hold: !!hold }) + '</div>';
+    }).join('');
+  });
+
+  // Editable panels (R01, R02, R07, R08): items read "key" or "key:w".
+  const parse = panel => panel.dataset.items.split(',').filter(Boolean).map(s => s.split(':'));
+  const save = (panel, items) => panel.dataset.items = items.map(([k, w]) => w ? k + ':w' : k).join(',');
+  function renderQuick(panel) {
+    const items = parse(panel), live = 'live' in panel.dataset, sizes = 'sizes' in panel.dataset, editing = panel.classList.contains('editing');
+    const missing = Object.keys(catalog).filter(key => !items.some(([k]) => k === key));
+    const add = kind => missing.filter(k => (catalog[k].kind === 'action') === (kind === 'action')).map(k => '<button class="add" data-insert="' + k + '">' + icon('plus') + catalog[k].name + '</button>').join('');
+    panel.innerHTML =
+      '<div class="qhead"><span class="mono">' + panel.dataset.title + '</span><button class="edit" aria-pressed="' + editing + '">' + (editing ? 'Done' : 'Edit') + '</button></div>' +
+      '<div class="tiles">' + items.map(([key, w]) => '<div class="slot' + (w ? ' span' : '') + '">' + tile(key, { live, wide: !!w }) +
+        '<button class="rm" data-remove="' + key + '" aria-label="Remove ' + catalog[key].name + '">' + icon('minus') + '</button>' +
+        (sizes ? '<button class="size" data-size="' + key + '" aria-label="Make ' + catalog[key].name + (w ? ' small' : ' wide') + '">' + (w ? '2×1' : '1×1') + '</button>' : '') + '</div>').join('') + '</div>' +
+      '<div class="tray"' + (editing ? '' : ' hidden') + '>' + (missing.length ? (add('switch') ? '<b>Settings</b>' + add('switch') : '') + (add('action') ? '<b>Reactions</b>' + add('action') : '') : '') + '</div>';
+    sync();
+  }
+
+  // R04 pages.
+  const paged = document.querySelector('[data-paged]');
+  const pages = paged.querySelector('.pages');
+  paged.querySelector('.pdots').innerHTML = [...pages.children].map((p, i) => '<button data-page="' + i + '" aria-label="' + p.dataset.name + ' page"></button>').join('');
+  function showPage() {
+    const index = Math.round(pages.scrollLeft / (pages.clientWidth + 12));
+    paged.querySelectorAll('[data-page]').forEach(b => b.toggleAttribute('aria-current', +b.dataset.page === index));
+    paged.querySelector('[data-page-title]').textContent = pages.children[index].dataset.name;
+  }
+  pages.addEventListener('scroll', showPage, { passive: true });
+
+  function sync() {
+    $$('[data-switch]').forEach(el => el.setAttribute('aria-pressed', String(model[el.dataset.switch])));
+    $$('[data-state]').forEach(el => el.textContent = stateText(el.dataset.state));
+    $$('[data-fan]').forEach(el => { el.classList.toggle('off', !model.fanOn); el.style.setProperty('--dur', (3.2 - model.fan / 40) + 's'); });
+    $$('[data-glow]').forEach(el => el.style.setProperty('--glow', .2 + model.bright / 125));
+  }
+
+  // Preview caption flash.
+  function flash(from, text, ms = 1600) {
+    const target = from.closest('.col').querySelector('.result');
+    clearTimeout(target.timer);
+    target.textContent = text;
+    target.classList.add('flash');
+    if (ms) target.timer = setTimeout(() => { target.textContent = 'Neutral · Lip sync'; target.classList.remove('flash'); }, ms);
+  }
+  // Play a reaction: pink tile, dotted bar drains over 1.5 s.
+  function fire(el, key) {
+    clearTimeout(el.timer);
+    el.classList.remove('draining');
+    void el.offsetWidth;
+    el.classList.add('firing', 'draining');
+    flash(el, catalog[key].name + '!');
+    el.timer = setTimeout(() => el.classList.remove('firing', 'draining'), 1500);
+  }
+
+  document.addEventListener('click', event => {
+    const el = event.target.closest('button');
+    if (!el) return;
+    const d = el.dataset, panel = el.closest('[data-quick]');
+    if (d.switch) model[d.switch] = !model[d.switch];
+    else if (d.step) { const steps = catalog[d.step].steps; model[d.step] = steps[(steps.findIndex(s => s >= model[d.step]) + 1) % steps.length]; }
+    else if (d.action) return fire(el, d.action);
+    else if (d.hold) { if (event.detail === 0) fire(el, d.hold); return; } // keyboard; pointer is handled below
+    else if (el.classList.contains('edit')) { panel.classList.toggle('editing'); renderQuick(panel); panel.querySelector('.edit').focus(); return; }
+    else if (d.remove) { save(panel, parse(panel).filter(([k]) => k !== d.remove)); renderQuick(panel); panel.querySelector('.edit').focus(); return; }
+    else if (d.insert) { save(panel, [...parse(panel), [d.insert]]); renderQuick(panel); (panel.querySelector('.add') || panel.querySelector('.edit')).focus(); return; }
+    else if (d.size) { save(panel, parse(panel).map(([k, w]) => k === d.size ? [k, w ? '' : 'w'] : [k, w])); renderQuick(panel); panel.querySelector('[data-size="' + d.size + '"]').focus(); return; }
+    else if (d.page) { pages.scrollTo({ left: d.page * (pages.clientWidth + 12), behavior: reduced.matches ? 'auto' : 'smooth' }); return; }
+    else return;
+    sync();
+  });
+
+  // R06: press and hold keeps the reaction on; letting go starts the 1.5 s drain.
+  document.addEventListener('pointerdown', event => {
+    const el = event.target.closest('[data-hold]');
+    if (!el) return;
+    clearTimeout(el.timer);
+    el.classList.remove('draining');
+    el.classList.add('firing');
+    el.setPointerCapture(event.pointerId);
+    flash(el, catalog[el.dataset.hold].name + ' · holding', 0);
+  });
+  const release = event => {
+    const el = event.target.closest && event.target.closest('[data-hold]');
+    if (el && el.classList.contains('firing') && !el.classList.contains('draining')) fire(el, el.dataset.hold);
+  };
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  document.addEventListener('contextmenu', event => { if (event.target.closest('[data-hold]')) event.preventDefault(); });
+
+  // Build every card.
+  const preview = '<div class="pv"><div class="caption"><span class="mono">Half-face preview</span><span class="chip">' + icon('slots') + 'Slots</span></div><span class="result">Neutral · Lip sync</span></div>';
+  $$('.col').forEach(col => col.insertAdjacentHTML('afterbegin', preview));
+  $$('[data-quick]').forEach(renderQuick);
+  showPage();
+  sync();
+
+  // Live mic meters: random dot columns stand in for the microphone.
+  function tickMeters() {
+    micLevel = model.lip ? Math.round(20 + Math.random() * 60) : 0;
+    $$('[data-meter]').forEach(svg => {
+      const cols = (svg.viewBox.baseVal.width + 1) / 2, mid = (cols - 1) / 2;
+      const heights = Array.from({ length: cols }, (_, i) => model.lip ? Math.max(1, Math.min(9, Math.round((micLevel / 100) * 9 * (1 - Math.abs(i - mid) / (mid + 2)) + Math.random() * 2.5))) : 1);
+      plot(svg, Array.from({ length: 9 }, (_, y) => heights.map(h => y >= 9 - h ? '#' : '.').join('.')));
+    });
+    $$('[data-state="lip"]').forEach(el => el.textContent = stateText('lip'));
+  }
+  tickMeters();
+  if (!reduced.matches) setInterval(tickMeters, 140);
+
+  // One pick; kept in memory when storage is unavailable (file preview).
+  let picked = null;
+  try { picked = localStorage.getItem('kmmx-pick-quick2') } catch {}
+  function showPick() {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === picked);
+      a.querySelector('.pick').textContent = a.dataset.id === picked ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h3');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + picked + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.addEventListener('click', () => {
+    picked = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-pick-quick2', picked) } catch {}
+    showPick();
+  }));
+  showPick();
+</script>
+</body>
+</html>

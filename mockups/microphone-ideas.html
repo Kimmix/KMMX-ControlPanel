@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KMMX · Microphone and noise gate</title>
+<style>
+@font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--pink:#ff446c;--mono:"Space Mono",monospace;background:#101014;color:#fff;font:16px/1.4 "Space Grotesk",sans-serif}
+body{max-width:1100px;margin:auto;padding:32px 18px}
+a,small{font:12px var(--mono);text-transform:uppercase;letter-spacing:1px;color:#ccc}
+a{text-decoration:none}
+a:hover{color:var(--pink)}
+h1,h2{font:900 clamp(30px,5vw,48px)/1.1 Doto,sans-serif;margin:18px 0 10px}
+h2{font-size:23px;margin:0}
+p{color:#c6c6c6;margin:0}
+form,header,footer,label,.legend{display:flex;align-items:center;gap:12px}
+form{position:sticky;top:0;z-index:1;background:#101014fa;flex-wrap:wrap;padding:20px 0 14px}
+label{flex:1 1 240px;white-space:nowrap}
+input{width:100%;min-width:45px;cursor:pointer;accent-color:white}
+#gate{accent-color:var(--pink)}
+output,b,button{font:14px var(--mono)}
+output{min-width:6ch;text-align:right}
+button{border:0;border-radius:30px;padding:11px 17px;background:#29292f;cursor:pointer}
+#play{color:#101014;background:white;min-width:115px}
+button:hover{box-shadow:0 0 0 2px var(--pink)}
+.legend{width:100%;font-size:13px;color:#ccc;flex-wrap:wrap;gap:8px 18px}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:white;margin-right:7px}
+.legend span+span:before{background:var(--pink)}
+#state{margin-left:auto}
+main,section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:#19191e;border-radius:28px;padding:21px}
+header b{background:white;color:#101014;border-radius:50%;padding:7px}
+figure{margin:16px 0;background:#09090b;border-radius:16px;position:relative}
+svg{display:block;width:100%;height:auto;fill:white}
+text{font:12px var(--mono);fill:#bbb;text-anchor:middle}
+svg .big{font-size:24px;fill:white}
+footer{justify-content:space-between;font:14px var(--mono);flex-wrap:wrap}
+footer span:last-child,#gateValue{color:#ff7795}
+article p{margin-top:14px;font-size:14px;border-top:1px solid #ffffff15;padding-top:12px}
+#direct{position:absolute;inset:0 6.52%;width:86.96%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid var(--pink)}
+@media(max-width:760px){main,section{grid-template-columns:1fr}body{padding:18px 12px}article{padding:16px}label{flex-basis:100%}form{padding:12px 0;gap:8px}.legend{gap:5px 12px}#state{font-size:12px}h2{font-size:20px}}
+details{margin-top:24px}
+summary{cursor:pointer;padding:14px 0;color:#ccc}
+figure.adjustable{touch-action:pan-x;cursor:ns-resize}
+figure svg{user-select:none}
+@media(max-width:760px){figure.adjustable{touch-action:none}}
+</style>
+</head>
+<body>
+<a href="index.html">← Design library / Lip sync</a>
+<h1>Gate activity</h1>
+<p>Compare 06 with five new timelines. Play simulated speech or pause and drag the pink line to test a different gate.</p>
+<form>
+<label>Mic level <input id="level" type="range" min="0" max="10000" value="1840"><output for="level" id="levelValue"></output></label>
+<label>Noise gate <input id="gate" type="range" min="50" max="10000" value="700"><output for="gate" id="gateValue"></output></label>
+<button type="button" id="play">Play demo</button><button type="reset">Reset</button>
+<div class="legend"><span>Mic level</span><span>Noise gate</span><b id="state"></b></div>
+</form>
+<main></main><details><summary>More concepts · 01–05, 07 and 08</summary><section></section></details>
+<script>
+const $=s=>document.querySelector(s);
+const level=$('#level'), gate=$('#gate'), play=$('#play');
+const pink='#ff446c', dim='#34343b';
+const fmt=n=>n.toLocaleString('en-US');
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const x=n=>24+n*320/10000;
+const line=(x1,y1,x2,y2,color,width=2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${color}" stroke-width="${width}"/>`;
+const label=(x,y,t,cls='')=>`<text x="${x}" y="${y}" class="${cls}">${t}</text>`;
+const speech=t=>Math.round(230+130*Math.sin(7*t)**2+8100*Math.max(0,Math.sin(t*2.4))**2*(.25+.75*Math.cos(10*t)**2));
+function initialHistory(){
+ const values=Array.from({length:64},(_,i)=>speech(i*.08));
+ values[63]=Number(level.value);
+ return values;
+}
+let historyValues=initialHistory(),timer=null,time=5.12;
+const designs=[
+ ['Dot slider','Drag the pink marker directly on the meter to set the gate.',(v,g)=>
+   repeat(65,i=>repeat(7,j=>`<circle cx="${24+5*i}" cy="${61+6*j}" r="1.92" fill="${i*10000/64<v?'white':dim}"/>`))+
+   line(x(g),42,x(g),116,pink,3)+`<circle cx="${x(g)}" cy="42" r="7" fill="${pink}"/>`+
+   label(24,139,'0')+label(184,139,'5,000')+label(326,139,'10,000')],
+ ['Speech history','Watch recent peaks cross the gate. Gray samples stayed below it.',(v,g)=>{
+   const y=n=>134-n*.0108;
+   return [26,80,134].map(h=>line(24,h,344,h,dim,1)).join('')+
+     historyValues.map((n,i)=>line(26+i*5,134,26+i*5,y(n),n>=g?'white':'#64646b',3)).join('')+
+     line(22,y(g),346,y(g),pink)+`<circle cx="346" cy="${y(g)}" r="4" fill="${pink}"/>`+
+     label(49,153,'Earlier')+label(333,153,'Now');
+ }],
+ ['Arc meter','The white arc follows the microphone. The pink tick marks the gate.',(v,g)=>
+   `<g transform="translate(184 137)">${repeat(61,i=>`<path transform="rotate(${i*3-90})" d="M0 -109v${i%5?13:21}" stroke="${i*10000/60<v?'white':dim}" stroke-width="3"/>`)}
+   <g transform="rotate(${g*.018-90})">${line(0,-118,0,-82,pink,4)}<circle cy="-118" r="5" fill="${pink}"/></g></g>`+
+   label(184,111,fmt(v),'big')+label(184,135,v>=g?'OPEN':'CLOSED')+label(50,143,'0')+label(325,143,'10,000')],
+ ['Gate margin','The gate stays centered. The dot shows how far the level is above or below it.',(v,g)=>{
+   const d=v-g,end=184+160*d/10000;
+   return label(184,44,(d>0?'+':'')+fmt(d),'big')+
+     repeat(41,i=>line(24+i*8,90,24+i*8,i%5?96:103,dim))+
+     line(24,80,344,80,dim,4)+line(184,80,end,80,'white',4)+
+     `<circle cx="${end}" cy="80" r="7"/>`+line(184,59,184,109,pink,3)+
+     label(48,132,'Below')+label(184,132,'Gate')+label(322,132,'Above');
+ }]
+];
+
+// All charts use the same 64 samples. Keep each vertical scale reversible for dragging.
+const linear={y:n=>134-112*n/10000,read:y=>(134-y)/112*10000};
+const activity={y:n=>110-88*n/10000,read:y=>(110-y)/88*10000};
+const mirror={y:n=>78-60*n/10000,read:y=>Math.abs(78-y)/60*10000};
+const expanded={y:n=>134-112*Math.sqrt(n/10000),read:y=>10000*Math.max(0,(134-y)/112)**2};
+const gateLine=y=>line(21,y,347,y,pink)+`<circle cx="347" cy="${y}" r="4" fill="${pink}"/>`;
+const plot=draw=>historyValues.map((n,i)=>draw(n,26+5*i)).join('');
+const ends=label(49,154,'Earlier')+label(333,154,'Now');
+const variants=[
+ ['Dot matrix','Each column is one sample. Dots above the gate light up while the quieter part stays gray.',(v,g)=>{
+   const bars=plot((n,x)=>`M${x} 134V${linear.y(n)}`);
+   return `<defs><clipPath id="lit"><rect width="368" height="${linear.y(g)}"/></clipPath></defs>
+     <g fill="none" stroke-width="3.4" stroke-linecap="round" stroke-dasharray=".01 5">
+     <path d="${bars}" stroke="#666670"/><path d="${bars}" stroke="white" clip-path="url(#lit)"/></g>`+
+     gateLine(linear.y(g))+ends;
+ },linear],
+ ['Gate activity','The strip below the graph shows when the gate would open. Short gaps reveal where speech might cut out.',(v,g)=>{
+   const count=historyValues.filter(n=>n>=g).length;
+   return plot((n,x)=>line(x,110,x,activity.y(n),n>=g?'white':'#65656d',3)+
+     line(x,123,x,133,n>=g?'white':dim,4))+
+     gateLine(activity.y(g))+ends+label(184,154,Math.round(count/64*100)+'% open');
+ },activity],
+ ['Mirrored waveform','The two pink lines mark the same gate. Peaks that extend outside the band would pass through.',(v,g)=>{
+   const top=mirror.y(g);
+   return `<rect x="21" y="${top}" width="326" height="${156-2*top}" fill="#ff446c18"/>`+
+     plot((n,x)=>line(x,mirror.y(n),x,156-mirror.y(n),n>=g?'white':'#777780',3))+
+     gateLine(top)+gateLine(156-top)+ends;
+ },mirror],
+ ['Quiet detail','A square-root scale gives quiet sounds more space. Use it to set the gate just above background noise.',(v,g)=>{
+   const y=expanded.y;
+   return [10000,2500,625].map(n=>line(68,y(n),344,y(n),dim,1)+label(35,y(n)+4,fmt(n))).join('')+
+     historyValues.map((n,i)=>line(70+i*4.3,134,70+i*4.3,y(n),n>=g?'white':'#65656d',2.7)).join('')+
+     line(66,y(g),347,y(g),pink)+`<circle cx="347" cy="${y(g)}" r="4" fill="${pink}"/>`+
+     label(94,154,'Earlier')+label(333,154,'Now');
+ },expanded]
+];
+// Reclassify the entire history when the user moves the threshold.
+function runs(g){
+ const groups=[];
+ historyValues.forEach((n,i)=>{
+   const open=n>=g;
+   const last=groups.at(-1);
+   if(last && last.open===open) last.length++;
+   else groups.push({open,start:i,length:1});
+ });
+ return groups;
+}
+const block=(x,y,w,h,color,r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${color}"/>`;
+const bars=g=>plot((n,x)=>line(x,110,x,activity.y(n),n>=g?'white':'#666670',3));
+const trace=g=>{
+ const points=historyValues.map((n,i)=>[26+i*5,activity.y(n)]).join(' ');
+ return `<polygon points="26,110 ${points} 341,110" fill="#ffffff12"/>
+ <polyline points="${points}" fill="none" stroke="#ddd" stroke-width="1.8" stroke-linejoin="round"/>`+
+ gateLine(activity.y(g));
+};
+const more=[
+ ['Open intervals','Each white pill marks one uninterrupted opening. A thin break between pills means the gate briefly closed.',(v,g)=>{
+   const open=runs(g).filter(r=>r.open);
+   return block(24,120,320,13,dim,7)+open.map(r=>{
+     const x=24+r.start*5,w=r.length*5;
+     return block(x,14,w,96,'#ffffff0d')+block(x,120,w,13,'white',7);
+   }).join('')+trace(g)+ends+label(184,154,open.length+(open.length===1?' interval':' intervals'));
+ },activity],
+ ['LED strip','Read the dotted peaks and the two rows of lights together. Bright columns on the strip mark open samples.',(v,g)=>{
+   const dots=plot((n,x)=>`M${x} 110V${activity.y(n)}`);
+   return `<g stroke-linecap="round" stroke-width="3.3" stroke-dasharray=".01 5">
+   <path d="${dots}" stroke="#56565e"/>
+   <path d="${plot((n,x)=>n>=g?`M${x} 110V${activity.y(n)}`:'')}" stroke="white"/></g>`+
+   gateLine(activity.y(g))+plot((n,x)=>block(x-1.8,122,3.6,3.6,n>=g?'white':dim,2)+
+     block(x-1.8,128,3.6,3.6,n>=g?'white':dim,2))+ends;
+ },activity],
+ ['Switch trace','Follow the white step line. High means open, low means closed. Each vertical step marks a change.',(v,g)=>{
+   const groups=runs(g);
+   const steps=groups.map((r,i)=>(i?'V':'M24 ')+(r.open?119:137)+'H'+(24+5*(r.start+r.length))).join('');
+   return bars(g)+gateLine(activity.y(g))+
+     `<path d="${steps}" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>`+
+     ends+label(184,154,(groups.length-1)+' changes');
+ },activity],
+ ['Close calls','Pink outlines flag samples within 150 units of the gate. White centers still mean open, gray means closed.',(v,g)=>{
+   const near=n=>Math.abs(n-g)<=150;
+   return trace(g)+plot((n,x)=>block(x-1.6,121,3.2,10,n>=g?'white':dim,1)+
+     (near(n)?`<rect x="${x-2}" y="119" width="4" height="14" rx="2" stroke="${pink}" fill="none"/>`:''))+
+     ends+label(184,154,historyValues.filter(near).length+' close calls');
+ },activity],
+ ['Split lanes','White runs show when the gate opens. Gray runs on the lower lane show the gaps. The labels total each state across the window.',(v,g)=>{
+   const active=historyValues.filter(n=>n>=g).length;
+   return bars(g)+gateLine(activity.y(g))+runs(g).map(r=>
+     block(24+r.start*5,r.open?117:129,r.length*5,8,r.open?'white':'#777780',4)).join('')+
+     label(88,155,'Open '+(active*.08).toFixed(2)+' s')+
+     label(280,155,'Closed '+((64-active)*.08).toFixed(2)+' s');
+ },activity]
+];
+const all=[...designs,...variants,...more];
+const gallery=ids=>ids.map(id=>{
+ const [name,note,,scale]=all[id-1];
+ return `<article data-id="${id}">
+<header><b>${String(id).padStart(2,'0')}</b><h2>${name}</h2></header>
+<figure class="${scale?'adjustable':''}"><svg viewBox="0 0 368 164" aria-hidden="true"></svg>
+${id===1?'<input aria-label="Set noise gate on meter" type="range" min="50" max="10000" id="direct">':''}</figure>
+<footer><span></span><span></span></footer><p>${note}</p></article>`;
+}).join('');
+$('main').innerHTML=gallery([6,9,10,11,12,13]);
+$('section').innerHTML=gallery([1,2,3,4,5,7,8]);
+document.querySelectorAll('figure.adjustable').forEach(figure=>{
+ const scale=all[figure.closest('article').dataset.id-1][3];
+ function adjust(e){
+   const rect=figure.getBoundingClientRect();
+   const y=(e.clientY-rect.top)*164/rect.height;
+   gate.value=Math.max(50,Math.min(10000,Math.round(scale.read(y))));
+   render();
+ }
+ figure.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   figure.setPointerCapture(e.pointerId);
+   adjust(e);
+ };
+ figure.onpointermove=e=>{if(figure.hasPointerCapture(e.pointerId))adjust(e)};
+});
+$('details').ontoggle=render;
+function render(){
+ const v=Number(level.value),g=Number(gate.value);
+ $('#levelValue').value=fmt(v);
+ $('#gateValue').value=fmt(g);
+ $('#direct').value=g;
+ $('#state').textContent=v>=g?'Gate open':'Gate closed';
+ document.querySelectorAll('article').forEach((card,i)=>{
+   if(card.closest('details')&&!$('details').open)return;
+   card.querySelector('svg').innerHTML=all[card.dataset.id-1][2](v,g);
+   card.querySelector('footer span').textContent='Mic '+fmt(v);
+   card.querySelector('footer span:last-child').textContent='Gate '+fmt(g);
+ });
+}
+function stop(){
+ clearInterval(timer);
+ timer=null;
+ play.textContent='Play demo';
+}
+function sample(){
+ historyValues.shift();
+ historyValues.push(Number(level.value));
+ render();
+}
+play.onclick=()=>{
+ if(timer!==null)return stop();
+ play.textContent='Pause';
+ timer=setInterval(()=>{level.value=speech(time);time+=.08;sample()},80);
+};
+level.oninput=()=>{stop();sample()};
+gate.oninput=render;
+$('#direct').oninput=e=>{gate.value=e.target.value;render()};
+$('form').onreset=e=>{
+ e.preventDefault();stop();
+ level.value=level.defaultValue;gate.value=gate.defaultValue;
+ historyValues=initialHistory();time=5.12;render();
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Head tile icon</title>
+<style>
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root {
+    color-scheme: dark;
+    /* Same palette as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --inner: 16px; --inner-sm: 10px;
+    --body: "Space Grotesk", Arial, sans-serif;
+    --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body);
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box; scrollbar-width: none }
+  ::-webkit-scrollbar { display: none }
+  body, h1, h2, h3, p { margin: 0 }
+  body { padding: 32px max(14px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; text-align: left; transition: background .18s, color .18s, transform .15s; touch-action: manipulation }
+  button:active { transform: scale(.97) }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+
+  /* Picker page chrome, as in quick-settings-ideas-2.html. */
+  .top { max-width: 1240px; margin: 0 auto 22px }
+  .top a { color: var(--soft); font-size: 14px }
+  .top h1 { margin-top: 10px; font-size: clamp(32px, 4vw, 48px); font-weight: 400; letter-spacing: -.05em }
+  .top p { color: var(--soft); margin-top: 6px; max-width: 72ch }
+  .pose { max-width: 1240px; margin: 0 auto 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; border-radius: var(--inner); background: var(--tile) }
+  .pose label { display: flex; align-items: center; gap: 10px; font: 13px var(--mono); color: var(--soft) }
+  .pose input[type=range] { width: 150px; accent-color: var(--accent) }
+  .pose output { min-width: 44px; color: var(--paper) }
+  .pose button { height: 40px; padding: 0 16px; border-radius: var(--inner-sm); background: var(--raised); font-size: 14px }
+  .pose button[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .list { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 22px }
+  article { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 30px; overflow: hidden; background: #0d0d10 }
+  article.chosen { border-color: var(--accent) }
+  .stage { padding: 22px; display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; background: var(--base) }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line) }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h3 { font-size: 18px; font-weight: 400 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 100% }
+  .pick { height: 40px; padding: 0 18px; border-radius: var(--inner-sm); background: var(--raised); font-size: 14px; margin-left: auto }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* The quick tile at its real size, copied from nothing-mockup.html. */
+  .tile { position: relative; display: grid; align-content: space-between; gap: 14px; min-height: 92px; padding: 16px; border-radius: 24px; background: var(--tile); font-size: 15px }
+  .tile .row { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+  .tile small { font: 12px var(--mono); opacity: .7 }
+  .tile .dots { width: 26px; height: 26px; color: var(--accent) }
+  /* Enlarged 9×9 grid, unlit cells shown faintly. */
+  .big { width: 108px; height: 108px; padding: 8px; border-radius: var(--inner); background: var(--card); color: var(--accent) }
+  .poses { grid-column: 1 / -1; display: flex; gap: 10px }
+  .poses figure { flex: 1; margin: 0; display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: var(--inner); background: var(--tile) }
+  .poses .dots { width: 34px; height: 34px; color: var(--accent) }
+  .poses figcaption { font: 11px var(--mono); color: var(--soft) }
+  @media (max-width: 420px) { .big { width: 84px; height: 84px } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="index.html">← Design library</a>
+  <h1>Head tile icon</h1>
+  <p>Simplified 9×9 dot versions of the head orientation preview for the Quick settings tile. Move the sliders or turn on Wobble to see each one react; tap a tile to recenter it. Angles are doubled in the icon so small tilts still show.</p>
+</header>
+<section class="pose" aria-label="Sample pose">
+  <label>Pitch <input id="pitch" type="range" min="-30" max="30" value="12"><output id="pitch-out"></output></label>
+  <label>Roll <input id="roll" type="range" min="-30" max="30" value="-8"><output id="roll-out"></output></label>
+  <button id="wobble" aria-pressed="false">Wobble</button>
+  <button id="recenter-all">Recenter</button>
+</section>
+<main class="list" id="list"></main>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const rad = Math.PI / 180;
+  const pose = {pitch: 12, roll: -8};
+  // Icon gain: 6° of pitch moves one row (at most 3, so the line never leaves the grid); roll is doubled.
+  const shift = pitch => Math.max(-3, Math.min(3, pitch / 6));
+  const turn = roll => 2 * roll * rad;
+  const rotate = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  // Horizon frame, same direction as the settings preview: rotate(-roll) then translate(0, pitch).
+  const horizon = (x, y, {pitch, roll}) => { const [hx, hy] = rotate(x, y, turn(roll)); return [hx, hy - shift(pitch)]; };
+  // A clean 9×9 circle; a computed ring doubles up on the diagonals.
+  const ringRows = ['..#####..','.#.....#.','#.......#','#.......#','#.......#','#.......#','#.......#','.#.....#.','..#####..'];
+  const ring = (x, y) => ringRows[y + 4][x + 4] === '#';
+  const inside = (x, y) => Math.abs(x) <= 3 && Math.abs(y) <= 3 && !(Math.abs(x) === 3 && Math.abs(y) === 3);
+  // Point features snap to the nearest dot, so they never drop out between cells.
+  const at = (x, y, [px, py]) => x === Math.round(px) && y === Math.round(py);
+
+  // Each option decides, for a dot centred at (x, y) on a −4…4 grid, whether it is lit.
+  const options = [
+    {num: 'H01', title: 'Corner marks + horizon', text: 'Current tile. Four fixed corner dots frame a horizon line that tilts and slides.',
+      lit: (x, y, p) => (Math.abs(x) === 4 && Math.abs(y) === 4) || Math.abs(horizon(x, y, p)[1]) < .5},
+    {num: 'H02', title: 'Horizon only', text: 'Just the line. Quietest; level reads as a flat bar through the middle.',
+      lit: (x, y, p) => Math.abs(horizon(x, y, p)[1]) < .5},
+    {num: 'H03', title: 'Fixed centre + horizon', text: 'A fixed centre dot stands for your head, so you see which way the horizon moved away from it.',
+      lit: (x, y, p) => (x === 0 && y === 0) || (Math.abs(horizon(x, y, p)[1]) < .5 && Math.abs(x) > 1)},
+    {num: 'H04', title: 'Attitude ball', text: 'Ground below the horizon is filled inside a ring, like the instrument in a cockpit. Heaviest, easiest to read at a glance.',
+      lit: (x, y, p) => ring(x, y) || (inside(x, y) && horizon(x, y, p)[1] > -.5)},
+    {num: 'H05', title: 'Bubble level', text: 'A dot moves inside a ring: centred means level. Reads like a spirit level rather than a horizon.',
+      lit: (x, y, {pitch, roll}) => ring(x, y) || at(x, y, [Math.max(-2, Math.min(2, roll / 6)), Math.max(-2, Math.min(2, shift(pitch)))])},
+    {num: 'H06', title: 'Tilting face', text: 'A round head with two eyes that tilt with roll and look up or down with pitch. Most literal for "Head".',
+      lit: (x, y, {pitch, roll}) => {
+        if (ring(x, y)) return true;
+        const look = shift(pitch) / 3;
+        // The head turns opposite to the horizon, and looks up when the nose is up; eyes stay off the ring.
+        return [-1.5, 1.5].some(ex => { const [px, py] = rotate(ex, -.5, turn(roll)); return at(x, y, [px, py - look]); });
+      }}
+  ];
+
+  function draw(svg, test, p, faint) {
+    svg.replaceChildren();
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+      const on = test(x - 4, y - 4, p);
+      if (!on && !faint) continue;
+      const c = document.createElementNS(svgNS, 'circle');
+      c.setAttribute('cx', x + .5); c.setAttribute('cy', y + .5); c.setAttribute('r', .42);
+      c.setAttribute('fill', on ? 'currentColor' : '#ffffff14');
+      svg.append(c);
+    }
+  }
+  const dotsSvg = cls => { const s = document.createElementNS(svgNS, 'svg'); s.setAttribute('viewBox', '0 0 9 9'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); return s; };
+  const degrees = a => String(Math.round(a)).replace('-', '−') + '°';
+  const fixedPoses = [['Level', {pitch: 0, roll: 0}], ['12° −8°', {pitch: 12, roll: -8}], ['25° −20°', {pitch: 25, roll: -20}]];
+
+  const list = $('#list');
+  const live = [];
+  for (const option of options) {
+    const article = document.createElement('article');
+    article.innerHTML = `<div class="stage"><button class="tile"><span class="row"><span></span><small></small></span>Head</button><div></div><div class="poses"></div></div>
+      <div class="meta"><span class="num">${option.num}</span><h3>${option.title}</h3><button class="pick" aria-pressed="false">Pick</button><p>${option.text}</p></div>`;
+    const tileIcon = dotsSvg('dots'), big = dotsSvg('big');
+    article.querySelector('.row span').replaceWith(tileIcon);
+    article.querySelector('.stage > div').replaceWith(big);
+    for (const [label, p] of fixedPoses) {
+      const fig = document.createElement('figure'), icon = dotsSvg('dots');
+      draw(icon, option.lit, p);
+      fig.append(icon);
+      fig.insertAdjacentHTML('beforeend', `<figcaption>${label}</figcaption>`);
+      article.querySelector('.poses').append(fig);
+    }
+    article.querySelector('.tile').onclick = recenter;
+    article.querySelector('.pick').onclick = event => {
+      for (const other of list.children) { other.classList.remove('chosen'); other.querySelector('.pick').setAttribute('aria-pressed', 'false'); other.querySelector('.pick').textContent = 'Pick'; }
+      article.classList.add('chosen');
+      event.currentTarget.setAttribute('aria-pressed', 'true');
+      event.currentTarget.textContent = 'Picked';
+    };
+    live.push({option, tileIcon, big, tile: article.querySelector('.tile'), value: article.querySelector('small')});
+    list.append(article);
+  }
+
+  function render() {
+    $('#pitch').value = Math.round(pose.pitch); $('#roll').value = Math.round(pose.roll);
+    $('#pitch-out').textContent = degrees(pose.pitch); $('#roll-out').textContent = degrees(pose.roll);
+    const level = !Math.round(pose.pitch) && !Math.round(pose.roll);
+    for (const {option, tileIcon, big, tile, value} of live) {
+      draw(tileIcon, option.lit, pose);
+      draw(big, option.lit, pose, true);
+      value.textContent = level ? 'Level' : degrees(pose.pitch) + ' ' + degrees(pose.roll);
+      tile.setAttribute('aria-label', `Head: pitch ${degrees(pose.pitch)}, roll ${degrees(pose.roll)}. Tap to recenter.`);
+    }
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function recenter() {
+    setWobble(false);
+    const from = {...pose}, start = performance.now();
+    const step = now => {
+      const t = reduced.matches ? 1 : Math.min(1, (now - start) / 320);
+      const ease = 1 - (1 - t) ** 3;
+      pose.pitch = from.pitch * (1 - ease); pose.roll = from.roll * (1 - ease);
+      render();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  let wobbleFrame = 0;
+  function setWobble(on) {
+    $('#wobble').setAttribute('aria-pressed', String(on));
+    cancelAnimationFrame(wobbleFrame);
+    if (!on) return;
+    const start = performance.now(), base = {...pose};
+    const step = now => {
+      const s = (now - start) / 1000;
+      pose.pitch = base.pitch + 14 * Math.sin(s * 1.3);
+      pose.roll = base.roll + 18 * Math.sin(s * .9 + 1);
+      render();
+      wobbleFrame = requestAnimationFrame(step);
+    };
+    wobbleFrame = requestAnimationFrame(step);
+  }
+  $('#pitch').oninput = () => { setWobble(false); pose.pitch = +$('#pitch').value; render(); };
+  $('#roll').oninput = () => { setWobble(false); pose.roll = +$('#roll').value; render(); };
+  $('#wobble').onclick = () => setWobble($('#wobble').getAttribute('aria-pressed') !== 'true');
+  $('#recenter-all').onclick = recenter;
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101014">
+<title>KMMX · Header ideas 02</title>
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root {
+    color-scheme: dark;
+    /* Same palette and type as nothing-mockup.html. */
+    --paper: #ffffff; --ink: #0b0b0c; --base: #101014; --tile: #16161a; --card: #0b0b0e;
+    --soft: #c6c6c6; --muted: #606060; --accent: #ff446c; --line: #ffffff20; --raised: #ffffff12;
+    --inner: 16px; --inner-sm: 10px;
+    --heading: "Doto", sans-serif; --body: "Space Grotesk", Arial, sans-serif; --mono: "Space Mono", Consolas, monospace;
+    font: 16px/1.35 var(--body);
+    background: #0a0a0d; color: var(--paper);
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body, h1, h2, p { margin: 0 }
+  body { padding: 32px max(16px, 4vw) 64px }
+  button { color: inherit; font: inherit; cursor: pointer; border: 0; padding: 0; background: none; transition: background .18s, color .18s, transform .15s, filter .18s }
+  button:enabled:active { transform: scale(.97) }
+  button:disabled { opacity: .45; cursor: not-allowed }
+  @media (hover:hover) { button:enabled:hover { filter: brightness(1.24) } button[aria-pressed=true]:hover { filter: brightness(.92) } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  svg { display: block; flex-shrink: 0 }
+  .icon { width: 22px; height: 22px; color: currentColor }
+  .group { display: flex; align-items: center; gap: 10px }
+  .round { display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 46px; height: 46px; flex: none; background: var(--tile) }
+  .mono { font: 12px var(--mono); letter-spacing: .115em; text-transform: uppercase; color: var(--soft) }
+  @keyframes pulse { 50% { opacity: .3 } }
+  @keyframes turn { to { rotate: 1turn } }
+
+  /* Study chrome */
+  .top { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; max-width: 1180px; margin: 0 auto 28px }
+  .top h1 { font: 900 clamp(32px, 4vw, 48px) var(--heading); letter-spacing: -.03em }
+  .top p { color: var(--soft); margin-top: 6px; max-width: 62ch }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px }
+  .seg { display: flex; background: var(--tile); border-radius: var(--inner); padding: 4px }
+  .seg button, .ctl { min-height: 40px; padding: 0 14px; border-radius: 12px; color: var(--soft); font-size: 14px; white-space: nowrap }
+  .seg [aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .ctl { background: var(--tile); color: var(--paper); font-family: var(--mono); font-size: 13px }
+  .ctl[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .list { display: grid; gap: 22px; max-width: 1180px; margin: auto }
+  article { border: 1px solid var(--line); border-radius: 30px; overflow: hidden }
+  article.chosen { border-color: var(--accent) }
+  .stage { background: var(--base) }
+  .frame { container-type: inline-size; max-width: 1140px; margin: auto; padding: 0 20px 20px; transition: max-width .3s }
+  .w-phone .frame { max-width: 390px }
+  .w-compact .frame { max-width: 320px }
+  .page { display: grid; grid-template-columns: 41fr 56fr; gap: 24px; margin-top: 20px; opacity: .45 }
+  .page i { height: 120px; border-radius: 24px; background: var(--tile) }
+  /* Each preview scrolls on its own so the header can condense. */
+  .scroller { height: 340px; overflow-y: auto; margin: 0 -20px -20px; padding: 0 20px 20px; scrollbar-width: none }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line); background: #0d0d10 }
+  .meta .num { font: 12px var(--mono); color: var(--accent); letter-spacing: .1em }
+  .meta h2 { font-size: 18px; font-weight: 500 }
+  .meta p { color: var(--soft); font-size: 14px; flex: 1 1 280px }
+  .pick { height: 40px; padding: 0 18px; border-radius: var(--inner); background: var(--raised); font-size: 14px }
+  .chosen .pick { background: var(--accent); color: var(--ink) }
+
+  /* Shared header pieces, from nothing-mockup.html */
+  .hd { --u: 2.8px; position: sticky; top: 0; z-index: 1; background: var(--base); transition: min-height .2s, padding .2s; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 104px }
+  .hd > * { position: relative }
+  .brand { display: grid; gap: 5px; justify-items: start }
+  .lockup { display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 12px 8px; margin: -12px -8px; border-radius: 14px }
+  .logo { width: calc(45 * var(--u)); color: var(--paper) }
+  .mark { width: calc(11 * var(--u)); color: var(--paper) }
+  .tagline { padding-left: 2px; font: 400 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
+  .bars { width: 14px; height: 18px; color: var(--accent) }
+  .off-link .bars { color: var(--muted) }
+  .off-link .bars circle:not(.b1) { opacity: .3 }
+  .sim .bars { color: var(--soft) }
+  .settings { width: 54px; height: 54px; border-radius: var(--inner); background: var(--tile) }
+  .device { display: flex; align-items: center; gap: 12px; height: 54px; border-radius: var(--inner); padding: 0 18px 0 16px; background: var(--tile); text-align: left }
+  .device b { display: block; font: 400 14px var(--mono); letter-spacing: .02em; white-space: nowrap }
+  .device small { display: block; color: var(--soft); font-size: 12px; white-space: nowrap }
+  .fps-bg { position: absolute !important; inset: 0; width: 100%; height: 100%; opacity: .4; pointer-events: none;
+    mask: linear-gradient(to bottom, #000 40%, transparent), linear-gradient(to right, transparent, #000 30%); mask-composite: intersect }
+  .off-link .fps-bg { display: none }
+  /* Numbers reserve their widest value so 9% → 100% leaves the layout still. */
+  .num-fps { display: inline-block; min-width: 2ch; text-align: right }
+  .num-fan { display: inline-block; min-width: 4ch }
+  .spinner { animation: turn 2s linear infinite }
+  .fan-off .spinner, .off-link .spinner { animation: none }
+
+  /* 02 Instrument pill */
+  .v2 .device { padding-right: 6px; gap: 14px }
+  .v2 .gauge { display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 8px; height: 42px; padding: 4px 12px 6px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line) }
+  .v2 .gauge canvas { width: 64px; height: 26px }
+  .v2 .gauge span { font: 22px/1 var(--mono); letter-spacing: -.02em }
+  .v2 .gauge small { grid-column: 2; font: 10px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .12em; text-align: right }
+  .off-link .v2 .gauge canvas { visibility: hidden }
+
+  /* 03 Status rail */
+  .v3 { flex-wrap: wrap; row-gap: 0; min-height: 0; padding-top: 22px }
+  .v3 .rail { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+  .v3 .rail > span { display: flex; align-items: center; gap: 8px; white-space: nowrap }
+  .v3 .rail b { font-weight: 400; color: var(--paper) }
+  .v3 .rail .icon { width: 14px; height: 14px; color: var(--soft) }
+  .v3 .rail .live b { color: var(--paper) }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite }
+  .off-link .dot { background: var(--muted); animation: none }
+  .sim .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--soft); animation: none }
+
+  /* 04 Fan chip */
+  .v4 .chips { display: flex; gap: 8px; margin-left: auto }
+  .chip { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 16px 0 14px; border-radius: var(--inner); background: var(--tile); font: 13px var(--mono); white-space: nowrap }
+  .chip .icon { width: 20px; height: 20px }
+  .chip[aria-pressed=true] { background: var(--paper); color: var(--ink) }
+  .v4 .round-device { position: relative; width: 54px; height: 54px; border-radius: var(--inner); background: var(--tile); display: grid; place-items: center }
+
+  /* Condensed: every concept sticks on an opaque surface and drops to 64px once the page scrolls. */
+  .hd.condensed { --u: 2px; min-height: 64px; box-shadow: 0 1px 0 var(--line) }
+  .condensed .tagline, .condensed .device small { display: none }
+  .condensed .device { height: 44px; padding: 0 14px 0 12px }
+  .condensed .settings, .condensed .round-device { width: 44px; height: 44px }
+  .condensed .chip { height: 44px }
+  .v2.condensed .device { padding-right: 5px }
+  .v2.condensed .gauge { height: 34px; padding-block: 3px 4px }
+  .v2.condensed .gauge canvas { height: 20px }
+  .v2.condensed .gauge span { font-size: 18px }
+  .v3.condensed { padding-top: 10px }
+  .v3.condensed .rail { margin-top: 8px; padding: 8px 0; border-top: 0; border-bottom: 0 }
+
+  @container (max-width: 500px) {
+    .page { grid-template-columns: 1fr }
+    .hd { --u: calc(104px / 45); min-height: 84px }
+    .device { padding: 0 12px; gap: 9px }
+    .v2 .device > span:not(.gauge) { display: none }
+    .v2 .device { padding: 0 5px 0 12px; gap: 8px }
+    .v2 .gauge canvas { width: 40px }
+    .v3 .rail { gap: 6px 14px; font-size: 11px }
+    .hd.condensed { --u: 1.8px }
+    .v4 .chip .lbl { display: none }
+    .v4 .chip { padding: 0 12px }
+    .v4, .v4 .group { gap: 6px }
+  }
+  @container (max-width: 340px) {
+    .hd { --u: calc(86px / 45) }
+    .settings, .v4 .round-device { width: 46px; height: 46px }
+    .chip { height: 46px }
+    .v4 .chip { padding: 0 8px; gap: 6px }
+    .hd.condensed, .v4 { --u: 1.7px }
+    .device { height: 46px; padding: 0 9px; gap: 8px }
+    .v2 .gauge { padding-inline: 6px; column-gap: 5px }
+    .v2 .gauge canvas { width: 26px }
+    .v2 { --u: 1.7px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot, .spinner { animation: none !important }
+    * { transition: none !important }
+  }
+</style>
+</head>
+<body class="w-desktop">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="top">
+  <div>
+    <h1>Header ideas 02</h1>
+    <p>Starts from the main mockup header. Each concept tests how much live state the header should carry. Set the fan and drop the link to compare. Scroll inside any preview to see its header condense. <span id="picked"></span></p>
+  </div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Preview width">
+      <button aria-pressed="true" data-view="desktop">Desktop</button>
+      <button aria-pressed="false" data-view="phone">390</button>
+      <button aria-pressed="false" data-view="compact">320</button>
+    </div>
+    <div class="seg" role="group" aria-label="Connection">
+      <button aria-pressed="true" data-link="on">Connected</button>
+      <button aria-pressed="false" data-link="sim">Simulated</button>
+      <button aria-pressed="false" data-link="off">Disconnected</button>
+    </div>
+    <button class="ctl" id="fanCtl" aria-pressed="true">Fan 35%</button>
+  </div>
+</div>
+
+<div class="list">
+
+<article data-id="01"><div class="stage"><div class="frame">
+  <div class="scroller">
+  <header class="hd">
+    <canvas class="fps-bg fps" data-style="bg" aria-hidden="true"></canvas>
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog"><svg class="bars" aria-hidden="true"></svg><span><b>KMMX V4</b><small data-state></small></span></button>
+      <button class="settings" aria-label="Settings"><svg class="icon" style="margin:auto"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div></div><div class="meta"><span class="num">01</span><h2>Current</h2><p>Baseline from the main mockup. The FPS sparkline sits faintly behind the lockup and its number is easy to miss.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="02"><div class="stage"><div class="frame">
+  <div class="scroller">
+  <header class="hd v2">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+    <div class="group">
+      <button class="device" aria-haspopup="dialog">
+        <svg class="bars" aria-hidden="true"></svg>
+        <span><b>KMMX V4</b><small data-state></small></span>
+        <span class="gauge"><canvas class="fps" data-style="inset" aria-hidden="true"></canvas><span class="num-fps" data-fps></span><small>fps</small></span>
+      </button>
+      <button class="settings" aria-label="Settings"><svg class="icon" style="margin:auto"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div></div><div class="meta"><span class="num">02</span><h2>Instrument pill</h2><p>The sparkline moves off the header background into an inset gauge on the device button, with a readable number. The lockup stays clean. On a phone the name drops and the gauge stays; condensed, the gauge shrinks but keeps its number.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="03"><div class="stage"><div class="frame">
+  <div class="scroller">
+  <header class="hd v3">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel · V4</span></div>
+    <button class="settings" aria-label="Settings"><svg class="icon" style="margin:auto"><use href="#i-gear"/></svg></button>
+    <div class="rail mono" role="status">
+      <span><i class="dot"></i><b data-state></b></span>
+      <span><svg class="icon spinner"><use href="#i-fan"/></svg>Fan <b class="num-fan" data-fan></b></span>
+      <span><b class="num-fps" data-fps></b> fps</span>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div></div><div class="meta"><span class="num">03</span><h2>Status rail</h2><p>No device pill: a ruled line of labelled readouts under the lockup, like a status bar. It wraps rather than scrolls on a phone. Disconnected shows em dashes, never zeros. Condensed, the rail stays and only the lockup shrinks.</p><button class="pick">Pick</button></div></article>
+
+<article data-id="04"><div class="stage"><div class="frame">
+  <div class="scroller">
+  <header class="hd v4">
+    <div class="brand"><button class="lockup" aria-label="KMMX Control Panel, go to Face"><svg class="mark" aria-hidden="true"></svg><svg class="logo" aria-hidden="true"></svg></button><span class="tagline" aria-hidden="true">Control Panel</span></div>
+      <div class="chips">
+        <button class="chip fan" data-fan-toggle aria-pressed="true" aria-label="Fan"><svg class="icon spinner" aria-hidden="true"><use href="#i-fan"/></svg><span class="lbl">Fan</span><small class="num-fan" data-fan></small></button>
+      </div>
+    <div class="group">
+      <button class="round-device" aria-label="Device: KMMX V4" aria-haspopup="dialog"><svg class="bars" aria-hidden="true"></svg></button>
+      <button class="settings" aria-label="Settings"><svg class="icon" style="margin:auto"><use href="#i-gear"/></svg></button>
+    </div>
+  </header><div class="page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div></div><div class="meta"><span class="num">04</span><h2>Fan chip</h2><p>Fan is pinned in the header as a toggle chip that stays white while on and reads its speed. Device shrinks to its signal bars. On a phone the chip drops its label and keeps the value.</p><button class="pick">Pick</button></div></article>
+
+
+</div>
+
+<script>
+  const $$ = selector => document.querySelectorAll(selector);
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Dot icons, lettering, mark and bars copied from nothing-mockup.html.
+  const dotIcons = {
+    'i-gear':   ['....#....','.#.###.#.','..#...#..','.#..#..#.','##.#.#.##','.#..#..#.','..#...#..','.#.###.#.','....#....'],
+    'i-fan':    ['.###...#.','####...##','...#...##','...#.####','....#....','####.#...','##...#...','##...####','.#...###.']
+  };
+  function dot(svg, x, y, r, fill, cls) {
+    const c = document.createElementNS(svgNS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r); c.setAttribute('fill', fill);
+    if (cls) c.setAttribute('class', cls);
+    svg.append(c);
+  }
+  const sprite = document.querySelector('svg[width="0"]');
+  for (const [id, rows] of Object.entries(dotIcons)) {
+    const s = document.createElementNS(svgNS, 'symbol');
+    s.id = id; s.setAttribute('viewBox', '0 0 9 9');
+    rows.forEach((row, y) => [...row].forEach((v, x) => v === '#' && dot(s, x + .5, y + .5, .42, 'currentColor')));
+    sprite.append(s);
+  }
+  const letters = {
+    K: ['1000001','1000010','1000100','1001000','1110000','1001000','1000100','1000010','1000001'],
+    M: ['100000001','110000011','101000101','100101001','100010001','100000001','100000001','100000001','100000001'],
+    X: ['100000001','010000010','001000100','000101000','000010000','000101000','001000100','010000010','100000001']
+  };
+  for (const logo of $$('.logo')) {
+    logo.setAttribute('viewBox', '0 0 45 9');
+    let offset = .5;
+    for (const l of 'KMMX') {
+      letters[l].forEach((row, y) => [...row].forEach((v, x) => +v && dot(logo, x + offset, y + .5, .424, 'currentColor')));
+      offset += letters[l][0].length + 2;
+    }
+    dot(logo, 43, 7.5, 1.5, 'var(--accent)');
+  }
+  const MARK = ['.....W.....','....WW.....','....WW.....','...W.W.....','..W..W.P...','..W..W.PP..','.W.WWW.P.P.','.WW..W.P.PP','W....W.PP.P'];
+  for (const svg of $$('.mark')) {
+    svg.setAttribute('viewBox', '0 0 11 9');
+    MARK.forEach((row, y) => [...row].forEach((v, x) => v !== '.' && dot(svg, x + .5, y + .5, .424, v === 'W' ? 'currentColor' : 'var(--accent)')));
+  }
+  for (const bars of $$('.bars')) {
+    bars.setAttribute('viewBox', '0 0 7 9');
+    [3, 5, 7, 9].forEach((h, b) => { for (let y = 9 - h; y < 9; y++) dot(bars, b * 2 + .5, y + .5, .42, 'currentColor', 'b' + (b + 1)) });
+  }
+
+  // Shared sample state, so every concept shows the same values.
+  const state = { link: 'on', fan: 35, fanOn: true };
+  const STATE_TEXT = { on: 'Connected', sim: 'Simulated', off: 'Disconnected' };
+  const fps = [];
+  function sampleFps() {
+    const last = fps.at(-1) ?? 58;
+    const goal = Math.random() < .04 ? 38 + Math.random() * 10 : 60 - Math.random() * 3;
+    fps.push(Math.round(last + (goal - last) * .6));
+    if (fps.length > 40) fps.shift();
+  }
+  function drawFps() {
+    const grey = '#c6c6c6';
+    for (const canvas of $$('canvas.fps')) {
+      const ratio = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) continue;
+      canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      if (state.link === 'off' || !fps.length) continue;
+      const inset = canvas.dataset.style === 'inset';
+      // The gauge zooms to 30–66 fps so dips show; the background keeps the original 0-based scale.
+      const lo = inset ? 30 : 0, top = 66, step = w / 39, x0 = w - (fps.length - 1) * step;
+      ctx.beginPath();
+      fps.forEach((v, i) => ctx.lineTo(x0 + i * step, h - 2 - (v - lo) / (top - lo) * (h - 4)));
+      ctx.strokeStyle = inset ? (state.link === 'sim' ? grey : '#ff446c') : grey;
+      ctx.lineWidth = inset ? 1.6 : 3; ctx.lineJoin = 'round'; ctx.stroke();
+      if (!inset) {
+        ctx.lineTo(w, h); ctx.lineTo(x0, h); ctx.fillStyle = grey + '22'; ctx.fill();
+        ctx.fillStyle = grey; ctx.font = '11px "Space Mono", monospace'; ctx.textAlign = 'right';
+        ctx.fillText(fps.at(-1) + ' fps', w - 4, 14);
+      }
+    }
+  }
+
+  function render() {
+    const off = state.link === 'off';
+    document.body.classList.toggle('off-link', off);
+    document.body.classList.toggle('sim', state.link === 'sim');
+    document.body.classList.toggle('fan-off', !state.fanOn);
+    const fanText = off ? '—' : state.fanOn ? state.fan + '%' : 'Off';
+    $$('[data-state]').forEach(el => el.textContent = STATE_TEXT[state.link]);
+    $$('[data-fps]').forEach(el => el.textContent = off ? '—' : fps.at(-1) ?? '—');
+    $$('[data-fan]').forEach(el => el.textContent = fanText);
+    $$('[data-fan-toggle]').forEach(b => { b.setAttribute('aria-pressed', String(state.fanOn && !off)); b.disabled = off });
+    const fanCtl = document.getElementById('fanCtl');
+    fanCtl.setAttribute('aria-pressed', String(state.fanOn)); fanCtl.textContent = 'Fan ' + (state.fanOn ? state.fan + '%' : 'Off');
+  }
+
+  function toggleFan() { state.fanOn = !state.fanOn; render() }
+
+  function press(group, button) { group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button))) }
+  $$('[data-view]').forEach(b => b.onclick = () => {
+    press(b.parentElement, b);
+    document.body.className = document.body.className.replace(/w-\w+/, 'w-' + b.dataset.view);
+    setTimeout(drawFps, 320);
+  });
+  $$('[data-link]').forEach(b => b.onclick = () => {
+    press(b.parentElement, b); state.link = b.dataset.link;
+    render(); drawFps();
+  });
+  document.getElementById('fanCtl').onclick = toggleFan;
+  $$('[data-fan-toggle]').forEach(b => b.onclick = toggleFan);
+
+  // Condense once the page has scrolled a little, then redraw the canvases at the new size.
+  $$('.scroller').forEach(sc => sc.onscroll = () => {
+    const hd = sc.querySelector('.hd'), on = sc.scrollTop > 24;
+    if (hd.classList.contains('condensed') !== on) { hd.classList.toggle('condensed', on); setTimeout(drawFps, 220) }
+  });
+
+  function showPick(id) {
+    $$('article').forEach(a => {
+      a.classList.toggle('chosen', a.dataset.id === id);
+      a.querySelector('.pick').textContent = a.dataset.id === id ? 'Picked' : 'Pick';
+    });
+    const chosen = document.querySelector('article.chosen h2');
+    document.getElementById('picked').textContent = chosen ? 'Picked: ' + id + ' ' + chosen.textContent + '.' : '';
+  }
+  $$('.pick').forEach(b => b.onclick = () => {
+    const id = b.closest('article').dataset.id;
+    try { localStorage.setItem('kmmx-header-pick-2', id) } catch {}
+    showPick(id);
+  });
+  try { showPick(localStorage.getItem('kmmx-header-pick-2')) } catch { showPick(null) }
+
+  for (let i = 0; i < 40; i++) sampleFps();
+  render(); drawFps();
+  setInterval(() => {
+    if (state.link === 'off' || document.hidden) return;
+    sampleFps(); drawFps();
+    $$('[data-fps]').forEach(el => el.textContent = fps.at(-1));
+  }, 250);
+  addEventListener('resize', drawFps);
+</script>
+</body>
+</html>

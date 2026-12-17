@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <title>Display &amp; colors · KMMX</title>
+  <style>
+    @font-face{font-family:Doto;src:url(fonts/doto/doto.ttf);font-weight:100 900;font-display:swap}
+    @font-face{font-family:Space;src:url(fonts/spacegrotesk/spacegrotesk.ttf);font-weight:300 700;font-display:swap}
+    @font-face{font-family:Mono;src:url(fonts/spacemono/spacemono.ttf);font-display:swap}
+    :root{
+      color-scheme:dark;
+      --base:#101014;
+      --tile:#19191e;
+      --recess:#111115;
+      --line:#303037;
+      --paper:#f4f2f3;
+      --muted:#b3afb8;
+      --pink:#ff446c;
+      --accent-text:#ff7895;
+      --mono:Mono,Consolas,monospace;
+      background:var(--base);
+      color:var(--paper);
+      font:16px/1.4 Space,system-ui,sans-serif;
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{max-width:1264px;margin:auto;padding:0 clamp(16px,4vw,50px) 42px}
+    h1,h2,h3,p,figure{margin:0}
+    button,input{font:inherit;color:inherit}
+    button,input[type=range],input[type=color]{cursor:pointer}
+    button{border:0;background:transparent}
+    a{color:inherit;text-decoration:none}
+    :focus-visible{outline:2px solid var(--accent-text);outline-offset:4px}
+    .topbar,.page-head,.card-head,.brightness-top,.stage-head,.stage-foot,.section-head{
+      display:flex;align-items:center;justify-content:space-between;gap:12px
+    }
+    .topbar{min-height:72px;border-bottom:1px solid var(--line)}
+    .back,.brand{display:inline-flex;align-items:center;gap:10px}
+    .back{min-height:44px;color:var(--muted)}
+    .back:hover{color:var(--paper)}
+    .brand{font:900 21px Doto,monospace;letter-spacing:.07em}
+    .brand::before,.status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pink)}
+    .page-head{align-items:flex-end;margin:clamp(28px,5vw,58px) 0 26px}
+    .eyebrow,.status,.stage-foot,.zone-value,.hex,.meter-labels,.brightness-value{
+      font:400 12px/1.35 var(--mono);letter-spacing:.075em;text-transform:uppercase
+    }
+    .eyebrow,.stage-foot,.meter-labels,.hex{color:var(--muted)}
+    h1{margin-top:7px;font:900 clamp(40px,6.4vw,82px)/.98 Doto,monospace;letter-spacing:-.06em}
+    h2{font-size:22px;letter-spacing:-.035em;line-height:1.12}
+    h3{font-size:16px;letter-spacing:-.015em}
+    .reset,.pause{border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;white-space:nowrap}
+    .reset:hover,.pause:hover{background:#ffffff15}
+    .concepts{
+      display:flex;align-items:center;flex-wrap:wrap;gap:9px 14px;margin-bottom:14px;
+    }
+    .concept-pills{
+      display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;
+      padding:4px;border:1px solid var(--line);border-radius:18px;background:var(--recess);
+    }
+    .concept-pills button{
+      min-height:44px;padding:6px 14px;border-radius:13px;color:var(--muted);font-size:14px;line-height:1.15;
+    }
+    .concept-pills button[aria-pressed=true]{background:var(--paper);color:var(--base)}
+    .concept-pills button[aria-pressed=false]:hover{background:#ffffff15;color:var(--paper)}
+    .layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:16px}
+    .layout[data-concept=mixer]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .layout:is([data-concept=palette],[data-concept=workshop],[data-concept=lab]){grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+    .preview,.editor{min-width:0;background:var(--tile);border:1px solid var(--line);border-radius:28px}
+    .preview{position:sticky;top:16px;padding:16px}
+    .stage{
+      position:relative;isolation:isolate;display:grid;grid-template-rows:auto 1fr auto;
+      min-height:390px;overflow:hidden;border:1px solid #2b242a;border-radius:19px;
+      background:radial-gradient(ellipse at 50% 50%,#26151e,#100e13 70%);padding:17px;
+    }
+    .stage canvas{position:absolute;inset:0;width:100%;height:100%}
+    .stage-head,.stage-foot{position:relative;z-index:1;pointer-events:none}
+    .stage-head{grid-row:1}
+    .stage-foot{grid-row:3}
+    .status{display:inline-flex;align-items:center;gap:8px;color:var(--accent-text)}
+    .pause{pointer-events:auto;background:#141217;min-width:80px}
+    .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+    .zone{
+      min-width:0;min-height:76px;padding:10px 11px;display:grid;justify-items:start;align-content:center;gap:6px;
+      background:#222227;border:1px solid transparent;border-radius:15px;text-align:left;line-height:1.1;
+    }
+    .zone[aria-pressed=true]{background:var(--paper);color:var(--base)}
+    .zone[aria-pressed=false]:hover{border-color:#6d6570}
+    .zone-value{display:flex;align-items:center;gap:7px;color:var(--muted);letter-spacing:0}
+    .zone[aria-pressed=true] .zone-value{color:#51474d}
+    .zone-value::before{content:'';width:6px;height:6px;background:var(--pink);border-radius:50%}
+    .editor{padding:clamp(16px,2.3vw,28px)}
+    .card-head{margin-bottom:20px}
+    .card-head .eyebrow{margin-bottom:6px}
+    .brightness{padding:15px 16px 12px;background:var(--recess);border:1px solid var(--line);border-radius:18px}
+    .brightness-top label{font-weight:600}
+    .brightness-value{font-size:clamp(18px,3vw,28px);color:var(--paper);letter-spacing:-.06em}
+    input[type=range]{
+      --fill:80%;appearance:none;display:block;width:100%;height:30px;margin:4px 0 0;
+      background:transparent;border-radius:8px;
+    }
+    input[type=range]::-webkit-slider-runnable-track{
+      height:9px;border-radius:10px;background:linear-gradient(90deg,var(--pink) var(--fill),#36323a var(--fill));
+    }
+    input[type=range]::-moz-range-track{
+      height:9px;border-radius:10px;background:linear-gradient(90deg,var(--pink) var(--fill),#36323a var(--fill));
+    }
+    input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-5.5px;border:3px solid var(--base);border-radius:50%;background:var(--paper)}
+    input[type=range]::-moz-range-thumb{width:14px;height:14px;border:3px solid var(--base);border-radius:50%;background:var(--paper)}
+    .meter-labels{display:flex;justify-content:space-between;font-size:10px}
+    .settings-group{margin-top:21px}
+    .section-head{margin-bottom:9px}
+    .modes,.swatches,.direction{display:grid;gap:7px}
+    .modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .mode,.direction button{
+      min-width:0;min-height:46px;border:1px solid var(--line);border-radius:13px;
+      background:var(--recess);padding:5px;font-size:13px;line-height:1.15;
+    }
+    .mode[aria-pressed=true],.direction button[aria-pressed=true]{border-color:var(--pink);background:#39202b;color:#ffd5df}
+    .mode[aria-pressed=false]:hover,.direction button[aria-pressed=false]:hover{border-color:#6d6570}
+    .swatches,.direction{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .swatch{display:flex;align-items:center;gap:9px;min-width:0;min-height:55px;padding:6px 8px;border:1px solid var(--line);border-radius:13px;background:var(--recess)}
+    .swatch span{display:block;font-size:13px;line-height:1.18;overflow-wrap:anywhere}
+    .swatch .hex{margin-top:3px;font-size:10px;letter-spacing:0}
+    input[type=color]{appearance:none;width:39px;height:39px;flex:none;padding:0;border:0;border-radius:8px;background:transparent}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:1px solid #ffffff35;border-radius:8px}
+    input[type=color]::-moz-color-swatch{border:1px solid #ffffff35;border-radius:8px}
+    .effect-controls .brightness-top{margin-top:8px}
+    .effect-controls output{font:12px var(--mono);color:var(--muted)}
+    .effect-controls .direction{margin-top:12px}
+    .mixer-bank,.presets{margin-bottom:22px}
+    .mixer-faders{display:grid;gap:1px;margin-top:12px;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--line)}
+    .mixer-fader{padding:10px 15px 7px;background:var(--recess)}
+    .mixer-fader[data-selected=true]{background:#2a1a23}
+    .mixer-fader .brightness-value{font-size:18px}
+    .preset-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+    .layout[data-concept=palette] .preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .preset{
+      display:grid;gap:8px;min-width:0;min-height:80px;padding:8px;border:1px solid var(--line);border-radius:14px;
+      text-align:left;font-size:13px;background:var(--recess);
+    }
+    .preset[aria-pressed=true]{border-color:var(--pink);background:#39202b}
+    .preset[aria-pressed=false]:hover{border-color:#6d6570}
+    .preset-strip{
+      display:block;height:31px;border-radius:6px;
+      background:radial-gradient(circle,#12101375 .7px,transparent 1.2px) 0 0/5px 5px,
+        linear-gradient(90deg,var(--top) 25%,var(--bottom) 25% 50%,var(--background) 50% 75%,var(--sparkle) 75%);
+    }
+    .studio-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+    .studio-colors section{min-width:0;padding:11px;border:1px solid var(--line);border-radius:16px;background:#222026}
+    .studio-colors h3{margin:0 2px}
+    .studio-colors .section-head{margin-bottom:8px}
+    .layout[data-concept=lab] .studio-colors{margin-top:10px}
+    .swap{width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:50%;color:var(--muted)}
+    .swap:hover{background:#ffffff15;color:var(--paper)}
+    .workshop-block{margin-top:22px}
+    .workshop-block>.section-head .studio-actions{margin-top:0}
+    .harmony{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+    .variation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+    .preset:not([aria-pressed]):hover{border-color:#6d6570}
+    .saved-card{position:relative;min-width:0}
+    .saved-card .preset{width:100%}
+    .saved-card .remove{position:absolute;top:2px;right:2px;width:30px;height:30px;border-radius:50%;background:#101014d9;color:var(--muted);font-size:15px}
+    .saved-card .remove:hover{color:var(--paper)}
+    .add-tile{place-content:center;justify-items:center;gap:6px;border-style:dashed;color:var(--muted);text-align:center}
+    .add-tile .icon{width:18px;height:18px}
+    .add-tile:hover:enabled{color:var(--paper)}
+    .add-tile:disabled{cursor:default;opacity:.45}
+    .slider>.icon{display:none}
+    /* Palette workshop: flat strips and the Nothing settings slider (white fill, label and value inside, inverted over the fill) */
+    .layout[data-concept=workshop] .preset-strip{background:linear-gradient(90deg,var(--top) 25%,var(--bottom) 25% 50%,var(--background) 50% 75%,var(--sparkle) 75%)}
+    .layout[data-concept=workshop] .brightness{padding:0;border:0;background:none}
+    .layout[data-concept=workshop] .meter-labels{display:none}
+    .layout[data-concept=workshop] .slider{position:relative;isolation:isolate;margin-top:8px;border-radius:10px}
+    .layout[data-concept=workshop] .slider .brightness-top{position:absolute;inset:0 14px 0 42px;z-index:1;margin:0;font-size:.85rem;color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .layout[data-concept=workshop] .slider label{font-weight:400}
+    .layout[data-concept=workshop] .slider output{font:inherit;color:inherit;letter-spacing:0}
+    .layout[data-concept=workshop] .slider>.icon{display:block;position:absolute;left:14px;top:50%;z-index:1;width:18px;height:18px;translate:0 -50%;color:#fff;mix-blend-mode:difference;pointer-events:none}
+    .layout[data-concept=workshop] .slider input{height:36px;margin:0;border-radius:10px;touch-action:pan-x;background:linear-gradient(to right,var(--paper) var(--fill),#ffffff1a var(--fill))}
+    .layout[data-concept=workshop] .slider input::-webkit-slider-runnable-track{height:36px;background:transparent}
+    .layout[data-concept=workshop] .slider input::-moz-range-track{height:36px;background:transparent}
+    .layout[data-concept=workshop] .slider input::-webkit-slider-thumb{width:1px;height:36px;margin:0;border:0;border-radius:0;background:transparent}
+    .layout[data-concept=workshop] .slider input::-moz-range-thumb{width:1px;height:36px;border:0;border-radius:0;background:transparent}
+    .studio-colors .swatch+.swatch{margin-top:6px}
+    .studio-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+    .preview-actions{display:flex;justify-content:flex-end;margin-top:9px}
+    .studio-action{min-height:44px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+    .studio-action:hover:enabled{background:#ffffff15}
+    .studio-action[aria-pressed=true]{border-color:var(--pink);background:#39202b;color:#ffd5df}
+    .studio-action:disabled{cursor:default;color:#85808a}
+    .save-message{font-size:13px;color:var(--muted)}
+    .save-message:not(:empty){margin-top:8px}
+    .preview[data-compare=true] .stage{border-color:var(--pink)}
+    .layout[data-concept=palette] #palette{margin-top:0;margin-bottom:16px}
+    .layout:is([data-concept=palette],[data-concept=workshop],[data-concept=lab]) .stage{background:radial-gradient(ellipse at 50% 50%,var(--palette-glow,#26151e),#100e13 70%)}
+    @media(max-width:800px){
+      .layout[data-concept]{grid-template-columns:minmax(0,1fr)}
+      .preview{position:static}
+      .stage{min-height:clamp(250px,52vw,390px)}
+    }
+    @media(max-width:420px){
+      .page-head{align-items:flex-start;flex-wrap:wrap;gap:14px}
+      .concept-pills{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+      .concept-pills button{padding-inline:5px;font-size:13px}
+      .preview{padding:10px}
+      .stage{padding:12px}
+      .zone{padding-inline:8px;font-size:14px}
+      .preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .studio-colors{gap:7px}
+      .studio-colors section{padding:7px}
+      .studio-colors .swatch{padding-inline:5px;gap:6px}
+      .studio-colors input[type=color]{width:29px;height:38px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="index.html"><span aria-hidden="true">←</span> Design library</a>
+    <span class="brand">KMMX</span>
+  </header>
+  <main>
+    <div class="page-head">
+      <div><p class="eyebrow">Settings</p><h1>Display &amp; colors</h1></div>
+      <button class="reset" type="button" id="reset">Reset preview</button>
+    </div>
+
+    <div class="concepts" role="group" aria-labelledby="concept-label">
+      <span class="eyebrow" id="concept-label">Layout concept</span>
+      <div class="concept-pills">
+        <button type="button" data-concept-choice="zone" aria-pressed="false">Zone editor</button>
+        <button type="button" data-concept-choice="mixer" aria-pressed="false">Brightness mixer</button>
+        <button type="button" data-concept-choice="palette" aria-pressed="true">Palette studio</button>
+        <button type="button" data-concept-choice="workshop" aria-pressed="false">Palette workshop</button>
+        <button type="button" data-concept-choice="lab" aria-pressed="false">Palette lab</button>
+      </div>
+    </div>
+
+    <div class="layout" id="workspace" data-concept="palette">
+      <section class="preview" id="preview-panel" aria-label="Display preview">
+        <figure class="stage">
+          <canvas id="preview" role="img" aria-label="Simulated LED face, horn and cheek panels"></canvas>
+          <div class="stage-head">
+            <span class="status" id="preview-status">Simulated preview</span>
+            <button type="button" class="pause" id="pause" hidden>Pause</button>
+          </div>
+          <figcaption class="stage-foot"><span id="preview-zone">Face display</span><span id="preview-mode">Gradient</span></figcaption>
+        </figure>
+        <div class="zones" role="group" aria-label="Lighting zone">
+          <button type="button" class="zone" data-zone="face" aria-pressed="true">Face display <span class="zone-value" id="face-value">80%</span></button>
+          <button type="button" class="zone" data-zone="horn" aria-pressed="false">Horn <span class="zone-value" id="horn-value">15%</span></button>
+          <button type="button" class="zone" data-zone="cheek" aria-pressed="false">Cheek panel <span class="zone-value" id="cheek-value">100%</span></button>
+        </div>
+        <div class="preview-actions" id="preview-actions" hidden>
+          <button type="button" class="studio-action" id="compare" aria-pressed="false">Compare default</button>
+        </div>
+      </section>
+
+      <div class="editor">
+        <section class="mixer-bank" id="mixer" aria-labelledby="mixer-title" hidden>
+          <h2 id="mixer-title">Brightness mixer</h2>
+          <div class="mixer-faders">
+            <div class="mixer-fader" data-channel="face">
+              <div class="brightness-top"><label for="mix-face">Face display</label><output class="brightness-value" id="mix-face-value" for="mix-face">80%</output></div>
+              <input id="mix-face" type="range" min="0" max="100" value="80">
+            </div>
+            <div class="mixer-fader" data-channel="horn">
+              <div class="brightness-top"><label for="mix-horn">Horn</label><output class="brightness-value" id="mix-horn-value" for="mix-horn">15%</output></div>
+              <input id="mix-horn" type="range" min="0" max="100" value="15">
+            </div>
+            <div class="mixer-fader" data-channel="cheek">
+              <div class="brightness-top"><label for="mix-cheek">Cheek panel</label><output class="brightness-value" id="mix-cheek-value" for="mix-cheek">100%</output></div>
+              <input id="mix-cheek" type="range" min="0" max="100" value="100">
+            </div>
+          </div>
+        </section>
+
+        <section class="presets" id="presets" aria-labelledby="presets-title">
+          <h2 id="presets-title">Lighting palettes</h2>
+          <div class="preset-grid" id="preset-grid" role="group" aria-labelledby="presets-title"></div>
+          <div id="workshop-tools" hidden>
+            <section class="workshop-block" aria-labelledby="saved-title">
+              <div class="section-head"><h3 id="saved-title">Your palettes</h3><span class="eyebrow" id="saved-count">0 / 8</span></div>
+              <div class="preset-grid" id="saved-grid" role="group" aria-labelledby="saved-title"></div>
+              <p class="save-message" id="save-message" role="status"></p>
+            </section>
+            <section class="workshop-block" aria-labelledby="generate-title" data-lab>
+              <div class="section-head">
+                <h3 id="generate-title">Generate</h3>
+                <div class="studio-actions">
+                  <button type="button" class="studio-action" id="shuffle">Shuffle</button>
+                  <button type="button" class="studio-action" id="undo" disabled>Undo</button>
+                </div>
+              </div>
+              <div class="harmony" role="group" aria-label="Color harmony">
+                <button type="button" class="mode" data-harmony="analogous" aria-pressed="true">Analogous</button>
+                <button type="button" class="mode" data-harmony="complementary" aria-pressed="false">Complement</button>
+                <button type="button" class="mode" data-harmony="triadic" aria-pressed="false">Triadic</button>
+                <button type="button" class="mode" data-harmony="split" aria-pressed="false">Split</button>
+              </div>
+            </section>
+            <section class="workshop-block" aria-labelledby="variations-title" data-lab>
+              <div class="section-head"><h3 id="variations-title">Variations</h3><span class="eyebrow">Of current palette</span></div>
+              <div class="variation-grid" id="variations" role="group" aria-labelledby="variations-title"></div>
+            </section>
+            <div class="workshop-block section-head" data-lab><h3>Fine tune</h3></div>
+              <div class="studio-colors">
+                <section aria-labelledby="studio-face-title">
+                  <div class="section-head"><h3 id="studio-face-title">Face display</h3><button type="button" class="swap" data-swap="face" aria-label="Swap face colors" data-lab>⇅</button></div>
+                  <label class="swatch"><input type="color" data-color-zone="face" data-color-index="0" aria-label="Face primary color" value="#ffa393"><span><span>Primary</span><span class="hex">#FFA393</span></span></label>
+                  <label class="swatch"><input type="color" data-color-zone="face" data-color-index="1" aria-label="Face secondary color" value="#ff2b5b"><span><span>Secondary</span><span class="hex">#FF2B5B</span></span></label>
+                </section>
+                <section aria-labelledby="studio-cheek-title">
+                  <div class="section-head"><h3 id="studio-cheek-title">Cheek panel</h3><button type="button" class="swap" data-swap="cheek" aria-label="Swap cheek colors" data-lab>⇅</button></div>
+                  <label class="swatch"><input type="color" data-color-zone="cheek" data-color-index="0" aria-label="Cheek background color" value="#ff446c"><span><span>Background</span><span class="hex">#FF446C</span></span></label>
+                  <label class="swatch"><input type="color" data-color-zone="cheek" data-color-index="1" aria-label="Cheek sparkle color" value="#f9826c"><span><span>Sparkle</span><span class="hex">#F9826C</span></span></label>
+                </section>
+              </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="zone-title" id="zone-editor">
+          <div class="card-head">
+            <div><p class="eyebrow">Selected zone</p><h2 id="zone-title" aria-live="polite">Face display</h2></div>
+          </div>
+          <div id="zone-controls">
+              <div class="brightness" id="single-brightness">
+                <div class="slider"><svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="0.5" r=".42"/><circle cx="1.5" cy="1.5" r=".42"/><circle cx="7.5" cy="1.5" r=".42"/><circle cx="3.5" cy="2.5" r=".42"/><circle cx="4.5" cy="2.5" r=".42"/><circle cx="5.5" cy="2.5" r=".42"/><circle cx="2.5" cy="3.5" r=".42"/><circle cx="6.5" cy="3.5" r=".42"/><circle cx="0.5" cy="4.5" r=".42"/><circle cx="2.5" cy="4.5" r=".42"/><circle cx="6.5" cy="4.5" r=".42"/><circle cx="8.5" cy="4.5" r=".42"/><circle cx="2.5" cy="5.5" r=".42"/><circle cx="6.5" cy="5.5" r=".42"/><circle cx="3.5" cy="6.5" r=".42"/><circle cx="4.5" cy="6.5" r=".42"/><circle cx="5.5" cy="6.5" r=".42"/><circle cx="1.5" cy="7.5" r=".42"/><circle cx="7.5" cy="7.5" r=".42"/><circle cx="4.5" cy="8.5" r=".42"/></svg>
+                  <div class="brightness-top"><label for="brightness">Brightness</label><output class="brightness-value" id="brightness-value" for="brightness">80%</output></div>
+                  <input id="brightness" type="range" min="0" max="100" value="80" aria-valuetext="80%">
+                </div>
+                <div class="meter-labels" aria-hidden="true"><span>Off</span><span>Max</span></div>
+            </div>
+
+            <section id="face-effects" class="settings-group" aria-labelledby="mode-title">
+              <div class="section-head"><h3 id="mode-title">Display mode</h3></div>
+              <div class="modes" role="group" aria-labelledby="mode-title">
+                <button type="button" class="mode" data-mode="gradient" aria-pressed="true">Gradient</button>
+                <button type="button" class="mode" data-mode="spiral" aria-pressed="false">Spiral / vortex</button>
+                <button type="button" class="mode" data-mode="plasma" aria-pressed="false">Plasma</button>
+                <button type="button" class="mode" data-mode="radial" aria-pressed="false">Radial pulse</button>
+                <button type="button" class="mode" data-mode="dualSpiral" aria-pressed="false">Dual spiral</button>
+                <button type="button" class="mode" data-mode="dualCircle" aria-pressed="false">Dual circle</button>
+              </div>
+            </section>
+
+            <section id="palette" class="settings-group" aria-labelledby="palette-title" hidden>
+              <div class="section-head"><h3 id="palette-title">Palette</h3></div>
+              <div class="swatches">
+                <label class="swatch"><input id="first-color" type="color" aria-labelledby="first-label" value="#ffa393"><span><span id="first-label">Top gradient</span><span class="hex" id="first-hex">#FFA393</span></span></label>
+                <label class="swatch"><input id="second-color" type="color" aria-labelledby="second-label" value="#ff2b5b"><span><span id="second-label">Bottom gradient</span><span class="hex" id="second-hex">#FF2B5B</span></span></label>
+              </div>
+            </section>
+
+            <section id="effect-controls" class="settings-group effect-controls" aria-labelledby="tuning-title" hidden>
+              <div class="section-head"><h3 id="tuning-title">Effect tuning</h3></div>
+              <div class="slider"><svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="0.5" r=".42"/><circle cx="5.5" cy="0.5" r=".42"/><circle cx="4.5" cy="1.5" r=".42"/><circle cx="0.5" cy="3.5" r=".42"/><circle cx="1.5" cy="3.5" r=".42"/><circle cx="2.5" cy="3.5" r=".42"/><circle cx="3.5" cy="3.5" r=".42"/><circle cx="4.5" cy="3.5" r=".42"/><circle cx="5.5" cy="3.5" r=".42"/><circle cx="6.5" cy="3.5" r=".42"/><circle cx="7.5" cy="3.5" r=".42"/><circle cx="8.5" cy="3.5" r=".42"/><circle cx="0.5" cy="5.5" r=".42"/><circle cx="1.5" cy="5.5" r=".42"/><circle cx="2.5" cy="5.5" r=".42"/><circle cx="3.5" cy="5.5" r=".42"/><circle cx="4.5" cy="5.5" r=".42"/><circle cx="5.5" cy="5.5" r=".42"/><circle cx="6.5" cy="5.5" r=".42"/><circle cx="7.5" cy="5.5" r=".42"/><circle cx="8.5" cy="5.5" r=".42"/><circle cx="4.5" cy="7.5" r=".42"/><circle cx="3.5" cy="8.5" r=".42"/><circle cx="5.5" cy="8.5" r=".42"/></svg>
+                <div class="brightness-top"><label for="thickness">Thickness</label><output for="thickness" id="thickness-value">50%</output></div>
+                <input type="range" id="thickness" min="0" max="100" value="50">
+              </div>
+              <div class="slider"><svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="1.5" r=".42"/><circle cx="4.5" cy="1.5" r=".42"/><circle cx="5.5" cy="1.5" r=".42"/><circle cx="1.5" cy="2.5" r=".42"/><circle cx="2.5" cy="2.5" r=".42"/><circle cx="6.5" cy="2.5" r=".42"/><circle cx="7.5" cy="2.5" r=".42"/><circle cx="0.5" cy="3.5" r=".42"/><circle cx="6.5" cy="3.5" r=".42"/><circle cx="8.5" cy="3.5" r=".42"/><circle cx="0.5" cy="4.5" r=".42"/><circle cx="5.5" cy="4.5" r=".42"/><circle cx="8.5" cy="4.5" r=".42"/><circle cx="0.5" cy="5.5" r=".42"/><circle cx="4.5" cy="5.5" r=".42"/><circle cx="8.5" cy="5.5" r=".42"/><circle cx="1.5" cy="7.5" r=".42"/><circle cx="2.5" cy="7.5" r=".42"/><circle cx="3.5" cy="7.5" r=".42"/><circle cx="4.5" cy="7.5" r=".42"/><circle cx="5.5" cy="7.5" r=".42"/><circle cx="6.5" cy="7.5" r=".42"/><circle cx="7.5" cy="7.5" r=".42"/></svg>
+                <div class="brightness-top"><label for="speed">Speed</label><output for="speed" id="speed-value">50%</output></div>
+                <input type="range" id="speed" min="0" max="100" value="50">
+              </div>
+              <div class="direction" role="group" aria-label="Effect direction">
+                <button type="button" data-direction="1" aria-pressed="true">Forward</button>
+                <button type="button" data-direction="-1" aria-pressed="false">Reverse</button>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const zones = {face: 'Face display', horn: 'Horn', cheek: 'Cheek panel'};
+    const starting = {
+      brightness: {face: 80, horn: 15, cheek: 100},
+      colors: {face: ['#ffa393', '#ff2b5b'], cheek: ['#ff446c', '#f9826c']},
+      mode: 'gradient', thickness: 50, speed: 50, direction: 1
+    };
+    // Studio shows the first three, the workshop adds graphite, the lab shows them all.
+    const presetsFor = {palette: ['blush', 'ice', 'acid'], workshop: ['blush', 'ice', 'acid', 'graphite']};
+    const presets = {
+      blush: ['Blush', starting.colors],
+      ice: ['Ice blue', {face: ['#c0f4ff', '#4276ff'], cheek: ['#315bdc', '#69edff']}],
+      acid: ['Acid lime', {face: ['#f4ffad', '#9ad900'], cheek: ['#60b93e', '#e5ff58']}],
+      sunset: ['Sunset', {face: ['#ffd36e', '#ff5a36'], cheek: ['#ff2f6d', '#ffb347']}],
+      lagoon: ['Lagoon', {face: ['#9ffcf0', '#00a6b8'], cheek: ['#0077c8', '#7affd6']}],
+      grape: ['Grape', {face: ['#e7b8ff', '#8a2bff'], cheek: ['#5b1dd1', '#ff7bf0']}],
+      ember: ['Ember', {face: ['#ffb36b', '#ff3d00'], cheek: ['#c41d00', '#ffd23f']}],
+      candy: ['Candy', {face: ['#ffc2f0', '#ff4fd8'], cheek: ['#5ce1ff', '#ffe066']}],
+      mint: ['Mint', {face: ['#d8ffe8', '#29d98c'], cheek: ['#14a37f', '#c8ff6e']}],
+      aurora: ['Aurora', {face: ['#7dffb3', '#6a5cff'], cheek: ['#2f3dff', '#5effc8']}],
+      vapor: ['Vaporwave', {face: ['#ff9ef5', '#38e1ff'], cheek: ['#7b2fff', '#ff6ec7']}],
+      graphite: ['Graphite', {face: ['#f5f5f5', '#8d8d98'], cheek: ['#686870', '#e3e3eb']}]
+    };
+    const stripButton = (className, name) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.innerHTML = '<span class="preset-strip" aria-hidden="true"></span>';
+      button.append(name);
+      return button;
+    };
+    const paintStrip = (element, colors) => [...colors.face, ...colors.cheek].forEach((color, index) =>
+      element.style.setProperty(['--top', '--bottom', '--background', '--sparkle'][index], color));
+    get('preset-grid').append(...Object.entries(presets).map(([key, [name]]) => {
+      const button = stripButton('preset', name);
+      button.dataset.preset = key;
+      return button;
+    }));
+    const conceptButtons = [...document.querySelectorAll('[data-concept-choice]')];
+    const channelRows = [...document.querySelectorAll('[data-channel]')];
+    const presetButtons = [...document.querySelectorAll('[data-preset]')];
+    const studioColors = [...document.querySelectorAll('[data-color-zone]')];
+    const zoneButtons = [...document.querySelectorAll('[data-zone]')];
+    const modeButtons = [...document.querySelectorAll('[data-mode]')];
+    const directionButtons = [...document.querySelectorAll('[data-direction]')];
+    const modeNames = Object.fromEntries(modeButtons.map(button => [button.dataset.mode, button.textContent]));
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const canvas = get('preview');
+    const context = canvas.getContext('2d');
+    let state = structuredClone(starting);
+    let zone = 'face';
+    const savedKey = 'kmmx-display-lab-palettes';
+    const savedLimit = 8;
+    let concept = 'palette';
+    let comparing = false;
+    let harmony = 'analogous';
+    let history = [];
+    let savedPalettes = readSavedPalettes();
+    let paused = reducedMotion.matches;
+    let facePhase = 0;
+    let cheekPhase = 0;
+    let frame;
+    let previousTime;
+
+    const validPalette = colors => ['face', 'cheek'].every(target => Array.isArray(colors?.[target]) && colors[target].length === 2 &&
+      colors[target].every(color => /^#[\da-f]{6}$/i.test(color)));
+
+    function readSavedPalettes() {
+      try {
+        const list = JSON.parse(localStorage.getItem(savedKey));
+        return Array.isArray(list) ? list.filter(validPalette).slice(0, savedLimit) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function storeSavedPalettes() {
+      try {
+        localStorage.setItem(savedKey, JSON.stringify(savedPalettes));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    const samePalette = (a, b) => ['face', 'cheek'].every(target => a[target].every((color, index) => color === b[target][index]));
+
+    // HSL round trip so generated and varied palettes stay plain #rrggbb.
+    function toHsl(hex) {
+      const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), light = (max + min) / 2, delta = max - min;
+      if (!delta) return [0, 0, light * 100];
+      const hue = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+      return [(hue * 60 + 360) % 360, delta / (1 - Math.abs(2 * light - 1)) * 100, light * 100];
+    }
+
+    function toHex(hue, saturation, light) {
+      hue = (hue % 360 + 360) % 360;
+      const s = Math.max(0, Math.min(100, saturation)) / 100;
+      const l = Math.max(0, Math.min(100, light)) / 100;
+      const amount = s * Math.min(l, 1 - l);
+      const channel = n => {
+        const k = (n + hue / 30) % 12;
+        return Math.round((l - amount * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0');
+      };
+      return `#${channel(0)}${channel(8)}${channel(4)}`;
+    }
+
+    const mapPalette = (colors, change) => ({
+      face: colors.face.map(hex => toHex(...change(toHsl(hex)))),
+      cheek: colors.cheek.map(hex => toHex(...change(toHsl(hex))))
+    });
+    const toward = (hue, target, step) => {
+      const delta = (target - hue + 540) % 360 - 180;
+      return hue + Math.sign(delta) * Math.min(Math.abs(delta), step);
+    };
+    const variations = [
+      ['Warmer', colors => mapPalette(colors, ([h, s, l]) => [toward(h, 30, 22), s, l])],
+      ['Cooler', colors => mapPalette(colors, ([h, s, l]) => [toward(h, 210, 22), s, l])],
+      ['Brighter', colors => mapPalette(colors, ([h, s, l]) => [h, s, Math.min(88, l + 9)])],
+      ['Pastel', colors => mapPalette(colors, ([h, s, l]) => [h, s * .65, Math.min(90, l * .5 + 45)])],
+      // Floor at 32% lightness: darker LEDs read as off.
+      ['Deeper', colors => mapPalette(colors, ([h, s, l]) => [h, Math.min(100, s + 15), Math.max(32, l - 9)])],
+      ['Swap zones', colors => ({face: [...colors.cheek], cheek: [...colors.face]})]
+    ];
+    // Hue offsets for face top, face bottom, cheek background, cheek sparkle.
+    const harmonies = {analogous: [0, 28, -24, 14], complementary: [0, 18, 180, 198], triadic: [0, 120, 240, 60], split: [0, 150, 210, -20]};
+
+    function generatePalette() {
+      const base = Math.random() * 360;
+      const [top, bottom, background, sparkle] = harmonies[harmony].map(offset => base + offset + Math.random() * 12 - 6);
+      const saturation = () => 80 + Math.random() * 20;
+      return {
+        face: [toHex(top, saturation(), 76), toHex(bottom, saturation(), 56)],
+        cheek: [toHex(background, saturation(), 54), toHex(sparkle, saturation(), 72)]
+      };
+    }
+
+    function updateRange(id, value) {
+      const input = get(id);
+      const readout = `${value}%`;
+      input.value = value;
+      input.style.setProperty('--fill', readout);
+      input.setAttribute('aria-valuetext', readout);
+      get(`${id}-value`).value = readout;
+    }
+
+    function updateControls() {
+      const dual = state.mode.startsWith('dual');
+      const editableFace = dual || state.mode === 'gradient';
+      get('zone-title').textContent = zones[zone];
+      get('preview-zone').textContent = zones[zone];
+      get('preview-mode').textContent = {face: modeNames[state.mode], horn: 'Brightness only', cheek: 'Background + sparkle'}[zone];
+      get('face-effects').hidden = zone !== 'face';
+      get('effect-controls').hidden = zone !== 'face' || !dual;
+      get('palette').hidden = concept === 'workshop' || concept === 'lab' || zone === 'horn' || (zone === 'face' && !editableFace);
+      get('zone-editor').hidden = concept === 'mixer' && zone === 'horn';
+      zoneButtons.forEach(button => {
+        const target = button.dataset.zone;
+        button.setAttribute('aria-pressed', target === zone);
+        get(`${target}-value`).textContent = `${state.brightness[target]}%`;
+      });
+      modeButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === state.mode));
+      directionButtons.forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.direction) === state.direction));
+      updateRange('brightness', state.brightness[zone]);
+      channelRows.forEach(row => {
+        const channel = row.dataset.channel;
+        row.dataset.selected = channel === zone;
+        updateRange(`mix-${channel}`, state.brightness[channel]);
+      });
+      updateRange('thickness', state.thickness);
+      updateRange('speed', state.speed);
+      if (!get('palette').hidden) {
+        const labels = zone === 'cheek' ? ['Background', 'Sparkle'] : dual ? ['Primary color', 'Secondary color'] : ['Top gradient', 'Bottom gradient'];
+        ['first', 'second'].forEach((position, index) => {
+          const color = state.colors[zone][index];
+          get(`${position}-label`).textContent = labels[index];
+          get(`${position}-color`).value = color;
+          get(`${position}-hex`).textContent = color.toUpperCase();
+        });
+      }
+      studioColors.forEach(input => {
+        const color = state.colors[input.dataset.colorZone][input.dataset.colorIndex];
+        input.value = color;
+        input.closest('label').querySelector('.hex').textContent = color.toUpperCase();
+      });
+      get('undo').disabled = !history.length;
+      variationButtons.forEach((button, index) => paintStrip(button, variations[index][1](state.colors)));
+      updatePaletteSelection();
+      get('pause').textContent = paused ? 'Play' : 'Pause';
+      restartPreview();
+    }
+
+    function updatePaletteSelection() {
+      const editable = state.mode === 'gradient' || state.mode.startsWith('dual');
+      presetButtons.forEach(button => button.setAttribute('aria-pressed', editable && samePalette(presets[button.dataset.preset][1], state.colors)));
+      get('saved-grid').querySelectorAll('[data-saved]').forEach(button =>
+        button.setAttribute('aria-pressed', editable && samePalette(savedPalettes[button.dataset.saved], state.colors)));
+      get('compare').setAttribute('aria-pressed', comparing);
+      get('preview-panel').dataset.compare = comparing;
+      get('preview-status').textContent = comparing ? 'Default palette' : 'Simulated preview';
+      get('workspace').style.setProperty('--palette-glow', `${previewColors().face[1]}29`);
+    }
+
+    function previewColors() {
+      return comparing ? starting.colors : state.colors;
+    }
+
+    function applyPalette(colors, record = true) {
+      if (record && !samePalette(colors, state.colors)) history = [...history.slice(-29), structuredClone(state.colors)];
+      state.colors = structuredClone(colors);
+      comparing = false;
+      if (state.mode !== 'gradient' && !state.mode.startsWith('dual')) state.mode = 'gradient';
+      updateControls();
+    }
+
+    function setConcept(choice) {
+      concept = choice;
+      comparing = false;
+      const mixer = concept === 'mixer';
+      const paletteStudio = concept === 'palette';
+      const workshop = concept === 'workshop';
+      const lab = concept === 'lab';
+      conceptButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.conceptChoice === choice));
+      get('workspace').dataset.concept = concept;
+      get('mixer').hidden = !mixer;
+      get('presets').hidden = !paletteStudio && !workshop && !lab;
+      get('workshop-tools').hidden = !workshop && !lab;
+      get('preview-actions').hidden = !lab;
+      presetButtons.forEach(button => button.hidden = !lab && !presetsFor[concept]?.includes(button.dataset.preset));
+      get('workshop-tools').querySelectorAll('[data-lab]').forEach(element => element.hidden = !lab);
+      get('single-brightness').hidden = mixer;
+      const controls = get('zone-controls');
+      controls.insertBefore(get('palette'), paletteStudio ? get('single-brightness') : get('effect-controls'));
+      updateControls();
+    }
+
+    conceptButtons.forEach(button => button.addEventListener('click', () => setConcept(button.dataset.conceptChoice)));
+
+    channelRows.forEach(row => {
+      const channel = row.dataset.channel;
+      row.querySelector('input').addEventListener('input', event => {
+        zone = channel;
+        state.brightness[channel] = event.target.valueAsNumber;
+        updateControls();
+      });
+    });
+
+    presetButtons.forEach(button => {
+      const colors = presets[button.dataset.preset][1];
+      paintStrip(button, colors);
+      button.addEventListener('click', () => applyPalette(colors));
+    });
+
+    const variationButtons = variations.map(([name, change]) => {
+      const button = stripButton('preset', name);
+      button.addEventListener('click', () => applyPalette(change(state.colors)));
+      return button;
+    });
+    get('variations').append(...variationButtons);
+
+    studioColors.forEach(input => input.addEventListener('input', () => {
+      zone = input.dataset.colorZone;
+      state.colors[zone][input.dataset.colorIndex] = input.value;
+      comparing = false;
+      if (zone === 'face' && state.mode !== 'gradient' && !state.mode.startsWith('dual')) state.mode = 'gradient';
+      updateControls();
+    }));
+
+    get('compare').addEventListener('click', () => {
+      comparing = !comparing;
+      updateControls();
+    });
+
+    document.querySelectorAll('[data-harmony]').forEach(button => button.addEventListener('click', () => {
+      harmony = button.dataset.harmony;
+      document.querySelectorAll('[data-harmony]').forEach(choice => choice.setAttribute('aria-pressed', choice === button));
+      applyPalette(generatePalette());
+    }));
+    get('shuffle').addEventListener('click', () => applyPalette(generatePalette()));
+    get('undo').addEventListener('click', () => {
+      if (history.length) applyPalette(history.pop(), false);
+    });
+    document.querySelectorAll('[data-swap]').forEach(button => button.addEventListener('click', () => {
+      const colors = structuredClone(state.colors);
+      colors[button.dataset.swap].reverse();
+      applyPalette(colors);
+    }));
+
+    function renderSaved() {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'preset add-tile';
+      add.id = 'add-palette';
+      add.innerHTML = `<svg class="icon" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="1.5" r=".42"/><circle cx="4.5" cy="2.5" r=".42"/><circle cx="4.5" cy="3.5" r=".42"/><circle cx="1.5" cy="4.5" r=".42"/><circle cx="2.5" cy="4.5" r=".42"/><circle cx="3.5" cy="4.5" r=".42"/><circle cx="4.5" cy="4.5" r=".42"/><circle cx="5.5" cy="4.5" r=".42"/><circle cx="6.5" cy="4.5" r=".42"/><circle cx="7.5" cy="4.5" r=".42"/><circle cx="4.5" cy="5.5" r=".42"/><circle cx="4.5" cy="6.5" r=".42"/><circle cx="4.5" cy="7.5" r=".42"/></svg><span>New palette</span>`;
+      add.disabled = savedPalettes.length >= savedLimit;
+      add.setAttribute('aria-label', add.disabled ? `New palette, limit of ${savedLimit} reached` : 'New palette from current colors');
+      add.addEventListener('click', addPalette);
+      get('saved-count').textContent = `${savedPalettes.length} / ${savedLimit}`;
+      get('saved-grid').replaceChildren(...savedPalettes.map((colors, index) => {
+        const card = document.createElement('div');
+        card.className = 'saved-card';
+        const button = stripButton('preset', `Custom ${index + 1}`);
+        button.dataset.saved = index;
+        paintStrip(button, colors);
+        button.addEventListener('click', () => applyPalette(colors));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `Remove custom ${index + 1}`);
+        remove.addEventListener('click', () => {
+          savedPalettes.splice(index, 1);
+          storeSavedPalettes();
+          get('save-message').textContent = `Custom ${index + 1} removed.`;
+          renderSaved();
+          get('add-palette').focus();
+        });
+        card.append(button, remove);
+        return card;
+      }), add);
+      updatePaletteSelection();
+    }
+
+    function addPalette() {
+      if (savedPalettes.some(colors => samePalette(colors, state.colors))) {
+        get('save-message').textContent = 'This palette is already saved.';
+        return;
+      }
+      savedPalettes.push(structuredClone(state.colors));
+      get('save-message').textContent = storeSavedPalettes()
+        ? `Added custom ${savedPalettes.length}.`
+        : `Added custom ${savedPalettes.length} for this session.`;
+      if (savedPalettes.length >= savedLimit) get('save-message').textContent += ` That's the limit of ${savedLimit}; remove one to add more.`;
+      renderSaved();
+      get('saved-grid').querySelector(`[data-saved="${savedPalettes.length - 1}"]`).focus();
+    }
+
+    zoneButtons.forEach(button => button.addEventListener('click', () => {
+      zone = button.dataset.zone;
+      updateControls();
+    }));
+    modeButtons.forEach(button => button.addEventListener('click', () => {
+      state.mode = button.dataset.mode;
+      facePhase = 0;
+      updateControls();
+    }));
+    directionButtons.forEach(button => button.addEventListener('click', () => {
+      state.direction = Number(button.dataset.direction);
+      updateControls();
+    }));
+    get('brightness').addEventListener('input', event => {
+      state.brightness[zone] = event.target.valueAsNumber;
+      updateControls();
+    });
+    ['thickness', 'speed'].forEach(id => get(id).addEventListener('input', event => {
+      state[id] = event.target.valueAsNumber;
+      updateControls();
+    }));
+    ['first', 'second'].forEach((position, index) => get(`${position}-color`).addEventListener('input', event => {
+      state.colors[zone][index] = event.target.value;
+      get(`${position}-hex`).textContent = event.target.value.toUpperCase();
+      updatePaletteSelection();
+      restartPreview();
+    }));
+    get('pause').addEventListener('click', () => {
+      paused = !paused;
+      updateControls();
+    });
+    get('reset').addEventListener('click', () => {
+      state = structuredClone(starting);
+      comparing = false;
+      history = [];
+      get('save-message').textContent = '';
+      facePhase = cheekPhase = 0;
+      paused = reducedMotion.matches;
+      updateControls();
+    });
+    reducedMotion.addEventListener('change', () => {
+      paused = reducedMotion.matches;
+      updateControls();
+    });
+
+    // Sample the face and its three lighting zones on a shared LED grid.
+    const faceMask = new Path2D('M14 28Q16 19 27 18Q39 18 42 25Q33 23 22 35Q16 39 14 34Z M82 28Q80 19 69 18Q57 18 54 25Q63 23 74 35Q80 39 82 34Z M31 43Q35 40 38 44Q48 54 58 44Q62 40 65 43Q67 46 63 50Q48 65 33 50Q29 46 31 43Z');
+    const hornMask = new Path2D('M33 17Q36 4 54 3Q61 2 65 0Q61 12 54 15Q43 13 33 17Z');
+    const cheekMask = new Path2D('M7 43Q14 40 25 46L23 53Q16 55 7 49Z M89 43Q82 40 71 46L73 53Q80 55 89 49Z');
+    const masks = [[faceMask, 'face'], [hornMask, 'horn'], [cheekMask, 'cheek']];
+    const frames = {
+      face: [[11, 17, 74, 41]], horn: [[30, -2, 38, 21]], cheek: [[4, 40, 23, 16], [69, 40, 23, 16]]
+    };
+    const dots = [];
+    for (let y = 0; y < 63; y += 1.65) {
+      for (let x = 1; x < 96; x += 1.65) {
+        const region = masks.find(([path]) => context.isPointInPath(path, x, y));
+        if (region) dots.push({x, y, zone: region[1], radius: Math.hypot(x - 48, y - 31), angle: Math.atan2(y - 31, x - 48)});
+      }
+    }
+
+    const rgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
+    const mix = (pair, weight) => `rgb(${pair[0].map((channel, index) => Math.round(channel * (1 - weight) + pair[1][index] * weight)).join(',')})`;
+    const spectrum = wave => `hsl(${315 + 155 * wave} 100% 70%)`;
+    const wave = phase => (1 + Math.sin(phase)) / 2;
+
+    function faceColor(dot, colors) {
+      const edge = .16 + state.thickness / 150;
+      switch (state.mode) {
+        case 'spiral': return spectrum(wave(dot.angle * 2 + dot.radius / 4 - facePhase));
+        case 'plasma': return spectrum((wave(dot.x / 5 + facePhase) + wave(dot.y / 4 - facePhase)) / 2);
+        case 'radial': return spectrum(wave(dot.radius / 3 - facePhase));
+        case 'dualSpiral': return mix(colors, Math.pow(wave(dot.angle * 2 + dot.radius / 4 - facePhase), 1 / edge));
+        case 'dualCircle': return mix(colors, Math.pow(wave(dot.radius / 3 - facePhase), 1 / edge));
+        default: return mix(colors, Math.max(0, Math.min(1, (dot.y - 18) / 37)));
+      }
+    }
+
+    function draw() {
+      const {width, height} = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const ratio = devicePixelRatio || 1;
+      const pixelsWide = Math.round(width * ratio);
+      const pixelsHigh = Math.round(height * ratio);
+      if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+        canvas.width = pixelsWide;
+        canvas.height = pixelsHigh;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const unit = Math.min((width - 40) / 110, (height - 94) / 68);
+      const left = width / 2 - 48 * unit;
+      const top = height / 2 - 28 * unit;
+      const colors = previewColors();
+      const faceColors = colors.face.map(rgb);
+      const cheekColors = colors.cheek.map(rgb);
+      context.fillStyle = '#ffffff1c';
+      for (let y = 58; y < height - 44; y += 9) {
+        for (let x = 20; x < width - 15; x += 9) context.fillRect(x, y, 1.25, 1.25);
+      }
+      context.save();
+      context.translate(left, top);
+      context.scale(unit, unit);
+      // Label the active zone by framing its LEDs.
+      context.strokeStyle = '#ff789582';
+      context.lineWidth = .3;
+      for (const [x, y, w, h] of frames[zone]) {
+        for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const edgeX = dx === 1 ? x : x + w;
+          const edgeY = dy === 1 ? y : y + h;
+          context.beginPath();
+          context.moveTo(edgeX + dx * 2, edgeY);
+          context.lineTo(edgeX, edgeY);
+          context.lineTo(edgeX, edgeY + dy * 2);
+          context.stroke();
+        }
+      }
+      const shade = {
+        face: dot => faceColor(dot, faceColors),
+        horn: () => '#fff4df',
+        cheek: dot => mix(cheekColors, Math.pow(wave(dot.x * 2 + dot.y * 3 + cheekPhase), 9))
+      };
+      for (const dot of dots) {
+        const power = Math.sqrt(state.brightness[dot.zone] / 100);
+        context.globalAlpha = power ? .14 + .86 * power : .15;
+        context.fillStyle = power ? shade[dot.zone](dot) : '#736671';
+        context.beginPath();
+        context.arc(dot.x, dot.y, .61, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.restore();
+    }
+
+    function animate(time) {
+      const elapsed = previousTime === undefined ? 0 : Math.min(50, time - previousTime);
+      previousTime = time;
+      const dual = state.mode.startsWith('dual');
+      facePhase += elapsed / 320 * (dual ? state.direction * state.speed / 50 : 1);
+      cheekPhase += elapsed / 480;
+      draw();
+      frame = requestAnimationFrame(animate);
+    }
+
+    function restartPreview() {
+      cancelAnimationFrame(frame);
+      previousTime = undefined;
+      const faceMoves = state.brightness.face > 0 && state.mode !== 'gradient' && (!state.mode.startsWith('dual') || state.speed > 0);
+      const moves = faceMoves || state.brightness.cheek > 0;
+      get('pause').hidden = !moves;
+      draw();
+      if (moves && !paused && !document.hidden) frame = requestAnimationFrame(animate);
+    }
+
+    new ResizeObserver(restartPreview).observe(canvas);
+    document.addEventListener('visibilitychange', restartPreview);
+    renderSaved();
+    setConcept(concept);
+  </script>
+</body>
+</html>
