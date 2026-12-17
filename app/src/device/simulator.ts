@@ -136,6 +136,7 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
   }
 
   return {
+    demo: true,
     name: SIMULATED_DEVICE_NAME,
     id: SIMULATED_DEVICE_ID,
     firmwareCommit: SIMULATED_FIRMWARE_COMMIT,
@@ -181,6 +182,7 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
         emit({ type: 'write-result', ok });
       }, WRITE_MS);
     },
+    refresh() { /* the mockup's Refresh only re-renders the list */ },
     stream(kind, mode) {
       // Readings only exist while the link is up.
       setStream(kind, linked ? mode : 'off');

@@ -1,6 +1,8 @@
-// The typed boundary between the app and a KMMX controller. The simulator implements it now;
-// a Web Bluetooth adapter can implement the same interface later. Views never talk to a Device:
-// they call actions in src/state, which send commands here and fold the events back into state.
+import type { FlatSettings } from '../state/defaults';
+
+// The typed boundary between the app and a KMMX controller. The simulator (demo mode) and the Web
+// Bluetooth adapter (bluetooth.ts) implement it. Views never talk to a Device: they call actions in
+// src/state, which send commands here and fold the events back into state.
 
 /** Firmware features that a controller may lack (docs/REFERENCE.md › Demo controls). */
 export interface Capabilities {
@@ -40,8 +42,25 @@ export type DeviceEvent =
   | { type: 'connecting' }
   /** The link is up; the app now reads every setting. */
   | { type: 'connected' }
-  /** Every setting has been read; controls unlock. */
-  | { type: 'settings-read' }
+  /**
+   * Every setting has been read; controls unlock. A real controller reports what it read: these replace
+   * the panel's values (eye and mouth as library indices). The simulator reports nothing (mockup defaults).
+   */
+  | { type: 'settings-read'; values?: Partial<FlatSettings>; eyeState?: number; mouthState?: number; slots?: boolean }
+  /** Pairing stopped before it connected (chooser cancelled, Bluetooth off, link failed). The splash returns to idle. */
+  | { type: 'pairing-failed'; message: string; at: number }
+  /** A reconnect (connect() or after a restart) failed; the panel stays disconnected. */
+  | { type: 'connect-failed'; message: string }
+  /** Name, id and firmware commit, once known (real controllers only). */
+  | { type: 'info'; name: string; id: string; firmwareCommit: string }
+  /** Head orientation in degrees, or null while the sensor has no valid reading. */
+  | { type: 'orientation'; sample: { pitch: number; roll: number } | null }
+  /** Mouth-shape scores from the controller (AH, EE, OH, OO, TH as 0–100), or null when it reports none. */
+  | { type: 'viseme-scores'; scores: number[] | null }
+  /** The suit microphone: 'ok', or the controller's read / init fault. */
+  | { type: 'mic-status'; status: MicStatus }
+  /** A message for the panel's notice (for example outdated firmware). */
+  | { type: 'notice'; message: string }
   /** The link is down: the app asked (disconnect, restart) or it dropped (lost). */
   | { type: 'disconnected'; reason: 'disconnect' | 'restart' | 'lost' }
   /** The outcome of the most recent write. */
@@ -50,14 +69,18 @@ export type DeviceEvent =
   | { type: 'fps'; value: number }
   /** Microphone meter for the Lip sync tile: overall level (%) and seven dot-column heights (1–9). */
   | { type: 'lip-meter'; level: number; columns: number[] }
-  /** The next microphone sample of the Lip sync page's sample run (0–10000). */
+  /** The next microphone reading of the Lip sync page (RMS, 0–10000): the sample run, or the suit's microphone. */
   | { type: 'mic-sample'; level: number }
   /** Firmware features changed (demo control). */
   | { type: 'capabilities'; capabilities: Capabilities };
 
+export type MicStatus = 'ok' | 'read-error' | 'init-error';
+
 export type DeviceListener = (event: DeviceEvent) => void;
 
 export interface Device {
+  /** The simulator: demo controls apply and nothing touches Bluetooth or a microphone. */
+  readonly demo: boolean;
   readonly name: string;
   /** Web Bluetooth device id; known once paired. */
   readonly id: string;
@@ -72,9 +95,12 @@ export interface Device {
   restart(): void;
   /** Send a change. A write-result event follows. */
   write(change: DeviceWrite): void;
+  /** Read every setting again (Device information › Refresh values); settings-read follows. */
+  refresh(): void;
   /**
    * Readings the app shows: 'live' streams them, 'still' keeps one reading without updates (reduced
-   * motion, hidden view), 'off' stops and forgets them.
+   * motion, hidden view), 'off' stops and forgets them. A real controller's readings come from the suit's
+   * own microphone (viseme status notifications).
    */
   stream(kind: TelemetryStream, mode: StreamMode): void;
   /** Demo control: make the next write fail once. */

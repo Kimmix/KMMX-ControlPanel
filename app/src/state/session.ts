@@ -1,15 +1,14 @@
 import { batch, computed, effect, signal } from '@preact/signals';
 import type { EyeName, MouthName } from '../assets/face-art';
-import type { Capabilities, Device, DeviceEvent, DeviceWrite, ReactionName, SettingValue } from '../device/types';
+import type { Capabilities, Device, DeviceEvent, DeviceWrite, MicStatus, ReactionName, SettingValue } from '../device/types';
 import { buzz } from '../utils/haptics';
 import { connectionStatus, DISCONNECTED, type ConnectionState } from './connection';
 import {
   BRIGHTNESS_STEPS, CATEGORY_OF, EXPRESSION_DEFAULTS, EYES, FAN_STEPS, GESTURES, isRainbow, MOUTHS, ORIENTATION_SAMPLE,
-  PALETTE_KEYS, SETTINGS_DEFAULTS, type CoolingSettings, type DeviceSettings, type DisplaySettings, type ExpressionPart,
-  type LipSettings, type MotionSettings, type Palette, type SettingKey,
+  PALETTE_KEYS, SETTINGS_DEFAULTS, type DeviceSettings, type ExpressionPart, type FlatSettings, type Palette, type SettingKey,
 } from './defaults';
 import { lipStatus, rankVisemes, visemeScores } from './lipSync';
-import { addLog, addStep, PAIRING_IDLE, stageFor } from './pairing';
+import { addLog, addStep, failPairing, PAIRING_IDLE, stageFor } from './pairing';
 
 // Shared session state and the actions that change it. Views read the signals and call the actions;
 // only this module talks to the Device. Nothing here is persisted: it all resets on launch, except the
@@ -18,6 +17,18 @@ import { addLog, addStep, PAIRING_IDLE, stageFor } from './pairing';
 
 /** Display frame rate samples kept (30 s at 4 per second). */
 export const FPS_HISTORY = 120;
+/** Microphone readings kept for the Lip sync page's history (the mockup's sample run length). */
+export const MIC_HISTORY = 64;
+
+/** Degrees to one decimal (BLE_INTERFACE.md › Live orientation), without a negative zero. */
+const tenth = (angle: number) => Math.round(angle * 10) / 10 || 0;
+
+export interface Orientation {
+  pitch: number;
+  roll: number;
+  /** False while a real controller has no valid reading (the angles are then 0 and shown as "—"). */
+  ready: boolean;
+}
 
 /** Reactions play on the face for a moment: [face state, at ms]; the last step ends the reaction. */
 export const REACTION_STEPS: Record<ReactionName, readonly (readonly [ReactionName | null, number])[]> = {
@@ -43,7 +54,7 @@ export interface Reaction {
 /** Where a write came from, for the Lip sync page's error texts. */
 export type WriteSource = 'lip-page' | 'visemes' | null;
 
-export type FlatSettings = DisplaySettings & LipSettings & MotionSettings & CoolingSettings;
+export type { FlatSettings };
 
 /** What the app is showing; the simulated readings only stream while someone can see them. */
 export interface ViewState {
@@ -70,11 +81,27 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   const settings = signal<DeviceSettings>(gate === undefined ? SETTINGS_DEFAULTS : { ...SETTINGS_DEFAULTS, lip: { ...SETTINGS_DEFAULTS.lip, gate } });
   const slots = signal(false);
   const reels = signal('777');
-  const orientation = signal(ORIENTATION_SAMPLE);
+  /** Raw head orientation: the mockup's sample for the simulator, live readings from a real controller. */
+  const orientationRaw = signal<{ pitch: number; roll: number } | null>(device.demo ? ORIENTATION_SAMPLE : null);
+  /** Recenter stores the current pose and later readings are shown relative to it (no write: there is no recenter command). */
+  const orientationZero = signal({ pitch: 0, roll: 0 });
+  const orientation = computed((): Orientation => {
+    const raw = orientationRaw.value;
+    if (!raw) return { pitch: 0, roll: 0, ready: false };
+    const zero = orientationZero.value;
+    return { pitch: tenth(raw.pitch - zero.pitch), roll: tenth(raw.roll - zero.roll), ready: true };
+  });
   const fps = signal<number[]>([]);
   const lipMeter = signal<{ level: number; columns: number[] } | null>(null);
-  const micSamples = signal<number[]>([...(device.micSamples ?? [])]);
-  const micPlaying = signal(false);
+  const micSamples = signal<number[]>(device.micSamples ? [...device.micSamples] : Array<number>(MIC_HISTORY).fill(0));
+  /** Demo: the sample run starts paused (mockup). A real suit's microphone readings play while the page shows. */
+  const micPlaying = signal(!device.demo);
+  /** Mouth-shape scores reported by a real controller (0–100), or null. */
+  const deviceScores = signal<number[] | null>(null);
+  const micStatus = signal<MicStatus>('ok');
+  /** Counts dropped links, so the Device disconnected dialog opens for each one. */
+  const lostCount = signal(0);
+  const info = signal({ name: device.name, id: device.id, firmwareCommit: device.firmwareCommit });
   const notice = signal<Notice | null>(null);
   const capabilities = signal<Capabilities>(device.capabilities);
   const reaction = signal<Reaction | null>(null);
@@ -95,7 +122,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   /** Every setting in one flat record (keys are unique across categories). */
   const values = computed((): FlatSettings => { const v = settings.value; return { ...v.display, ...v.lip, ...v.motion, ...v.cooling }; });
   const micLevel = computed(() => micSamples.value.at(-1) ?? 0);
-  const scores = computed(() => visemeScores(micLevel.value, settings.value.lip));
+  const scores = computed(() => (device.demo ? visemeScores(micLevel.value, settings.value.lip) : deviceScores.value ?? [0, 0, 0, 0, 0]));
   const ranked = computed(() => rankVisemes(scores.value));
   /** The last failed write came from the Lip sync page. */
   const lipFailed = computed(() => connection.value.writeError && writeSource.value !== null);
@@ -105,6 +132,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     connected: connection.value.connected,
     gate: settings.value.lip.gate,
     level: micLevel.value,
+    mic: micStatus.value,
   }));
 
   const patch = (next: Partial<ConnectionState>) => { connection.value = { ...connection.peek(), ...next }; };
@@ -121,6 +149,33 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
       case 'pairing-log':
         pairing.value = addLog(pairing.value, event.message, event.at);
         break;
+      case 'pairing-failed':
+        pairing.value = failPairing(pairing.value, event.message, event.at);
+        pairingStarted = false;
+        buzz('error');
+        break;
+      case 'connect-failed':
+        batch(() => {
+          patch({ connecting: false, restarting: false });
+          notify("Couldn't connect: " + event.message);
+        });
+        buzz('error');
+        break;
+      case 'info':
+        info.value = { name: event.name, id: event.id, firmwareCommit: event.firmwareCommit };
+        break;
+      case 'orientation':
+        orientationRaw.value = event.sample;
+        break;
+      case 'viseme-scores':
+        deviceScores.value = event.scores;
+        break;
+      case 'mic-status':
+        micStatus.value = event.status;
+        break;
+      case 'notice':
+        notify(event.message);
+        break;
       case 'connecting':
         patch({ connecting: true, restarting: false });
         break;
@@ -129,13 +184,19 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
         buzz('success');
         break;
       case 'settings-read':
-        patch({ loading: false });
+        batch(() => {
+          readSettings(event);
+          patch({ loading: false });
+        });
         break;
       case 'disconnected':
         batch(() => {
-          if (event.reason === 'restart') patch({ connected: false, loading: false, restarting: true });
-          else if (event.reason === 'lost') patch({ connected: false, loading: false, busy: false, writeError: false });
-          else patch({ connected: false, loading: false });
+          if (event.reason === 'restart') patch({ connected: false, connecting: false, loading: false, restarting: true });
+          else if (event.reason === 'lost') patch({ connected: false, connecting: false, loading: false, busy: false, writeError: false });
+          else patch({ connected: false, connecting: false, loading: false });
+          if (event.reason === 'lost') lostCount.value++;
+          deviceScores.value = null;
+          micStatus.value = 'ok';
           // The live app's FPS graph drops its history on disconnect.
           fps.value = [];
           lipMeter.value = null;
@@ -165,6 +226,15 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
         break;
     }
   }
+  /** A real controller's read values replace the panel's (live values only; nothing here is saved). */
+  function readSettings(event: Extract<DeviceEvent, { type: 'settings-read' }>) {
+    if (event.values) apply(event.values);
+    const eyes = event.eyeState === undefined ? undefined : EYES[event.eyeState];
+    const mouth = event.mouthState === undefined ? undefined : MOUTHS[event.mouthState];
+    if (eyes || mouth) expression.value = { eyes: eyes ?? expression.peek().eyes, mouth: mouth ?? expression.peek().mouth };
+    if (event.slots !== undefined) slots.value = event.slots;
+  }
+
   const unsubscribe = device.subscribe(onEvent);
 
   // Simulated readings stream only while they can be seen (the mockup's interval guards).
@@ -231,9 +301,13 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   }
 
   return {
-    deviceName: device.name,
-    deviceId: device.id,
-    firmwareCommit: device.firmwareCommit,
+    /** The simulator (demo mode): demo controls show, and nothing uses Bluetooth or a microphone. */
+    demo: device.demo,
+    /** Device name, id and firmware commit. A real suit reports them once paired; reading them in a view subscribes it. */
+    get deviceName() { return info.value.name; },
+    get deviceId() { return info.value.id; },
+    get firmwareCommit() { return info.value.firmwareCommit; },
+    lostCount, micStatus,
     connection, status, pairing, pairingStage,
     expression, settings, values, slots, reels, orientation, fps, lipMeter, notice, failNext, updateOffered,
     capabilities, reaction, view, writeSource, lipFailed, lipStatusText,
@@ -371,9 +445,14 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     previewGlitch() {
       write({ setting: 'reaction', value: 'glitch' });
     },
-    /** Head tile and Recenter: the sample pose zeroes (no write; the controller stores its own centre). */
+    /** Head tile and Recenter: the current pose becomes level (no write; the firmware has no recenter command). */
     recenter() {
-      orientation.value = { pitch: 0, roll: 0 };
+      const raw = orientationRaw.peek();
+      if (raw) orientationZero.value = raw;
+    },
+    /** Device information › Refresh values: a real controller reads every setting again. */
+    refresh() {
+      if (connection.peek().connected) device.refresh();
     },
 
     setMicPlaying(on: boolean) { micPlaying.value = on; },

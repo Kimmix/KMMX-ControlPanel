@@ -1,3 +1,4 @@
+import type { MicStatus } from '../device/types';
 import { VISEMES, type LipSettings, type Viseme } from './defaults';
 
 // Lip sync page readings derived from the sample run (docs/REFERENCE.md › Lip sync). Pure, so tests and
@@ -25,12 +26,18 @@ export function micStats(samples: readonly number[]): MicStats {
   };
 }
 
-export type LipStatusInput = { lipFailed: boolean; lipEnabled: boolean; connected: boolean; gate: number; level: number };
+export type LipStatusInput = {
+  lipFailed: boolean; lipEnabled: boolean; connected: boolean; gate: number; level: number;
+  /** The suit's microphone fault (real controllers only). */
+  mic?: MicStatus;
+};
 
 /** Status card text, first match wins. */
-export function lipStatus({ lipFailed, lipEnabled, connected, gate, level }: LipStatusInput): string {
+export function lipStatus({ lipFailed, lipEnabled, connected, gate, level, mic = 'ok' }: LipStatusInput): string {
   if (lipFailed) return "Couldn't save the last lip sync change. Try again.";
   if (!lipEnabled) return 'Lip sync is off. Manual mouth controls are enabled.';
   if (!connected) return 'Controller disconnected. Waiting for microphone status.';
+  if (mic === 'init-error') return "The suit's microphone didn't start. Restart the controller to use lip sync.";
+  if (mic === 'read-error') return "The suit's microphone isn't responding. Lip sync resumes when it recovers.";
   return gate > level ? 'Sample level is below the noise gate.' : 'Sample level is at or above the noise gate.';
 }

@@ -18,6 +18,8 @@ export interface LogLine {
 export interface PairingState {
   percent: 0 | PairingPercent;
   lines: LogLine[];
+  /** Why the last attempt stopped (a real controller only); the splash is idle again. */
+  error?: string;
 }
 
 export const PAIRING_IDLE: PairingState = { percent: 0, lines: [] };
@@ -41,4 +43,9 @@ export function addStep(state: PairingState, percent: PairingPercent, message: s
 
 export function addLog(state: PairingState, message: string, at: number): PairingState {
   return { ...state, lines: [...state.lines, { text: logLine(at, message) }] };
+}
+
+/** Pairing stopped: back to idle with the reason logged, so Connect can be tapped again. */
+export function failPairing(state: PairingState, message: string, at: number): PairingState {
+  return { percent: 0, lines: [...state.lines, { text: logLine(at, message) }], error: message };
 }
