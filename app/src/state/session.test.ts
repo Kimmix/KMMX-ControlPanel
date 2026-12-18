@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createSimulator } from '../device/simulator';
-import type { Device } from '../device/types';
+import type { Device, DeviceEvent } from '../device/types';
 import { connectionStatus, DISCONNECTED } from './connection';
 import { createSession, LIVE_WRITE_MS, type Session } from './session';
 import { SETTINGS_DEFAULTS } from './defaults';
@@ -256,6 +256,31 @@ describe('settings', () => {
     expect(sent()).toEqual([10, 12, 13]);
     // Only the release is saved as a preference.
     expect(saved).toEqual([{ horn: 13 }]);
+  });
+
+  test('a suit that reads a different noise gate gets the saved one back', () => {
+    session.dispose();
+    let listener!: (event: DeviceEvent) => void;
+    const subscribe = device.subscribe.bind(device);
+    vi.spyOn(device, 'subscribe').mockImplementation(next => { listener = next; return subscribe(next); });
+    session = createSession(device, { initial: { gate: 900 } });
+    connect();
+    const write = vi.spyOn(device, 'write');
+    listener({ type: 'settings-read', values: { gate: 700 } });
+    expect(session.settings.value.lip.gate).toBe(900);
+    expect(write).toHaveBeenCalledWith({ setting: 'config', changes: { gate: 900 } });
+    // A later commit is the new saved value; a read that matches it sends nothing.
+    session.dragSetting('gate', 1200);
+    session.commitSetting('gate');
+    write.mockClear();
+    listener({ type: 'settings-read', values: { gate: 1200 } });
+    expect(write).not.toHaveBeenCalled();
+    // The default counts as nothing saved: the suit's own value stays.
+    session.resetSettings(['gate']);
+    write.mockClear();
+    listener({ type: 'settings-read', values: { gate: 900 } });
+    expect(write).not.toHaveBeenCalled();
+    expect(session.settings.value.lip.gate).toBe(900);
   });
 
   test('colour rules: led follows into led2 under Gradient; a colour ends a rainbow effect', () => {

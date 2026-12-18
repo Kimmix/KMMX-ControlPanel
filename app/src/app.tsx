@@ -1,3 +1,4 @@
+import { useSignalEffect } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Header } from './components/layout/Header';
 import { AppImprint, Dashboard, FaceLayout, PanelWrap } from './components/layout/Panel';
@@ -87,12 +88,12 @@ function Shell() {
   }, []);
 
   // Connection state classes go on <body>, so the dialogs and notices outside the panel see them too.
-  const stateClasses = connectionClasses(session.connection.value);
-  useEffect(() => {
-    const classes = stateClasses.split(' ').filter(Boolean);
+  // A signal effect, not a render: every write flips "busy", and the whole app must not re-render for it.
+  useSignalEffect(() => {
+    const classes = connectionClasses(session.connection.value).split(' ').filter(Boolean);
     document.body.classList.add(...classes);
     return () => document.body.classList.remove(...classes);
-  }, [stateClasses]);
+  });
 
   // History, the 760px query and fan support drive the navigation.
   useEffect(() => {
@@ -144,7 +145,7 @@ function Shell() {
       <PanelWrap wrapRef={wrapRef} class={boot} inert={locked}>
         <Header
           deviceName={session.deviceName}
-          status={session.status.value}
+          status={session.status}
           fps={session.fps}
           markRef={markRef}
           settingsOpen={settingsOpen}

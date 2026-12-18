@@ -14,7 +14,8 @@ const SCROLL_STEP = 6;
 
 interface HeaderProps {
   deviceName: string;
-  status: { long: string; short: string };
+  /** Read only in the header: it changes with every write (busy). */
+  status: ReadonlySignal<{ long: string; short: string }>;
   /** Read only inside the gauge, so a new sample redraws the gauge and not the whole page. */
   fps: ReadonlySignal<readonly number[]>;
   markRef?: Ref<SVGSVGElement>;
@@ -44,8 +45,9 @@ function useCondensedHeader(): boolean {
   return condensed;
 }
 
-export function Header({ deviceName, status, fps, markRef, settingsOpen, deviceRef, settingsRef, onHome, onDevice, onSettings }: HeaderProps) {
+export function Header({ deviceName, status: statusSignal, fps, markRef, settingsOpen, deviceRef, settingsRef, onHome, onDevice, onSettings }: HeaderProps) {
   const condensed = useCondensedHeader();
+  const status = statusSignal.value;
   // A hidden header must not hide a focused button.
   const reveal = () => document.documentElement.classList.remove('hd-hidden');
   return (

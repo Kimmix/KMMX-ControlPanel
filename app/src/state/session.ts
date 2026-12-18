@@ -116,6 +116,8 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   let noticeId = 0;
   let pairingStarted = false;
   let lastFanSpeed = SETTINGS_DEFAULTS.cooling.fan;
+  /** The saved noise gate (microphone sensitivity): the launch value, then every committed gate. */
+  let savedGate = options.initial?.gate;
   let reactionTimers: ReturnType<typeof setTimeout>[] = [];
   const liveWrites = new Map<keyof FlatSettings, { last: number; timer?: ReturnType<typeof setTimeout>; source: WriteSource }>();
   let reactionShot = 0;
@@ -191,6 +193,12 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
           readSettings(event);
           patch({ loading: false });
         });
+        // The suit forgets lip-sync tuning when it reboots: send the saved noise gate back (the plan's "restore saved setting").
+        // Not the default: the suit reboots to it anyway, and nothing saved must not overwrite tuning set elsewhere.
+        if (event.values?.gate !== undefined && savedGate !== undefined && savedGate !== SETTINGS_DEFAULTS.lip.gate && event.values.gate !== savedGate) {
+          apply({ gate: savedGate });
+          write({ setting: 'config', changes: { gate: savedGate } });
+        }
         break;
       case 'disconnected':
         batch(() => {
@@ -266,11 +274,6 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     return true;
   }
 
-  const current = (): FlatSettings => {
-    const s = settings.peek();
-    return { ...s.display, ...s.lip, ...s.motion, ...s.cooling };
-  };
-
   /** Apply changes to the right categories; returns what actually changed (with the colour rules). */
   function apply(changes: Partial<FlatSettings>): Partial<FlatSettings> {
     const next: DeviceSettings = { display: { ...settings.peek().display }, lip: { ...settings.peek().lip }, motion: { ...settings.peek().motion }, cooling: { ...settings.peek().cooling } };
@@ -285,6 +288,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
 
   /** A committed change: tell the owner (preference saving), then build its write. */
   const config = (changes: Partial<FlatSettings>): DeviceWrite => {
+    if (changes.gate !== undefined) savedGate = changes.gate;
     options.onCommit?.(changes);
     return { setting: 'config', changes: changes as Record<string, SettingValue> };
   };
@@ -305,7 +309,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
 
   /** What a write of `key` sends: its value, and both colours plus the effect for a colour (the colour rules). */
   function changesFor(key: keyof FlatSettings): Partial<FlatSettings> {
-    const now = current();
+    const now = values.peek();
     const changes: Partial<FlatSettings> = { [key]: now[key] } as Partial<FlatSettings>;
     if (key === 'led' || key === 'led2') Object.assign(changes, { led: now.led, led2: now.led2, effect: now.effect });
     return changes;
