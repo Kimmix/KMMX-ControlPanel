@@ -1,11 +1,13 @@
-import type { TargetedPointerEvent } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { SVGAttributes, TargetedPointerEvent } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { DotIcon } from '../../components/ui/DotIcon';
 import { SlideToggle } from '../../components/ui/SlideToggle';
-import { useSmoothed } from '../../hooks/useSmoothed';
+import { MIC_SAMPLE_MS } from '../../device/simulator';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { easeToward, useSmoothed } from '../../hooks/useSmoothed';
 import { useSession } from '../../state/context';
 import { formatRange, OPTION_ICONS, RANGES, RESPONSES, VISEMES, type Viseme } from '../../state/defaults';
-import { gaugeScale, micScale, micStats } from '../../state/lipSync';
+import { gaugeScale, micScale, micStats, SUIT_SAMPLE_MS } from '../../state/lipSync';
 import { Card, RangeInput, SettingSlider, SettingSwitch, Stats } from './controls';
 import s from './Settings.module.css';
 
@@ -15,7 +17,7 @@ import s from './Settings.module.css';
 
 const GATE_MIN = RANGES.gate.min;
 const GATE_MAX = RANGES.gate.max;
-/** History bars: x = 26 + 5i, y = 110 − 88·v/scale. */
+/** History dots: one column per reading, 5 apart, y = 110 − 88·v/scale. The live edge stands at x 341, the newest reading lands at 336. */
 const barY = (value: number, scale: number) => 110 - 88 * Math.min(value, scale) / scale;
 /** Shape history (1.0): the last two seconds, each reading held 150 ms until the next one. */
 const SHAPE_WINDOW_MS = 2000;
@@ -78,6 +80,91 @@ function ShapeHistory({ shape, samples }: { shape: Viseme | null; samples: reado
   return <div ref={strip} class={s.shapes} role="img" aria-label="No recent shapes" />;
 }
 
+type HistoryHandlers = Pick<SVGAttributes<SVGSVGElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
+
+/**
+ * The microphone history, scrolling smoothly: one evenly spaced column per reading, sliding left every frame on a
+ * clock that follows the readings, so the row glides instead of stepping. The clock runs at real time, speeds up while
+ * readings arrive faster than expected (a Bluetooth burst, or the extra reading the suit sends when its gate opens or
+ * closes) and stops half an interval past where the next reading lands, so a late reading or a pause never jumps the
+ * row. The right edge is live: it eases toward the newest reading as the gauge does and turns white the moment it
+ * crosses the gate. Drawn straight into the DOM each frame, no re-renders.
+ */
+function MicHistory({ samples, gate, scale, interval, handlers }: { samples: readonly number[]; gate: number; scale: number; interval: number; handlers: HistoryHandlers }) {
+  const grey = useRef<SVGPathElement>(null);
+  const white = useRef<SVGPathElement>(null);
+  const reduced = useReducedMotion();
+  const live = useRef({
+    cols: [] as { at: number; level: number }[], seen: null as readonly number[] | null,
+    clock: 0, newest: 0, time: 0, edge: Number.NaN, frame: 0,
+    gate, scale, interval, reduced, level: samples.at(-1) ?? 0,
+  });
+  Object.assign(live.current, { gate, scale, interval, reduced, level: samples.at(-1) ?? 0 });
+
+  const kick = () => {
+    const s = live.current;
+    if (s.frame) return;
+    const step = (now: number) => {
+      const elapsed = s.time ? now - s.time : 0;
+      s.time = now;
+      const stop = s.newest + s.interval * 1.5;
+      const behind = Math.max(0, s.newest - s.clock) / s.interval;
+      s.clock = s.reduced ? s.newest : Math.min(stop, s.clock + elapsed * (1 + behind));
+      s.edge = s.reduced || Number.isNaN(s.edge) ? s.level : easeToward(s.edge, s.level, elapsed);
+      const greyPath: string[] = [];
+      const whitePath: string[] = [];
+      const column = (x: number, level: number) => {
+        const d = `M${x.toFixed(2)} 110V${barY(level, s.scale).toFixed(2)}`;
+        greyPath.push(d);
+        if (level >= s.gate) whitePath.push(d);
+      };
+      s.cols = s.cols.filter(col => 336 - (s.clock - col.at) / s.interval * 5 > 16);
+      for (const col of s.cols) column(336 - (s.clock - col.at) / s.interval * 5, col.level);
+      column(341, s.edge);
+      grey.current?.setAttribute('d', greyPath.join(''));
+      white.current?.setAttribute('d', whitePath.join(''));
+      const moving = !s.reduced && (s.clock < stop || s.edge !== s.level);
+      s.frame = moving ? requestAnimationFrame(step) : 0;
+      if (!moving) s.time = 0;
+    };
+    s.frame = requestAnimationFrame(step);
+  };
+
+  useLayoutEffect(() => {
+    const s = live.current;
+    if (!s.seen) {
+      // The readings held before this page opened, spaced one interval apart, ending now.
+      s.cols = samples.map((level, i) => ({ at: (i - samples.length + 1) * s.interval, level }));
+      s.clock = s.newest = 0;
+    } else if (samples !== s.seen) {
+      // The newest column never starts right of the live edge: a burst moves the clock up to it.
+      const at = s.newest + s.interval;
+      s.cols.push({ at, level: samples.at(-1) ?? 0 });
+      s.newest = at;
+      s.clock = Math.max(s.clock, at - s.interval);
+    }
+    s.seen = samples;
+    kick();
+  }, [samples]);
+  useEffect(kick, [gate, scale, reduced]);
+  useEffect(() => () => cancelAnimationFrame(live.current.frame), []);
+
+  return (
+    <svg class={s.history} viewBox="0 0 368 116" role="img" aria-label="Microphone history and noise gate activity" {...handlers}>
+      {/* Only the oldest readings fade: new ones land at the right edge and show at once. */}
+      <g style="mask-origin:view-box;mask-image:linear-gradient(to right, transparent 6%, black 18%)">
+        <g stroke-linecap="round" stroke-width="3.3" stroke-dasharray=".01 5">
+          <path ref={grey} stroke="#56565e" />
+          <path ref={white} stroke="white" />
+        </g>
+      </g>
+      <path d={`M21 ${barY(gate, scale)}H347`} stroke="var(--accent)" stroke-width="2" />
+      <path transform={`translate(352 ${barY(gate, scale)})`} d="M0 0L6 -3.5V3.5Z" fill="var(--accent)" />
+      <text x="347" y="12" text-anchor="end" fill="#77777f" font-size="10" aria-hidden="true">{scale}</text>
+    </svg>
+  );
+}
+
 /** A mouth-shape score bar (0–100, full at 50), eased toward each reading. */
 function ScoreFill({ score }: { score: number }) {
   const [shown = score] = useSmoothed([score]);
@@ -103,7 +190,6 @@ export function LipPanel({ visible }: { visible: boolean }) {
   // The history's scale follows the readings and the gate, but holds still while the marker is dragged so it doesn't run away.
   const dragScale = useRef<number | null>(null);
   const scale = dragScale.current ?? micScale([...samples, level], lip.gate);
-  const bars = samples.map((n, i) => `M${26 + i * 5} 110V${barY(n, scale)}`);
 
   // The sample run only plays while this page shows.
   useEffect(() => { session.setView({ lipPage: visible }); }, [session, visible]);
@@ -157,18 +243,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
             style={{ '--gate': Math.min(100, lip.gate / gauge * 100) + '%' }}>
             <MeterFill level={level} scale={gauge} /><i class={s.marker} />
           </div>
-          <svg class={s.history} viewBox="0 0 368 116" role="img" aria-label="Microphone history and noise gate activity" {...gateHandlers}>
-            {/* Only the oldest readings fade: new ones land at the right edge and show at once. */}
-            <g style="mask-origin:view-box;mask-image:linear-gradient(to right, transparent 6%, black 18%)">
-              <g stroke-linecap="round" stroke-width="3.3" stroke-dasharray=".01 5">
-                <path d={bars.join('')} stroke="#56565e" />
-                <path d={bars.filter((_, i) => (samples[i] ?? 0) >= lip.gate).join('')} stroke="white" />
-              </g>
-            </g>
-            <path d={`M21 ${barY(lip.gate, scale)}H347`} stroke="var(--accent)" stroke-width="2" />
-            <path transform={`translate(352 ${barY(lip.gate, scale)})`} d="M0 0L6 -3.5V3.5Z" fill="var(--accent)" />
-            <text x="347" y="12" text-anchor="end" fill="#77777f" font-size="10" aria-hidden="true">{scale}</text>
-          </svg>
+          <MicHistory samples={samples} gate={lip.gate} scale={scale} interval={session.demo ? MIC_SAMPLE_MS : SUIT_SAMPLE_MS} handlers={gateHandlers} />
           <p>Drag the pink marker to set the noise gate. White dots show when the gate is open.</p>
           <Stats entries={[['Minimum', stats.min], ['Average', stats.avg], ['Maximum', stats.max]]} />
         </div>

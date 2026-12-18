@@ -4,6 +4,9 @@ import { VISEMES, type LipSettings, type Viseme } from './defaults';
 // Lip sync page readings derived from the sample run (docs/REFERENCE.md › Lip sync). Pure, so tests and
 // the Bluetooth details list share them.
 
+/** A real suit sends its viseme status, and so a microphone reading, 10 times a second (BLE_INTERFACE.md › Status). */
+export const SUIT_SAMPLE_MS = 100;
+
 const BASE_SCORES: Record<Viseme, number> = { AH: 22, EE: 21, OH: 16, OO: 12, TH: 7 };
 
 /** Mouth-shape scores for the latest level: base × sensitivity, capped at 100; all 0 below the gate. */
