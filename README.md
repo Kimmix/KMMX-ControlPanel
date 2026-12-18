@@ -72,7 +72,7 @@ builds `app/` and deploys it to GitHub Pages.
 ```text
 KMMX-ControlPanel/
 ├── app/            the PWA (source, tests, docs)
-├── mockups/        design references (the visual tests compare against nothing-mockup.html)
+├── mockups/        early design studies (kept for reference; the app has moved past them)
 ├── asset/ · favicon*.png   artwork the mockups load
 └── assets/         README images
 ```

@@ -53,11 +53,14 @@ export function Header({ deviceName, status: statusSignal, fps, markRef, setting
   return (
     <header class={[styles.header, condensed && styles.condensed].filter(Boolean).join(' ')} onFocusIn={reveal}>
       <h1 class={styles.title}>
+        {/* The whole lockup, tagline included, is the home button. */}
         <button type="button" class={styles.home} aria-label="KMMX Control Panel, go to Face" onClick={onHome}>
-          <Mark class={styles.mark} svgRef={markRef} />
-          <span data-boot class={styles.brand}><Logo class={styles.logo} /><i class={styles.light} /></span>
+          <span class={styles.lockup}>
+            <Mark class={styles.mark} svgRef={markRef} />
+            <span data-boot class={styles.brand}><Logo class={styles.logo} /><i class={styles.light} /></span>
+          </span>
+          <span class={styles.tagline} aria-hidden="true" data-boot>Control Panel</span>
         </button>
-        <span class={styles.tagline} aria-hidden="true" data-boot>Control Panel</span>
       </h1>
       <div class="flex items-center gap-2.5">
         <button ref={deviceRef} type="button" class={styles.device} aria-haspopup="dialog" aria-label={deviceName + ' · ' + status.long} onClick={onDevice} data-boot>

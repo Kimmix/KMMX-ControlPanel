@@ -32,7 +32,7 @@ The [Panel boot](boot-ideas.html) study plays on the real main mockup and compar
 
 A wearer should be able to glance at the panel, see what the helmet is doing and change one thing without losing sight of the result. For example, while adjusting the horn, keep **Horn**, its brightness and the illuminated horn visible together. The rest of the panel should stay quiet enough to judge the LED color.
 
-The [main mockup](nothing-mockup.html) is the visual baseline. The guidelines below describe how to extend it. A study can vary one of these choices when it explains what the comparison will test.
+The [main mockup](nothing-mockup.html) was the starting design for the 2.0 app; the app has since moved past it and is no longer compared against it. The guidelines below describe how to extend it. A study can vary one of these choices when it explains what the comparison will test.
 
 ### What to borrow from Nothing OS
 

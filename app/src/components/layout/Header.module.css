@@ -20,8 +20,9 @@
   font-size: 18px; letter-spacing: -.45px;
 }
 .tagline { padding-left: 2px; font: 400 10px var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--soft) }
-/* Bigger tap area without moving the logo. */
-.home { display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 12px 8px; margin: -12px -8px; border-radius: 14px }
+/* Bigger tap area without moving the logo; the tagline is part of it, and none of it selects as text. */
+.home { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px 8px; margin: -12px -8px; border-radius: 14px; user-select: none; -webkit-user-select: none }
+.lockup { display: flex; align-items: center; gap: calc(3 * var(--u)) }
 .logo { width: calc(45 * var(--u)); color: var(--paper) }
 .mark { width: calc(11 * var(--u)); color: var(--paper) }
 /* The logo's red dot is the connection light: an HTML dot at the lettering's (43, 7.5) r 1.5, since an

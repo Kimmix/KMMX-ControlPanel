@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-export const MOCKUP_URL = 'http://localhost:4184/mockups/nothing-mockup.html';
 /** The wall-clock time every test page sees (Date.now / new Date); timers keep running. */
 export const FROZEN_TIME = new Date('2026-12-17T12:00:00Z');
 

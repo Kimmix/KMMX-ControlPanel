@@ -2,7 +2,9 @@
 
 Build a maintainable static PWA that matches `mockups/nothing-mockup.html`. Release the interactive UI with simulated devices first. Integrate real BLE hardware in a later phase. Keep the preview local and exclude its directory from the GitHub Pages upload. Target desktop Chrome and Edge and Android Chrome across phone, tablet and desktop layouts.
 
-The visual and behavioral reference is [nothing-mockup.html](mockups/nothing-mockup.html). This document describes planned work. No implementation or deployment is part of this planning step.
+> **Update (2026-12-18):** the app no longer has to match the mockup. It has moved past it, the pixel comparison was removed, and the mockup stays only as an early design study. The plan below is kept as written, for history.
+
+The visual and behavioral reference was [nothing-mockup.html](mockups/nothing-mockup.html). This document describes planned work. No implementation or deployment is part of this planning step.
 
 ## Release boundaries
 

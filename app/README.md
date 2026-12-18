@@ -32,7 +32,7 @@ npx playwright install chromium   # once, for npm run test:e2e
 | `npm test` | Vitest unit tests (`src/**/*.test.ts(x)`) |
 | `npm run build` | Type check, then static build to `dist/` |
 | `npm run preview` | Serve `dist/` at http://localhost:4183 |
-| `npm run test:e2e` | Build, start the preview, run the Playwright projects in `tests/` (Chromium, installed Edge, Android Chrome emulation at 360×800 and 390×844; see HANDOFF.md). Also serves the repository root on port 4184 so the mockup can be screenshotted next to the app; comparison images land in `test-results/visual/` |
+| `npm run test:e2e` | Build, start the preview, run the Playwright projects in `tests/` (Chromium, installed Edge, Android Chrome emulation at 360×800 and 390×844; see HANDOFF.md). |
 
 Both ports are fixed (`strictPort`); stop whatever holds them if a server refuses to start. The update test in `tests/pwa.spec.ts` also serves its own builds on port 4185 (4186 for the Edge project). The build uses a relative base, so `dist/` works from any path.
 

@@ -34,13 +34,12 @@ Evidence below was produced on Windows 11 Pro (10.0.26300), Node 26.14.0, npm 11
 | `npm test` | Vitest unit tests (`src/**/*.test.ts`) |
 | `npm run build` | Type check, then static build to `dist/` |
 | `npm run preview` | Serves `dist/` at http://localhost:4183 |
-| `npm run test:e2e` | Builds, starts the preview (4183) and the mockup server (4184), runs every Playwright project |
+| `npm run test:e2e` | Builds, starts the preview (4183), runs every Playwright project |
 
 | Port | Used by |
 | --- | --- |
 | 5183 | `npm run dev` |
 | 4183 | `npm run preview` (Playwright reuses a running one outside CI) |
-| 4184 | `tests/support/static-server.mjs`: the repository root, so the mockup can be screenshotted |
 | 4185 | Update test, Chromium project (`tests/pwa.spec.ts`) |
 | 4186 | Update test, Edge project |
 | 4173 | Not ours (another process on this PC); left alone |
@@ -49,11 +48,11 @@ Playwright projects (`playwright.config.ts`):
 
 | Project | Browser | Specs |
 | --- | --- | --- |
-| `chromium` | Bundled Chromium, Desktop Chrome profile | Everything except `mobile.spec.ts`: smoke, flows, features, persistence, pwa, visual (pixel comparisons), motion |
+| `chromium` | Bundled Chromium, Desktop Chrome profile | Everything except `mobile.spec.ts`: smoke, flows, features, persistence, pwa, motion |
 | `msedge` | Installed Edge (`channel: 'msedge'`) | smoke, flows, features (keyboard, sticky, touch), persistence, pwa. **Pixel comparisons and motion notes stay Chromium-only.** |
 | `android-emulation-360x800` / `-390x844` | Bundled Chromium with Playwright's **Pixel 7 emulation** (Android UA, touch, `isMobile`, DPR 2.625) at the phone reference sizes | flows, mobile. **Emulation, not a phone.** |
 
-Run one project with `npx playwright test --project=msedge`. Visual images land in `test-results/visual/`, motion notes in `test-results/motion/` (both gitignored, regenerated on each run).
+Run one project with `npx playwright test --project=msedge`. Motion notes land in `test-results/motion/` (gitignored, regenerated on each run).
 
 ## 3. Folder ownership
 
@@ -106,7 +105,7 @@ Command results from the M6 runs: clean install (`app/node_modules` and `app/dis
 | --- | --- | --- |
 | Clean install, type checking, linting, unit tests, browser tests and static build pass | **Pass** | Results above |
 | Existing controller and its tests still work; Pages workflow excludes the preview | **Superseded** | At 2.0 the old controller was removed (git tag `1.0`) and the workflow builds and deploys `app/dist`. |
-| Compare splash, connected and offline dashboard, library, dialogs and settings at the reference sizes; fonts, spacing, colours, artwork, sticky regions, transitions | **Pass** (Chromium) | `visual.spec.ts`: 80 comparisons at 360×800, 390×844, 768×1024, 1440×900 and 499/501/759/761/819/821/1019/1021 px; 77 identical, 3 at 0.003 % (section 8); gate 2 %. Sticky: features "phone: header hides…", "desktop Settings: the category list stays…". Transitions: `motion.spec.ts` notes (section 8). Edge and real phones not pixel-compared |
+| Compare splash, connected and offline dashboard, library, dialogs and settings at the reference sizes; fonts, spacing, colours, artwork, sticky regions, transitions | **Retired** (2026-12-18) | The pixel comparison against `mockups/nothing-mockup.html` (`visual.spec.ts`) was removed: the app has moved past the mockup and no longer has to match it. Sticky regions are still covered by features "phone: header hides…", "desktop Settings: the category list stays…"; transitions by `motion.spec.ts` notes |
 | Keyboard, touch, reduced motion, browser Back and responsive changes in desktop Chrome, Edge and Android Chrome | **Pass** for Chrome and Edge; **Pass (emulation only)** for Android; **Not verified** on a real Android phone | Chrome + Edge: `features.spec.ts` (tab order and focus ring, dialog focus trap and return, ←/→ on pills and gate, touch drags via CDP, lip meter still under reduced motion, phone/desktop Back, 760 px resize keeps detail). Android emulation: `mobile.spec.ts` (Android UA, `pointer: coarse`, no sideways scroll, 3-column library, ≥40 px tap targets, touch drag on Eye/Mouth pill and noise gate, touch swipe scroll condenses the header, Settings list → category → Back ×2) + `flows.spec.ts`. Real phone: manual check 9b |
 | Simulated controls and error paths without real device or microphone access | **Pass** | Every flow test asserts no `bluetooth.*`, `getUserMedia`, `permissions.query` or geolocation call and no console errors, with permissions cleared. Error paths: "fail next change…", "restart confirm, lose connection and reconnect"; Vitest `session.test.ts`, `simulator.test.ts` (450 ms busy timer, one-shot failure, recovery on the next change, fake timers) |
 | Preference persistence, invalid storage recovery, reset of transient state | **Pass** | `persistence.spec.ts` (4 tests, Chromium and Edge); `storage.test.ts`, `preferences.test.ts` (missing, malformed, wrong version, invalid fields, unavailable storage) |
@@ -115,21 +114,15 @@ Command results from the M6 runs: clean install (`app/node_modules` and `app/dis
 
 ## 8. Known differences
 
-### Visual (Chromium, against `mockups/nothing-mockup.html`)
+### Visual
 
-| View | Diff |
-| --- | --- |
-| `settings-768x1024`, `settings-display-768x1024` | 0.003 % (35 px), at x 368–419, y 395–403 |
-| `settings-offline-768x1024` | 0.003 % (35 px), at x 368–419, y 525–533 |
-| All other 77 views | 0 px |
-
-The 35 px are anti-aliasing of the "Face 80%" label in the Display zone picker at 768 px wide; side by side the crops are identical to the eye. Masked in both pages (simulated random/clock readings): the header FPS gauge and the Lip sync tile reading.
+The mockup (`mockups/nothing-mockup.html`) is no longer a target: it stays in the repository as an early design study, and there is no pixel comparison against it.
 
 ### Motion at normal speed (Chromium, 390×844, notes only, no pixel gate)
 
 `tests/motion.spec.ts` writes 7 screenshots and `notes.json` to `test-results/motion/`. Last run: splash LED field animates while idle; Connect → "Connected" 4921 ms (reference 4700 ms plus a 200 ms+ test polling margin); Connect → splash removed 6443 ms (reference 6300 ms); 28 animations running right after the panel boot; Settings open including the dissolve 486 ms; the default Gradient face holds still; offline, the only running CSS animation is the fan spinner (logo pulse off, as specified). Screenshot 04 shows the logo dots flying to the header mark; 06 shows the dot dissolve mid-way.
 
-### Intentional differences from the mockup (user decisions)
+### Differences from the mockup (user decisions, kept for history)
 
 1. Tapping a sliding pill saves the change (mockup: a tap saves nothing).
 2. Dragging the Lip sync noise gate saves on release (mockup: never saves).
@@ -232,7 +225,7 @@ Branch `pwa-ble` (from `pwa-app`). The panel drives a real KMMX controller over 
 | Real suit (default) | `navigator.bluetooth` exists (Chrome / Edge on a secure origin: `localhost` or `https://`) | `createBleDevice` (`src/device/bluetooth.ts`) |
 | Demo | the address has `?demo` (the splash link **No suit nearby? Try the demo**), or the browser has no Web Bluetooth (Firefox, Safari, the LAN `http://` dev address) | `createSimulator` (`src/device/simulator.ts`), exactly the mockup |
 
-`src/device/select.ts` decides once at startup; switching reloads the page. In demo mode the page is pixel-identical to the mockup (the demo link, real-suit wording and Bluetooth behaviour only exist in real-suit mode). The Simulate demo controls show in demo mode only.
+`src/device/select.ts` decides once at startup; switching reloads the page. Demo mode runs the mockup's simulated suit (the demo link, real-suit wording and Bluetooth behaviour only exist in real-suit mode). The Simulate demo controls show in demo mode only.
 
 ### Wiring
 
