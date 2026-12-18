@@ -4,7 +4,6 @@ import {
   decodeVisemeSettings, decodeVisemeStatus, HARDWARE_OPTIONAL, hex, modelName, REQUIRED, sameVisemeSettings, SERVICE_UUID, UUIDS,
   type CharacteristicName,
 } from './protocol';
-import { copyBytes, type RawSource, type RawValue } from './raw';
 import { decodeRead, planWrites, READ_ORDER, type WriteOp } from './settingsCodec';
 import type { Capabilities, Device, DeviceEvent, DeviceListener, DeviceWrite, MicStatus, StreamMode, TelemetryStream } from './types';
 import type { BtBluetooth, BtCharacteristic, BtDevice, BtServer } from './webBluetooth';
@@ -85,9 +84,6 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
   let lastMic: MicStatus = 'ok';
   const lastNotifyLog = new Map<CharacteristicName, number>();
-  /** The bytes each characteristic last carried on this link (Bluetooth details). */
-  const raw = new Map<CharacteristicName, RawValue>();
-  const keep = (name: CharacteristicName, data: DataView | Uint8Array, source: RawSource) => raw.set(name, { bytes: copyBytes(data), source });
   const info = { name: UNPAIRED_NAME, id: '', firmwareCommit: '—' };
   const capabilities: Capabilities = { fan: true, faceSize: true };
 
@@ -115,7 +111,6 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     if (!characteristic) return undefined;
     const value = await characteristic.readValue();
     log('read', name, hex(value));
-    keep(name, value, 'read');
     return value;
   });
 
@@ -172,7 +167,6 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       const value = (event.target as BtCharacteristic).value;
       if (!value) return;
       logNotify(name, value);
-      keep(name, value, 'notify');
       try { handle(value); } catch (error) { log('notify', name, 'ignored:', (error as Error).message); }
     };
     // Listen before starting notifications and reading, so no packet is missed (src/core/orientation.js).
@@ -199,7 +193,6 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     for (const [name, listener] of notifyHandlers) chars.get(name)?.removeEventListener('characteristicvaluechanged', listener);
     notifyHandlers.clear();
     chars.clear();
-    raw.clear();
     clearTimeout(orientationTimer);
     pendingWrites = 0;
     queuedOps.clear();
@@ -356,20 +349,13 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     if (!characteristic) throw new Error(op.name + ' is not supported by this firmware');
     log('write', op.name, hex(op.bytes));
     await characteristic.writeValue(op.bytes);
-    keep(op.name, op.bytes, 'write');
     if (op.verify === 'visemeSettings') {
-      const readback = await characteristic.readValue();
-      keep(op.name, readback, 'read');
-      const actual = decodeVisemeSettings(readback);
+      const actual = decodeVisemeSettings(await characteristic.readValue());
       const status = chars.get('visemeStatus');
-      const statusValue = status && await status.readValue();
-      if (statusValue) keep('visemeStatus', statusValue, 'read');
-      const result = statusValue ? decodeVisemeStatus(statusValue).result : 0;
+      const result = status ? decodeVisemeStatus(await status.readValue()).result : 0;
       if (!sameVisemeSettings(actual, decodeVisemeSettings(view(op.bytes))) || result === 1) throw new Error('Settings were not applied.');
     } else if (op.verify === 'visemeScales') {
-      const readback = await characteristic.readValue();
-      keep(op.name, readback, 'read');
-      const actual = decodeVisemeScales(readback);
+      const actual = decodeVisemeScales(await characteristic.readValue());
       const expected = decodeVisemeScales(view(op.bytes));
       if (actual.some((value, i) => value !== expected[i])) throw new Error('Mouth shape sensitivity settings were not applied.');
     }
@@ -381,7 +367,6 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     get id() { return info.id; },
     get firmwareCommit() { return info.firmwareCommit; },
     get capabilities() { return { ...capabilities }; },
-    get raw() { return new Map(raw); },
 
     pair() {
       if (linking || linked) return;
