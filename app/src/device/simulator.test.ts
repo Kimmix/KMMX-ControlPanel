@@ -38,7 +38,7 @@ describe('pairing', () => {
       [1700, 'pairing-step', 50],
       [2600, 'pairing-step', 65],
       [3300, 'pairing-step', 75],
-      [3800, 'pairing-log', 'read  25 characteristics'],
+      [3800, 'pairing-log', 'read  15 characteristics'],
       [4000, 'pairing-step', 90],
       [4700, 'pairing-step', 100],
       [4700, 'connected', ''],
@@ -104,7 +104,7 @@ describe('raw values (Bluetooth details)', () => {
     paired();
     const rows = bleRowViews(device.raw);
     expect(rows).toHaveLength(CHARACTERISTIC_COUNT);
-    expect(rows.find(row => row.name === 'displayFps')!.value).toMatch(/ of 60 fps$/);
+    expect(rows.find(row => row.name === 'displayFps')!.value).toMatch(/^\d+ \/ 60$/);
     expect(rows.find(row => row.name === 'firmwareCommit')!.value).toBe('a1b2c3d4e5f6-dirty');
   });
 
@@ -112,11 +112,11 @@ describe('raw values (Bluetooth details)', () => {
     paired();
     device.write({ setting: 'config', changes: { cheek: 50 } });
     vi.advanceTimersByTime(WRITE_MS);
-    expect(device.raw.get('cheekPanelBrightness')).toEqual({ bytes: Uint8Array.of(128), source: 'write' });
+    expect(device.raw.get('lighting')).toEqual({ bytes: Uint8Array.of(1, 80, 15, 50, 0xff, 0x44, 0x6c, 0xf9, 0x82, 0x6c), source: 'write' });
     device.failNextWrite(true);
     device.write({ setting: 'config', changes: { cheek: 10 } });
     vi.advanceTimersByTime(WRITE_MS);
-    expect(device.raw.get('cheekPanelBrightness')!.bytes).toEqual(Uint8Array.of(128));
+    expect(device.raw.get('lighting')!.bytes[3]).toBe(50);
     device.setCapability('fan', false);
     expect(device.raw.has('fanSpeed')).toBe(false);
     device.disconnect();

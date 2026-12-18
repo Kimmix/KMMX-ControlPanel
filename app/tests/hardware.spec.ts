@@ -72,7 +72,7 @@ test('pair, read the suit, write an expression, lose the link and reconnect', as
 
   await page.getByRole('button', { name: 'Angry', exact: true }).click();
   await idle(page);
-  expect(await writes(page)).toEqual([['eyeState', '04']]);
+  expect(await writes(page)).toEqual([['faceState', '01 04 03']]);
   await tiles(page).getByRole('button', { name: /Fan$/ }).click();
   await idle(page);
   expect((await writes(page)).at(-1)).toEqual(['fanSpeed', '64']);
@@ -94,7 +94,7 @@ test('pair, read the suit, write an expression, lose the link and reconnect', as
   expect(await calls(page)).toEqual(['requestDevice', 'gatt.connect', 'gatt.connect']);
   await page.getByRole('button', { name: 'Sad', exact: true }).click();
   await idle(page);
-  expect((await writes(page)).at(-1)).toEqual(['eyeState', '05']);
+  expect((await writes(page)).at(-1)).toEqual(['faceState', '01 05 03']);
 });
 
 test('lip sync uses the suit microphone: switch, live level, scores and a microphone fault', async ({ page }) => {
@@ -180,7 +180,7 @@ test('?debug=ble logs GATT traffic; without it the console stays quiet', async (
   await page.getByRole('button', { name: 'Angry', exact: true }).click();
   await idle(page);
   expect(lines.some(line => line.includes('requestDevice'))).toBe(true);
-  expect(lines.some(line => line.includes('write eyeState 04'))).toBe(true);
+  expect(lines.some(line => line.includes('write faceState 01 04 03'))).toBe(true);
 });
 
 test('the demo link opens the simulator with its demo controls', async ({ page }) => {

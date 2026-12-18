@@ -269,7 +269,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
                   <ScoreFill score={score} />
                 </span>
                 <label class={s.scale} hidden={!editing}>
-                  <RangeInput id={name} min={0} max={5} step={.01} aria-label={RANGES[name].label} value={value} source="visemes" />
+                  <RangeInput id={name} aria-label={RANGES[name].label} value={value} source="visemes" />
                   <output for={name}>{formatRange(name, value)}</output>
                 </label>
               </div>

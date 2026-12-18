@@ -90,7 +90,7 @@ export function DevicePanel() {
             {rows.map(row => (
               <div key={row.name}>
                 <dt>{row.label}<small>UUID {row.uuid}</small></dt>
-                <dd>{row.value}<small>{row.bytes}{row.source === 'write' ? ' · sent by the panel, Refresh reads it back' : ''}</small></dd>
+                <dd>{row.value}<small>{row.bytes}{row.source === 'write' ? ' · sent, not read back' : ''}</small></dd>
               </div>
             ))}
           </dl>

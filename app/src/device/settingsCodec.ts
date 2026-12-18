@@ -1,36 +1,62 @@
 import { EFFECTS, RESPONSES, SETTINGS_DEFAULTS, VISEMES, type FlatSettings } from '../state/defaults';
 import {
-  bool, decodeColor, decodeFaceSizes, decodeMotionFlags, decodeVisemeScales, decodeVisemeSettings, encodeColor, encodeFaceSizes,
-  encodeMotionFlags, encodeVisemeScales, encodeVisemeSettings, fromFirmware255, MOTION_BITS, readU8, scaleFromWire, scaleToWire,
-  toFirmware255, u8, type CharacteristicName,
+  bool, decodeDisplayEffect, decodeFaceSizes, decodeFaceState, decodeLighting, decodeMotionFlags, decodeVisemeScales, decodeVisemeSettings,
+  encodeDisplayEffect, encodeFaceSizes, encodeFaceState, encodeLighting, encodeMotionFlags, encodeVisemeScales, encodeVisemeSettings,
+  fromFirmware255, hexFromRgb, MOTION_BITS, readU8, rgbFromHex, scaleFromWire, scaleToWire, toFirmware255, u8, type CharacteristicName,
 } from './protocol';
 import type { DeviceWrite } from './types';
 
 // The app's settings ↔ KMMX characteristics. The panel's controls are the mockup's (state/defaults.ts);
 // this maps each one to the bytes the root controller writes (src/core/control.js, src/core/viseme.js).
 
-/** One GATT write. `verify` reads the value back, as the root controller does for lip-sync tuning. */
+/**
+ * One GATT write. `verify` reads the value back: lip-sync tuning as the root controller does, and grouped
+ * records, which the firmware rejects whole when any field is out of range ('record': the same bytes).
+ */
 export interface WriteOp {
   name: CharacteristicName;
   bytes: Uint8Array<ArrayBuffer>;
-  verify?: 'visemeSettings' | 'visemeScales';
+  verify?: 'visemeSettings' | 'visemeScales' | 'record';
 }
+
+const percent = (value: number) => Math.round(Math.max(0, Math.min(100, value)));
 
 const DEFAULTS: FlatSettings = { ...SETTINGS_DEFAULTS.display, ...SETTINGS_DEFAULTS.lip, ...SETTINGS_DEFAULTS.motion, ...SETTINGS_DEFAULTS.cooling };
 
 /** Settings that are written as one record: a change to any key writes the whole group. */
 const GROUPS = {
+  displayEffect: ['effect', 'led', 'led2', 'thickness', 'speed', 'direction'],
+  lighting: ['displayBrightness', 'horn', 'cheek', 'cheekColor', 'sparkle'],
   faceSizes: ['faceEye', 'faceMouth', 'faceNose'],
   motionEnableFlags: MOTION_BITS,
   visemeSettings: ['gate', 'size', 'response'],
   visemeScales: VISEMES,
 } as const satisfies Partial<Record<CharacteristicName, readonly (keyof FlatSettings)[]>>;
 
-type Known = Partial<FlatSettings>;
+/** What the panel knows of the suit: its settings, plus eye and mouth state (library indices) once read or written. */
+export type Known = Partial<FlatSettings> & { eyeState?: number; mouthState?: number };
 const get = <K extends keyof FlatSettings>(known: Known, key: K): FlatSettings[K] => (known[key] ?? DEFAULTS[key]) as FlatSettings[K];
 
+/** A grouped setting's record, with its other fields from what is known. */
 function groupWrite(name: keyof typeof GROUPS, s: Known): WriteOp {
   switch (name) {
+    case 'displayEffect':
+      return {
+        name, verify: 'record',
+        bytes: encodeDisplayEffect({
+          mode: Math.max(0, EFFECTS.indexOf(get(s, 'effect'))), color1: rgbFromHex(get(s, 'led')), color2: rgbFromHex(get(s, 'led2')),
+          thickness: toFirmware255(get(s, 'thickness')), speed: toFirmware255(get(s, 'speed')), direction: get(s, 'direction') === 'Reverse' ? 1 : 0,
+        }),
+      };
+    case 'lighting':
+      return {
+        name, verify: 'record',
+        bytes: encodeLighting({
+          display: percent(get(s, 'displayBrightness')), horn: percent(get(s, 'horn')), cheek: percent(get(s, 'cheek')),
+          cheekBg: rgbFromHex(get(s, 'cheekColor')), cheekFade: rgbFromHex(get(s, 'sparkle')),
+        }),
+      };
+
     case 'faceSizes':
       return { name, bytes: encodeFaceSizes([get(s, 'faceEye'), get(s, 'faceMouth'), get(s, 'faceNose')]) };
     case 'motionEnableFlags':
@@ -45,20 +71,15 @@ function groupWrite(name: keyof typeof GROUPS, s: Known): WriteOp {
   }
 }
 
+/** Eye or mouth through Face state, with the other half as last read or written (0, the neutral face, before that). */
+function faceWrite(part: 'eyeState' | 'mouthState', value: number, known: Known): WriteOp[] {
+  const face = { eyeState: known.eyeState ?? 0, mouthState: known.mouthState ?? 0, [part]: value };
+  return [{ name: 'faceState', verify: 'record', bytes: encodeFaceState({ eye: face.eyeState, mouth: face.mouthState }) }];
+}
+
 /** A single-key setting's write, or null when the setting stays in the panel (manual glitch strength). */
 function singleWrite(key: keyof FlatSettings, s: Known): WriteOp | null {
   switch (key) {
-    case 'displayBrightness': return { name: 'displayBrightness', bytes: u8(get(s, key)) };
-    case 'horn': return { name: 'hornLedBrightness', bytes: u8(get(s, key)) };
-    case 'cheek': return { name: 'cheekPanelBrightness', bytes: u8(toFirmware255(get(s, key))) };
-    case 'cheekColor': return { name: 'cheekBgColor', bytes: encodeColor(get(s, key)) };
-    case 'sparkle': return { name: 'cheekFadeColor', bytes: encodeColor(get(s, key)) };
-    case 'led': return { name: 'displayEffectColor1', bytes: encodeColor(get(s, key)) };
-    case 'led2': return { name: 'displayEffectColor2', bytes: encodeColor(get(s, key)) };
-    case 'effect': return { name: 'displayColorMode', bytes: u8(Math.max(0, EFFECTS.indexOf(get(s, key)))) };
-    case 'thickness': return { name: 'displayEffectOption1', bytes: u8(toFirmware255(get(s, key))) };
-    case 'speed': return { name: 'displayEffectOption2', bytes: u8(toFirmware255(get(s, key))) };
-    case 'direction': return { name: 'displayEffectOption3', bytes: bool(get(s, key) === 'Reverse') };
     case 'lipEnabled': return { name: 'viseme', bytes: bool(get(s, key)) };
     case 'tapSensitivity': return { name: 'tapSensitivity', bytes: u8(get(s, key)) };
     case 'glitchIntensity': return { name: 'glitchIntensity', bytes: u8(get(s, key)) };
@@ -74,8 +95,8 @@ function singleWrite(key: keyof FlatSettings, s: Known): WriteOp | null {
  */
 export function planWrites(change: DeviceWrite, known: Known): WriteOp[] {
   switch (change.setting) {
-    case 'eyeState': return [{ name: 'eyeState', bytes: u8(change.value) }];
-    case 'mouthState': return [{ name: 'mouthState', bytes: u8(change.value) }];
+    case 'eyeState': return faceWrite('eyeState', change.value, known);
+    case 'mouthState': return faceWrite('mouthState', change.value, known);
     case 'lipSync': return [{ name: 'viseme', bytes: bool(change.value) }];
     case 'slots': return [{ name: 'slotMachineEnable', bytes: bool(change.value) }];
     case 'spin': return [{ name: 'slotMachineSpin', bytes: u8(1) }];
@@ -120,21 +141,8 @@ export function decodeRead(raw: Partial<Record<CharacteristicName, DataView>>): 
     if (!view) return;
     try { apply(view); } catch { /* malformed: keep the panel default */ }
   };
-  take('eyeState', v => { result.eyeState = readU8(v); });
-  take('mouthState', v => { result.mouthState = readU8(v); });
   take('slotMachineEnable', v => { result.slots = readU8(v) !== 0; });
   take('viseme', v => { values.lipEnabled = readU8(v) !== 0; });
-  take('displayBrightness', v => { values.displayBrightness = clamp(readU8(v), 0, 100); });
-  take('hornLedBrightness', v => { values.horn = clamp(readU8(v), 0, 100); });
-  take('cheekPanelBrightness', v => { values.cheek = fromFirmware255(readU8(v)); });
-  take('cheekBgColor', v => { values.cheekColor = decodeColor(v); });
-  take('cheekFadeColor', v => { values.sparkle = decodeColor(v); });
-  take('displayColorMode', v => { const effect = EFFECTS[readU8(v)]; if (effect) values.effect = effect; });
-  take('displayEffectColor1', v => { values.led = decodeColor(v); });
-  take('displayEffectColor2', v => { values.led2 = decodeColor(v); });
-  take('displayEffectOption1', v => { values.thickness = clamp(fromFirmware255(readU8(v)), 1, 100); });
-  take('displayEffectOption2', v => { values.speed = fromFirmware255(readU8(v)); });
-  take('displayEffectOption3', v => { values.direction = readU8(v) ? 'Reverse' : 'Forward'; });
   take('motionEnableFlags', v => { Object.assign(values, decodeMotionFlags(v)); });
   take('tapSensitivity', v => { values.tapSensitivity = clamp(readU8(v), 0, 100); });
   take('glitchIntensity', v => { values.glitchIntensity = clamp(readU8(v), 0, 100); });
@@ -153,13 +161,26 @@ export function decodeRead(raw: Partial<Record<CharacteristicName, DataView>>): 
     if (response) values.response = response;
   });
   take('visemeScales', v => { decodeVisemeScales(v).forEach((n, i) => { values[VISEMES[i]!] = scaleFromWire(n); }); });
+  take('faceState', v => { const r = decodeFaceState(v); result.eyeState = r.eye; result.mouthState = r.mouth; });
+  take('displayEffect', v => {
+    const r = decodeDisplayEffect(v);
+    const effect = EFFECTS[r.mode];
+    if (effect) values.effect = effect;
+    values.led = hexFromRgb(r.color1);
+    values.led2 = hexFromRgb(r.color2);
+    values.thickness = clamp(fromFirmware255(r.thickness), 1, 100);
+    values.speed = fromFirmware255(r.speed);
+    values.direction = r.direction ? 'Reverse' : 'Forward';
+  });
+  take('lighting', v => {
+    const r = decodeLighting(v);
+    Object.assign(values, { displayBrightness: r.display, horn: r.horn, cheek: r.cheek, cheekColor: hexFromRgb(r.cheekBg), sparkle: hexFromRgb(r.cheekFade) });
+  });
   return result;
 }
 
-/** Characteristics read for the settings, in the root controller's order (readFaceState, readSettingsState, viseme client). */
+/** Characteristics read for the settings: the root controller's order, with the grouped records in place of what they group. */
 export const READ_ORDER: readonly CharacteristicName[] = [
-  'eyeState', 'viseme', 'mouthState', 'slotMachineEnable',
-  'displayBrightness', 'hornLedBrightness', 'cheekPanelBrightness', 'cheekBgColor', 'cheekFadeColor', 'displayColorMode',
-  'displayEffectColor1', 'displayEffectColor2', 'displayEffectOption1', 'displayEffectOption2', 'displayEffectOption3',
+  'faceState', 'viseme', 'slotMachineEnable', 'lighting', 'displayEffect',
   'motionEnableFlags', 'tapSensitivity', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
 ];

@@ -74,7 +74,7 @@ Flags: `connected`, `paired`, `connecting`, `loading`, `restarting`, `busy`, `wr
 
 | Event | Sequence (ms) |
 | --- | --- |
-| Pairing run (cumulative from tap) | 0 → 30% "Searching..." · 1500 log `device: KMMX V4` · 1700 → 50% "Connecting..." · 2600 → 65% "Loading..." · 3300 → 75% "Syncing..." · 3800 log `read  25 characteristics` · 4000 → 90% "Reading..." · 4700 → 100% "Connected!" |
+| Pairing run (cumulative from tap) | 0 → 30% "Searching..." · 1500 log `device: KMMX V4` · 1700 → 50% "Connecting..." · 2600 → 65% "Loading..." · 3300 → 75% "Syncing..." · 3800 log `read  15 characteristics` · 4000 → 90% "Reading..." · 4700 → 100% "Connected!" |
 | Splash handoff (from 100%) | `finishConnect()` at 0 · `.flying` at 500 (info fades .25 s, dots fly 700 ms) · `.fading` + panel boot at 1200 (opacity .4 s) · splash hidden, `.wrap` not inert, focus `#main` at 1600. Reduced motion: `leaveSplash()` after 600 |
 | Continue offline | `.wrap` not inert, panel boot, splash dissolves out (300 × .75 = 225), hidden, focus `#main` |
 | `finishConnect` | connected + paired, loading true, busy/error cleared, vibrate success; loading false after 700 |
@@ -169,25 +169,25 @@ Every card with a reset button restores the listed keys to defaults (reset is a 
 
 ### Controls
 
-| id | Label | Min | Max | Step | Default | Unit |
-| --- | --- | --- | --- | --- | --- | --- |
-| displayBrightness | Face brightness | 0 | 100 | 1 | 80 | % |
-| horn | Horn brightness | 0 | 100 | 1 | 15 | % |
-| cheek | Cheek brightness | 0 | 100 | 1 | 15 | % |
-| faceEye | Eyes | 50 | 200 | 5 | 100 | % |
-| faceMouth | Mouth | 50 | 200 | 5 | 100 | % |
-| faceNose | Nose | 50 | 200 | 5 | 100 | % |
-| thickness | Thickness | 1 | 100 | 1 | 50 | % |
-| speed | Speed | 0 | 100 | 1 | 50 | % |
-| gate | Noise gate | 0 | 10000 | 1 | 700 | (none) |
-| size | Mouth size | 0.25 | 4 | 0.05 | 1 | × |
-| AH / EE / OH / OO / TH | (aria) `<name> sensitivity` | 0 | 5 | 0.01 | 3.5 / 1.3 / 1.5 / 1.1 / 1 | × |
-| tapSensitivity | Tap sensitivity | 0 | 100 | 1 | 50 | % |
-| glitchIntensity | Automatic glitch intensity | 0 | 100 | 1 | 50 | % |
-| glitchStrength | Manual effect strength | 0 | 100 | 1 | 50 | % |
-| fan | Fan speed | 0 | 100 | 1 | 35 | % |
+| id | Label | Min | Max | Step | Default | Unit | Curve mid |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| displayBrightness | Face brightness | 0 | 100 | 1 | 80 | % | 25 |
+| horn | Horn brightness | 0 | 100 | 1 | 15 | % | 25 |
+| cheek | Cheek brightness | 0 | 100 | 1 | 15 | % | 25 |
+| faceEye | Eyes | 50 | 200 | 5 | 100 | % | (linear) |
+| faceMouth | Mouth | 50 | 200 | 5 | 100 | % | (linear) |
+| faceNose | Nose | 50 | 200 | 5 | 100 | % | (linear) |
+| thickness | Thickness | 1 | 100 | 1 | 50 | % | (linear) |
+| speed | Speed | 0 | 100 | 1 | 50 | % | (linear) |
+| gate | Noise gate | 0 | 10000 | 1 | 700 | (none) | 500 |
+| size | Mouth size | 0.25 | 4 | 0.05 | 1 | × | 1 |
+| AH / EE / OH / OO / TH | (aria) `<name> sensitivity` | 0 | 5 | 0.01 | 3.5 / 1.3 / 1.5 / 1.1 / 1 | × | 1 |
+| tapSensitivity | Tap sensitivity | 0 | 100 | 1 | 50 | % | (linear) |
+| glitchIntensity | Automatic glitch intensity | 0 | 100 | 1 | 50 | % | (linear) |
+| glitchStrength | Manual effect strength | 0 | 100 | 1 | 50 | % | (linear) |
+| fan | Fan speed | 0 | 100 | 1 | 35 | % | (linear) |
 
-Output text: `×` values with 2 decimals, others the value plus unit. Slider fill `--lit` = 100·(v−min)/(max−min) %.
+Output text: `×` values with 2 decimals, others the value plus unit. Curved sliders (a Curve mid): the value at track position t (0–1) is min + (max−min)·(rᵗ−1)/(r−1) with r = ((max−mid)/(mid−min))², so mid sits at the middle and small values get more of the track (Mouth size: an exact log scale). The input runs over 1000 track positions and reports the value through aria-valuenow/aria-valuetext; arrows step the value by Step, Page Up/Down move a tenth of the track, Home/End go to min/max. Linear sliders: t = (v−min)/(max−min). Slider fill `--lit` = 100·t %.
 
 | id | Kind | Values | Default |
 | --- | --- | --- | --- |
@@ -233,7 +233,7 @@ Power switch toggles 0 ↔ last non-zero speed. Big readout `NN%`/Off; label "<P
 - Stats: Device name `KMMX V4`, Connection (status text).
 - Device ID `kQ3x9FpZ7LmA2bWc1dE4gH==`: "—" until paired; last 6 chars uppercase, tap toggles full ("Tap to show the full ID" / "Tap to shorten"; before pairing "Connect once to read it").
 - Firmware commit `a1b2c3d4e5f6-dirty` while connected, else "—". Easter egg: 7 taps; from tap 3 shows "N taps to go" with dot progress; at 7 "Signed by the maker" and the maker note.
-- Bluetooth details (`<details>`, +/−): every readable characteristic the suit has, as it last sent it (`src/device/raw.ts`): name, UUID (`· notify` for streamed ones), the value decoded in the firmware's units (cheek brightness and effect options 0–255 as sent, scores 0–255, FPS as measured of target, orientation status and angles, full viseme status, settings and scale factors) and the bytes in hex. A value the panel wrote and hasn't read back says "sent by the panel, Refresh reads it back". Bytes that don't fit the layout show "Unexpected N bytes". The list updates every 500 ms while open; offline it says "Connect to read the suit." Write-only commands (Reboot, Glitch trigger, Spin, Recenter) are not listed. Real V4 suit: 27 rows; demo: 25 (no viseme status or scores). Refresh (disabled offline) reads every setting again → "Values refreshed at <locale time>".
+- Bluetooth details (`<details>`, +/−): every readable characteristic the suit has, as it last sent it (`src/device/raw.ts`): name (with the field order for records, e.g. "Face sizes (eye, mouth, nose)"), UUID (`· notify` for streamed ones), the value's meaning in the firmware's units, and the bytes in hex as sent. Values are short: a number as sent (brightness 0–100, effect options 0–255), a name for an enum (`On`, `Spiral`, `Inverted`; an unknown index shows the number), `#RRGGBB`, fields joined with ` · ` (scores and scale factors in AH EE OH OO TH order, FPS `measured / target`, orientation `pitch° roll°` or `Unavailable` / `Unsupported`). Viseme status shows gate, shape, opening/60 and RMS, then only what needs attention (`Applying`, mic errors, `Invalid`, `Audio error`). A value the panel wrote and hasn't read back says "sent, not read back". Bytes that don't fit the layout show "Unexpected N bytes"; an unknown record version shows "Unknown version N". The list updates every 500 ms while open; offline it says "Connect to read the suit." Write-only commands (Reboot, Glitch trigger, Spin, Recenter) are not listed. Real V4 suit on firmware 3.0: 17 rows (Face state, Lighting and Display effect carry the face, brightness and effect); demo: 15 (no viseme status or scores). Refresh (disabled offline) reads every setting again → "Values refreshed at <locale time>".
 
 ## Demo controls (`#info` › Simulate)
 

@@ -12,25 +12,12 @@ export const ADVERTISED_NAME = 'KMMX-Fursuit';
 
 /** Every characteristic the root controller discovers (src/config/ble-config.js). */
 export const UUIDS = {
-  eyeState: '49a36bb2-1c66-4e5c-8ff3-28e55a64beb3',
-  displayBrightness: '9fdfd124-966b-44f7-8331-778c4d1512fc',
   viseme: '493d06f3-0fa0-4a90-88f1-ebaed0da9b80',
-  mouthState: 'f6a7b8c9-d0e1-4f5a-b1c2-3d4e5f6a7b8c',
-  hornLedBrightness: 'a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d',
-  cheekPanelBrightness: 'b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e',
-  cheekBgColor: 'c3d4e5f6-a7b8-4c5d-9e0f-1a2b3c4d5e6f',
-  cheekFadeColor: 'd4e5f6a7-b8c9-4d5e-9f0a-1b2c3d4e5f6a',
   reboot: 'e5f6a7b8-c9d0-4e5f-a0b1-2c3d4e5f6a7b',
   firmwareCommit: 'b9725d09-7546-4e0b-9b91-486e25012a02',
   slotMachineEnable: 'a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f5',
   slotMachineSpin: 'b9725d0a-7546-4e0b-9b91-486e25012a02',
   orientationRecenter: 'b9725d0b-7546-4e0b-9b91-486e25012a02',
-  displayColorMode: 'f5a6b7c8-d9e0-4f5a-b0c1-2d3e4f5a6b7c',
-  displayEffectColor1: 'a6b7c8d9-e0f1-4a5b-c1d2-3e4f5a6b7c8d',
-  displayEffectColor2: 'b7c8d9e0-f1a2-4b5c-d2e3-4f5a6b7c8d9e',
-  displayEffectOption1: 'c7d8e9f0-a1b2-4c5d-e2f3-4a5b6c7d8e9f',
-  displayEffectOption2: 'e7f8a9b0-c1d2-4e5f-a2b3-4c5d6e7f8a9b',
-  displayEffectOption3: 'f7a8b9c0-d1e2-4f5a-b2c3-4d5e6f7a8b9c',
   glitchTrigger: 'a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f1',
   motionEnableFlags: 'a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f2',
   tapSensitivity: 'a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f3',
@@ -43,20 +30,26 @@ export const UUIDS = {
   visemeStatus: 'b9725d03-7546-4e0b-9b91-486e25012a02',
   orientation: 'b9725d04-7546-4e0b-9b91-486e25012a02',
   displayFps: 'b9725d07-7546-4e0b-9b91-486e25012a02',
+  // Grouped records (BLE_INTERFACE.md › Grouped records). Firmware 3.0 removed the 13 characteristics they
+  // group (eye and mouth state, the brightnesses, cheek colours, colour mode, effect colours and options).
+  displayEffect: 'b9725d0c-7546-4e0b-9b91-486e25012a02',
+  lighting: 'b9725d0d-7546-4e0b-9b91-486e25012a02',
+  faceState: 'b9725d0e-7546-4e0b-9b91-486e25012a02',
 } as const;
 
 export type CharacteristicName = keyof typeof UUIDS;
 export const CHARACTERISTICS = Object.keys(UUIDS) as CharacteristicName[];
 
 /**
- * Pairing fails without these (src/core/ble.js marks them required). Note: the root list also marks
- * displayBrightness required, although its own UI never writes it.
+ * Pairing fails without these. The grouped records carry the face, lighting and effect: firmware before 3.0
+ * lacks them and cannot be used with this panel.
  */
-export const REQUIRED: readonly CharacteristicName[] = [
-  'eyeState', 'displayBrightness', 'viseme', 'mouthState', 'hornLedBrightness', 'cheekPanelBrightness', 'cheekBgColor', 'cheekFadeColor', 'reboot',
-];
+export const REQUIRED: readonly CharacteristicName[] = ['faceState', 'lighting', 'displayEffect', 'viseme', 'reboot'];
+/** Required characteristics that only firmware 3.0 has: missing, they mean the firmware needs updating. */
+export const RECORD_NAMES: readonly CharacteristicName[] = ['faceState', 'lighting', 'displayEffect'];
 /** Optional characteristics whose absence is expected and not "outdated firmware" (src/core/ble.js). */
 export const HARDWARE_OPTIONAL: readonly CharacteristicName[] = ['fanSpeed', 'firmwareCommit'];
+
 
 // ---- Plain values -------------------------------------------------------------------------------
 
@@ -69,7 +62,7 @@ export function readU8(view: DataView): number {
   return view.getUint8(0);
 }
 
-/** 0–100 in the panel, 0–255 on the suit (cheek brightness, effect thickness and speed). */
+/** 0–100 in the panel, 0–255 on the suit (effect thickness and speed in Display effect). */
 export const toFirmware255 = (percent: number) => Math.round(Math.max(0, Math.min(100, percent)) * 255 / 100);
 export const fromFirmware255 = (value: number) => Math.round(value * 100 / 255);
 
@@ -108,6 +101,69 @@ export function decodeFaceSizes(view: DataView): [number, number, number] | null
   if (view.byteLength !== 3) return null;
   return [view.getUint8(0), view.getUint8(1), view.getUint8(2)];
 }
+
+// ---- Grouped records v1 (BLE_INTERFACE.md › Grouped records) -------------------------------------
+// Byte 0 is the version, exactly 1. Every field is one byte; colours are [R, G, B].
+
+type Rgb = readonly [number, number, number];
+const isByte = (n: number, max = 255) => Number.isInteger(n) && n >= 0 && n <= max;
+const rgbOf = (view: DataView, at: number): [number, number, number] => [view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2)];
+const checkRecord = (view: DataView, length: number) => {
+  if (view.byteLength !== length || view.getUint8(0) !== 1) throw new Error('Invalid record');
+};
+
+/** Display effect: colour mode, two colours, thickness and speed (0–255) and direction (0 normal, 1 inverted). */
+export interface DisplayEffectRecord { mode: number; color1: Rgb; color2: Rgb; thickness: number; speed: number; direction: 0 | 1 }
+
+export function encodeDisplayEffect(r: DisplayEffectRecord): Uint8Array<ArrayBuffer> {
+  const fields = [r.mode, ...r.color1, ...r.color2, r.thickness, r.speed];
+  if (!fields.every(n => isByte(n)) || (r.direction !== 0 && r.direction !== 1)) throw new Error('Invalid display effect');
+  return Uint8Array.of(1, ...fields, r.direction);
+}
+
+export function decodeDisplayEffect(view: DataView): DisplayEffectRecord {
+  checkRecord(view, 11);
+  const direction = view.getUint8(10);
+  if (direction > 1) throw new Error('Invalid display effect');
+  return { mode: view.getUint8(1), color1: rgbOf(view, 2), color2: rgbOf(view, 5), thickness: view.getUint8(8), speed: view.getUint8(9), direction: direction as 0 | 1 };
+}
+
+/** Lighting: display, horn and cheek brightness (all 0–100 here) and the two cheek colours. */
+export interface LightingRecord { display: number; horn: number; cheek: number; cheekBg: Rgb; cheekFade: Rgb }
+
+export function encodeLighting(r: LightingRecord): Uint8Array<ArrayBuffer> {
+  if (![r.display, r.horn, r.cheek].every(n => isByte(n, 100)) || ![...r.cheekBg, ...r.cheekFade].every(n => isByte(n))) throw new Error('Invalid lighting');
+  return Uint8Array.of(1, r.display, r.horn, r.cheek, ...r.cheekBg, ...r.cheekFade);
+}
+
+/**
+ * Brightness is percent of full (firmware 3.0 scales it). A value above 100 is clamped rather than rejected:
+ * losing the whole record over one field would leave the panel's lighting unread.
+ */
+export function decodeLighting(view: DataView): LightingRecord {
+  checkRecord(view, 10);
+  const pct = (at: number) => Math.min(100, view.getUint8(at));
+  return { display: pct(1), horn: pct(2), cheek: pct(3), cheekBg: rgbOf(view, 4), cheekFade: rgbOf(view, 7) };
+}
+
+/** Face state: eye and mouth state, as Eye State and Mouth State. */
+export interface FaceStateRecord { eye: number; mouth: number }
+
+export function encodeFaceState(r: FaceStateRecord): Uint8Array<ArrayBuffer> {
+  if (!isByte(r.eye) || !isByte(r.mouth)) throw new Error('Invalid face state');
+  return Uint8Array.of(1, r.eye, r.mouth);
+}
+
+export function decodeFaceState(view: DataView): FaceStateRecord {
+  checkRecord(view, 3);
+  return { eye: view.getUint8(1), mouth: view.getUint8(2) };
+}
+
+export const rgbFromHex = (hex: string): [number, number, number] => [...encodeColor(hex)] as [number, number, number];
+export const hexFromRgb = (rgb: Rgb) => '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('');
+
+/** Two values the same bytes (a record readback against what was written). */
+export const sameBytes = (a: Uint8Array | DataView, b: Uint8Array | DataView) => hex(a) === hex(b);
 
 // ---- Firmware commit (UTF-8, 12 hex digits, optional -dirty) -------------------------------------
 

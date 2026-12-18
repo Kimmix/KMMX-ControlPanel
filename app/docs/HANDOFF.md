@@ -231,7 +231,7 @@ Branch `pwa-ble` (from `pwa-app`). The panel drives a real KMMX controller over 
 
 - `src/device/protocol.ts`: UUIDs (from `src/config/ble-config.js`), required/optional characteristics (from `src/core/ble.js`), pure encoders and decoders.
 - `src/device/settingsCodec.ts`: `planWrites(change, known)` turns each `DeviceWrite` into GATT writes; `decodeRead(raw)` turns a settings read into panel values; `READ_ORDER` follows the root's `readFaceState` / `readSettingsState`.
-- `src/device/bluetooth.ts`: `pair()` emits "Searching..." and calls `requestDevice({ filters: [{ services: [SERVICE] }] })` synchronously inside the Connect tap; then `gatt.connect()` (2 retries with 500 ms / 1 s backoff on a dropped link, 200 ms settle), `getPrimaryService`, discovery of 29 characteristics (9 required), notifications for Display FPS, Orientation, Viseme status and Viseme scores (listener attached before `startNotifications` and the first read), firmware commit, then `connected` and a full settings read (`settings-read` with the values). One GATT operation in flight with a 50 ms gap (`BLECharacteristicManager`); queued operations are dropped on disconnect. Writes report one `write-result` when the queue drains (busy / failure notice UX unchanged). `connect()` (Reconnect) reuses the in-memory device, else `getDevices()`, else the chooser; a remembered device that cannot be reached makes the next Reconnect open the chooser. `restart()` writes `reboot = 01`, waits 3 s and reconnects (up to 6 tries, 2.5 s apart). An unexpected `gattserverdisconnected` emits `disconnected: lost`, which opens Device disconnected. `dispose()` removes every listener and closes the link.
+- `src/device/bluetooth.ts`: `pair()` emits "Searching..." and calls `requestDevice({ filters: [{ services: [SERVICE] }] })` synchronously inside the Connect tap; then `gatt.connect()` (2 retries with 500 ms / 1 s backoff on a dropped link, 200 ms settle), `getPrimaryService`, discovery of 21 characteristics (5 required), notifications for Display FPS, Orientation, Viseme status and Viseme scores (listener attached before `startNotifications` and the first read), firmware commit, then `connected` and a full settings read (`settings-read` with the values). One GATT operation in flight with a 50 ms gap (`BLECharacteristicManager`); queued operations are dropped on disconnect. Writes report one `write-result` when the queue drains (busy / failure notice UX unchanged). `connect()` (Reconnect) reuses the in-memory device, else `getDevices()`, else the chooser; a remembered device that cannot be reached makes the next Reconnect open the chooser. `restart()` writes `reboot = 01`, waits 3 s and reconnects (up to 6 tries, 2.5 s apart). An unexpected `gattserverdisconnected` emits `disconnected: lost`, which opens Device disconnected. `dispose()` removes every listener and closes the link.
 - `src/state/session.ts`: read values replace the mockup defaults (not saved: the noise gate preference is only written by a user commit); device name (`KMMX V4` / `KMMX V2` from the fan characteristic, `KMMX` before pairing), id and firmware commit come from the device; orientation is the live reading as the suit reports it (Recenter is a firmware command, the panel never offsets it), `ready: false` shows "—"; lip-sync scores and microphone level come from the suit for a real device; mic faults change the Lip sync status text.
 - Views never call Bluetooth or microphone APIs.
 
@@ -243,15 +243,10 @@ The root controller never calls `getUserMedia`: the firmware analyses its **own*
 
 | Characteristic | Read | Write | Notify | Panel control |
 | --- | --- | --- | --- | --- |
-| Eye state / Mouth state | ✓ | ✓ u8 index | | Library |
+| Face state | ✓ | ✓ 3 bytes, read back | | Library |
 | Viseme | ✓ | ✓ 0/1 | | Lip sync switch |
-| Display brightness | ✓ | ✓ 0–100 | | Face brightness, Brightness tile |
-| Horn brightness | ✓ | ✓ 0–100 | | Horn brightness |
-| Cheek brightness | ✓ | ✓ 0–255 (= % × 2.55) | | Cheek brightness |
-| Cheek background / fade colour | ✓ | ✓ RGB | | Cheek colour, Sparkle colour |
-| Display colour mode | ✓ | ✓ 0–5 | | Effect |
-| Effect colour 1 / 2 | ✓ | ✓ RGB | | Face colours, palettes |
-| Effect option 1 / 2 / 3 | ✓ | ✓ 0–255, 0–255, 0/1 | | Thickness, Speed, Direction |
+| Lighting | ✓ | ✓ 10 bytes, brightness 0–100, read back | | Face, horn and cheek brightness, cheek colours |
+| Display effect | ✓ | ✓ 11 bytes, thickness and speed 0–255, read back | | Effect, colours, thickness, speed, direction |
 | Motion enable flags | ✓ | ✓ bits 0–4 | | Gestures, Boop / Gestures tiles |
 | Tap sensitivity / Glitch intensity | ✓ | ✓ 0–100 | | Sliders |
 | Glitch trigger | | ✓ 0–100 (Manual effect strength) | | Glitch tile, Trigger glitch |
@@ -267,6 +262,8 @@ The root controller never calls `getUserMedia`: the firmware analyses its **own*
 | Firmware commit | ✓ | | | Device information |
 | Reboot | | ✓ 01 | | Restart |
 
+**Grouped records (firmware 3.0).** Face state, Lighting and Display effect carry the face, brightness and effect; firmware 3.0 removed the 13 characteristics they replaced, and the panel requires the records (older firmware fails pairing with "Update the suit's firmware to 3.0 to use this panel."). A change to any field writes the whole record, built from what the panel knows, then reads it back and compares (the firmware rejects a whole record with any field out of range). Connecting reads 12 settings characteristics. All three Lighting brightnesses are percent of the hardware's full brightness (firmware 3.0 scales display and cheek to their 0–255 drive level); before 3.0 the panel's display percent went out as the raw level, so 100% was only 100/255. A brightness above 100 in a read is clamped to 100 rather than dropping the record.
+
 **Spin** and **Recenter** are write-only firmware commands (`b9725d0a`, `b9725d0b`, one non-zero byte; firmware 2.3). Older firmware lacks them: the write fails with "not supported by this firmware" and the outdated-firmware notice shows. No characteristic exists for **Blink** or **Hearts** (preview only, the write reports success). **Manual effect strength** is the Glitch trigger's value, not a stored setting.
 
 ### BLE_INTERFACE.md vs the root code (root code followed)
@@ -274,7 +271,7 @@ The root controller never calls `getUserMedia`: the firmware analyses its **own*
 1. Viseme settings: the spec gives default threshold 700 and range 50–10000, but its "default golden bytes" `02 00 00 50 41 …` encode threshold **13**, and "every reboot restores threshold 13". The root (`viseme.js`, commit "Update noise rejection threshold range") rejects anything below 50 and its tests use 700. Firmware 2.3 widened the range to 0–10000 and the panel follows it; the spec text now says 700.
 2. Characteristic count: the spec says V2 24 / V4 26; the root knows 29 (the spec's summary omits Viseme scales/scores, Firmware commit, Glitch trigger etc.), and the mockup showed 25. The panel logs the real count; Bluetooth details lists the 27 readable ones the suit has (V4), and the demo's 25.
 3. Required characteristics: the root requires Display brightness although its own UI never writes it; the panel does write it (Face brightness).
-4. Brightness scales: cheek brightness and effect options 1–2 are 0–255 on the wire (root sliders `max=255`); the spec only says "range depends". Horn and display brightness are 0–100.
+4. Brightness scales: effect options 1–2 are 0–255 on the wire (root sliders `max=255`); the spec only says "range depends". Display, horn and cheek brightness are 0–100: the firmware clamps cheek to 0–100 (`setCheekBrightness`, since firmware commit 500fc96), so the root's 0–255 cheek slider, which the panel copied until 2.4, turned anything from 40% up into full brightness.
 5. Outdated-firmware notice: the root counts a missing Face sizes characteristic on V2 boards as outdated firmware; the spec lists Face sizes as V4-only, so the panel does not warn about it on a V2 (fan absent).
 6. The spec has no Blink or Hearts command (see above); Spin and Recenter arrived in spec 2.3.
 

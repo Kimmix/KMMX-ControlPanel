@@ -46,7 +46,7 @@ describe('pairing', () => {
     await settle();
     expect(types()).toEqual([
       'pairing-step:Searching...', 'pairing-log:device: KMMX-Fursuit', 'pairing-step:Connecting...', 'pairing-step:Loading...',
-      'pairing-step:Syncing...', 'pairing-log:read  31 characteristics', 'fps', 'orientation', 'viseme-scores', 'pairing-step:Reading...',
+      'pairing-step:Syncing...', 'pairing-log:read  21 characteristics', 'fps', 'orientation', 'viseme-scores', 'pairing-step:Reading...',
       'pairing-step:Connected!', 'info', 'capabilities', 'connected', 'settings-read',
       // No orientation packet for two seconds: the reading clears.
       'orientation',
@@ -86,7 +86,7 @@ describe('pairing', () => {
     setup({ v2: true });
     session.pair();
     await settle();
-    expect(types()).toContain('pairing-log:read  29 characteristics');
+    expect(types()).toContain('pairing-log:read  19 characteristics');
     expect(types()).not.toContain('notice');
     expect(session.deviceName).toBe('KMMX V2');
     expect(session.capabilities.value).toEqual({ fan: false, faceSize: false });
@@ -104,7 +104,7 @@ describe('writes', () => {
     session.selectExpression('eyes', 'Angry');
     expect(session.connection.value.busy).toBe(true);
     await settle();
-    expect(fake.state.writes).toEqual([['eyeState', '04']]);
+    expect(fake.state.writes).toEqual([['faceState', '01 04 03']]);
     expect(session.connection.value).toMatchObject({ busy: false, writeError: false });
   });
 
@@ -126,14 +126,14 @@ describe('writes', () => {
     expect(fake.state.writes).toEqual([
       ['viseme', '00'],
       ['slotMachineEnable', '01'],
-      ['displayColorMode', '04'],
-      ['displayEffectOption3', '01'],
+      // Effect and direction: one Display effect record (the second change merged into the queued write).
+      ['displayEffect', '01 04 c0 f4 ff 42 76 ff 80 80 01'],
       ['faceSizes', '96 64 5a'],
       ['motionEnableFlags', '0d'],
       ['visemeSettings', '02 00 00 61 44 00 00 c0 3f 00'],
       ['visemeScales', '02 c8 00 82 00 96 00 6e 00 64 00'],
       ['fanSpeed', '64'],
-      ['displayBrightness', '50'],
+      ['lighting', '01 50 28 32 31 5b dc 69 ed ff'],
       ['glitchTrigger', '32'],
     ]);
     expect(fake.state.maxInFlight).toBe(1);
@@ -153,7 +153,7 @@ describe('writes', () => {
     for (let i = 0; i < 3; i++) { fake.state.release(); await vi.advanceTimersByTimeAsync(100); }
     await settle();
     // Sad was still waiting when Cry came, so only the latest eye is sent.
-    expect(fake.state.writes).toEqual([['eyeState', '08'], ['hornLedBrightness', '5a']]);
+    expect(fake.state.writes).toEqual([['faceState', '01 08 03'], ['lighting', '01 3c 5a 32 31 5b dc 69 ed ff']]);
     expect(fake.state.maxInFlight).toBe(1);
     expect(results()).toEqual([{ type: 'write-result', ok: true }]);
     expect(session.connection.value.busy).toBe(false);
@@ -173,7 +173,8 @@ describe('writes', () => {
     session.commitSetting('horn');
     for (let i = 0; i < 3; i++) { fake.state.release(); await vi.advanceTimersByTimeAsync(100); }
     await settle();
-    const horn = fake.state.writes.filter(([name]) => name === 'hornLedBrightness').map(([, hex]) => parseInt(hex, 16));
+    // Horn is byte 2 of the Lighting record.
+    const horn = fake.state.writes.filter(([name]) => name === 'lighting').map(([, hex]) => parseInt(hex.split(' ')[2]!, 16));
     expect(horn[0]).toBe(10);
     expect(horn.at(-1)).toBe(39);
     expect(horn.length).toBeLessThanOrEqual(4);
@@ -183,7 +184,7 @@ describe('writes', () => {
 
   test('a failed write shows the notice; the next change succeeds', async () => {
     await paired();
-    fake.state.failNextWrite = 'eyeState';
+    fake.state.failNextWrite = 'faceState';
     session.selectExpression('eyes', 'Smile');
     await settle();
     expect(session.connection.value.writeError).toBe(true);
@@ -192,7 +193,7 @@ describe('writes', () => {
     session.selectExpression('eyes', 'Neutral');
     await settle();
     expect(session.connection.value.writeError).toBe(false);
-    expect(fake.state.writes.at(-1)).toEqual(['eyeState', '00']);
+    expect(fake.state.writes.at(-1)).toEqual(['faceState', '01 00 03']);
   });
 
   test('lip-sync tuning is read back; a mismatch is a failure', async () => {
@@ -217,23 +218,70 @@ describe('writes', () => {
   });
 });
 
+describe('grouped records (firmware 3.0)', () => {
+  test('connecting reads 12 settings characteristics, the face, lighting and effect as one record each', async () => {
+    await paired();
+    const settingsReads = fake.state.reads.filter(name => !['displayFps', 'orientation', 'visemeStatus', 'visemeScores', 'firmwareCommit'].includes(name));
+    expect(settingsReads).toEqual([
+      'faceState', 'viseme', 'slotMachineEnable', 'lighting', 'displayEffect',
+      'motionEnableFlags', 'tapSensitivity', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
+    ]);
+  });
+
+  test('a change touching several fields of one record is one write, read back', async () => {
+    await paired();
+    session.changeSetting('cheek', 20);
+    session.changeSetting('effect', 'Dual spiral');
+    session.selectExpression('eyes', 'Neutral');
+    await settle();
+    expect(fake.state.writes).toEqual([
+      ['lighting', '01 3c 28 14 31 5b dc 69 ed ff'],
+      ['displayEffect', '01 04 c0 f4 ff 42 76 ff 80 80 00'],
+      ['faceState', '01 00 03'],
+    ]);
+    // Each record is read back once after its write.
+    expect(fake.state.reads.slice(-3)).toEqual(['lighting', 'displayEffect', 'faceState']);
+    expect(session.notice.value).toBeFalsy();
+  });
+
+  test('a record the firmware rejects is a failed write', async () => {
+    await paired();
+    fake.state.ignoreNextWrite = 'lighting';
+    session.changeSetting('horn', 90);
+    await settle();
+    expect(session.connection.value.writeError).toBe(true);
+    expect(session.notice.value).toBeTruthy();
+  });
+
+  test('firmware before 3.0 cannot pair: the splash says to update it', async () => {
+    setup({ noRecords: true });
+    session.pair();
+    await settle();
+    expect(session.pairingStage.value).toBe('idle');
+    expect(session.pairing.value.error).toBe("Update the suit's firmware to 3.0 to use this panel.");
+  });
+});
+
 describe('raw values (Bluetooth details)', () => {
   test('every readable characteristic keeps the bytes the suit sent; notifications replace them; a write is marked', async () => {
     await paired();
     const rows = () => bleRowViews(device.raw);
-    expect(rows()).toHaveLength(27);
+    expect(rows()).toHaveLength(17);
     const row = (label: string) => rows().find(r => r.label === label)!;
-    expect(row('Cheek panel brightness')).toMatchObject({ value: '128', bytes: '80', source: 'read' });
-    expect(row('Display FPS').value).toBe('58 of 60 fps');
-    expect(row('Viseme status').value).toMatch(/^v3 · gate closed · shape AH · opening 0\/60 · RMS 120 /);
+    expect(row('Lighting (display, horn, cheek, background, sparkle)')).toMatchObject({ value: '60 · 40 · 50 · #315BDC · #69EDFF', source: 'read' });
+    expect(row('Display FPS (measured / target)').value).toBe('58 / 60');
+    expect(row('Viseme status (gate, shape, opening, RMS)').value).toBe('Closed · AH · 0/60 · RMS 120');
     fake.state.notify('visemeScores', [255, 51, 0, 0, 0]);
-    expect(row('Viseme scores')).toMatchObject({ value: 'AH 255 · EE 51 · OH 0 · OO 0 · TH 0', source: 'notify' });
+    expect(row('Viseme scores (AH EE OH OO TH)')).toMatchObject({ value: '255 · 51 · 0 · 0 · 0', source: 'notify' });
+    // A plain write shows as sent until a read; a record is read back right after its write.
+    session.changeSetting('fan', 25);
     session.changeSetting('horn', 25);
     await settle();
-    expect(row('Horn brightness')).toMatchObject({ value: '25', source: 'write' });
+    expect(row('Fan speed')).toMatchObject({ value: '25', source: 'write' });
+    expect(row('Lighting (display, horn, cheek, background, sparkle)')).toMatchObject({ value: '60 · 25 · 50 · #315BDC · #69EDFF', source: 'read' });
     session.refresh();
     await settle();
-    expect(row('Horn brightness')).toMatchObject({ value: '25', source: 'read' });
+    expect(row('Fan speed')).toMatchObject({ value: '25', source: 'read' });
   });
 
   test('the bytes go with the link', async () => {
@@ -316,7 +364,7 @@ describe('link', () => {
     for (const name of ['displayFps', 'orientation', 'visemeStatus', 'visemeScores']) expect(fake.state.listenerCount(name)).toBe(1);
     session.selectExpression('eyes', 'Sad');
     await settle();
-    expect(fake.state.writes).toEqual([['eyeState', '05']]);
+    expect(fake.state.writes).toEqual([['faceState', '01 05 03']]);
   });
 
   test('after a page reload, Reconnect finds the permitted suit with getDevices (no chooser)', async () => {

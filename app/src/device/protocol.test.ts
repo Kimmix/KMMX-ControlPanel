@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  CHARACTERISTICS, decodeColor, decodeFaceSizes, decodeFirmwareCommit, decodeFps, decodeMotionFlags, decodeOrientation,
+  CHARACTERISTICS, decodeColor, decodeDisplayEffect, decodeFaceState, decodeLighting, encodeDisplayEffect, encodeFaceState, encodeLighting, decodeFaceSizes, decodeFirmwareCommit, decodeFps, decodeMotionFlags, decodeOrientation,
   decodeVisemeScales, decodeVisemeScores, decodeVisemeSettings, decodeVisemeStatus, encodeColor, encodeFaceSizes, encodeMotionFlags,
   encodeVisemeScales, encodeVisemeSettings, fromFirmware255, hex, modelName, REQUIRED, sameVisemeSettings, SERVICE_UUID, toFirmware255, UUIDS,
 } from './protocol';
@@ -16,16 +16,51 @@ const bytes = (data: Uint8Array) => [...data];
 describe('UUIDs', () => {
   test('match src/config/ble-config.js', () => {
     expect(SERVICE_UUID).toBe('c1449275-bf34-40ab-979d-e34a1fdbb129');
-    expect(UUIDS.eyeState).toBe('49a36bb2-1c66-4e5c-8ff3-28e55a64beb3');
+    expect(UUIDS.viseme).toBe('493d06f3-0fa0-4a90-88f1-ebaed0da9b80');
     expect(UUIDS.fanSpeed).toBe('f1f2f3f4-a1a2-4b1b-c1c2-d1d2d3d4d5f1');
     expect(UUIDS.faceSizes).toBe('b9725d08-7546-4e0b-9b91-486e25012a02');
     expect(UUIDS.slotMachineSpin).toBe('b9725d0a-7546-4e0b-9b91-486e25012a02');
     expect(UUIDS.orientationRecenter).toBe('b9725d0b-7546-4e0b-9b91-486e25012a02');
-    // 31 characteristics, all distinct, all lower-case 128-bit UUIDs.
-    expect(CHARACTERISTICS).toHaveLength(31);
-    expect(new Set(Object.values(UUIDS)).size).toBe(31);
+    expect(UUIDS.displayEffect).toBe('b9725d0c-7546-4e0b-9b91-486e25012a02');
+    expect(UUIDS.lighting).toBe('b9725d0d-7546-4e0b-9b91-486e25012a02');
+    expect(UUIDS.faceState).toBe('b9725d0e-7546-4e0b-9b91-486e25012a02');
+    // Firmware 3.0: 21 characteristics (the three grouped records replaced 13), all distinct, lower-case 128-bit UUIDs.
+    expect(CHARACTERISTICS).toHaveLength(21);
+    expect(new Set(Object.values(UUIDS)).size).toBe(21);
+    for (const removed of ['9fdfd124-966b-44f7-8331-778c4d1512fc', '49a36bb2-1c66-4e5c-8ff3-28e55a64beb3', 'b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e']) {
+      expect(Object.values(UUIDS)).not.toContain(removed);
+    }
     for (const uuid of Object.values(UUIDS)) expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-    expect(REQUIRED).toEqual(['eyeState', 'displayBrightness', 'viseme', 'mouthState', 'hornLedBrightness', 'cheekPanelBrightness', 'cheekBgColor', 'cheekFadeColor', 'reboot']);
+    expect(REQUIRED).toEqual(['faceState', 'lighting', 'displayEffect', 'viseme', 'reboot']);
+  });
+});
+
+describe('grouped records v1 (BLE_INTERFACE.md golden bytes)', () => {
+  const view = dv;
+
+  test('display effect: Spiral, #FF446C, #4276FF, 128, 200, inverted', () => {
+    const record = { mode: 1, color1: [0xff, 0x44, 0x6c], color2: [0x42, 0x76, 0xff], thickness: 128, speed: 200, direction: 1 } as const;
+    expect(hex(encodeDisplayEffect(record))).toBe('01 01 ff 44 6c 42 76 ff 80 c8 01');
+    expect(decodeDisplayEffect(view([1, 1, 0xff, 0x44, 0x6c, 0x42, 0x76, 0xff, 0x80, 0xc8, 1]))).toEqual(record);
+    expect(() => encodeDisplayEffect({ ...record, direction: 2 as 1 })).toThrow();
+    expect(() => decodeDisplayEffect(view([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2]))).toThrow();
+    expect(() => decodeDisplayEffect(view([2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]))).toThrow();
+  });
+
+  test('lighting: 80, 15, 15, #FF446C, #F9826C; above 100 cannot be written and reads as 100', () => {
+    const record = { display: 80, horn: 15, cheek: 15, cheekBg: [0xff, 0x44, 0x6c], cheekFade: [0xf9, 0x82, 0x6c] } as const;
+    expect(hex(encodeLighting(record))).toBe('01 50 0f 0f ff 44 6c f9 82 6c');
+    expect(decodeLighting(view([1, 0x50, 0x0f, 0x0f, 0xff, 0x44, 0x6c, 0xf9, 0x82, 0x6c]))).toEqual(record);
+    expect(() => encodeLighting({ ...record, cheek: 128 })).toThrow();
+    // An out-of-range brightness reads as 100, so the rest of the record still counts.
+    expect(decodeLighting(view([1, 255, 0, 0, 0, 0, 0, 0, 0, 0])).display).toBe(100);
+    expect(() => decodeLighting(view([1, 80, 15, 15, 0, 0, 0, 0, 0]))).toThrow();
+  });
+
+  test('face state: eye 2, mouth 3', () => {
+    expect(hex(encodeFaceState({ eye: 2, mouth: 3 }))).toBe('01 02 03');
+    expect(decodeFaceState(view([1, 2, 3]))).toEqual({ eye: 2, mouth: 3 });
+    expect(() => decodeFaceState(view([1, 2]))).toThrow();
   });
 });
 
@@ -36,7 +71,7 @@ describe('plain values', () => {
     expect(() => encodeColor('red')).toThrow();
     expect(() => decodeColor(dv([1, 2]))).toThrow();
   });
-  test('cheek, thickness and speed are 0–255 on the suit', () => {
+  test('thickness and speed are 0–255 on the suit', () => {
     expect([0, 15, 50, 100].map(toFirmware255)).toEqual([0, 38, 128, 255]);
     expect([0, 38, 128, 255].map(fromFirmware255)).toEqual([0, 15, 50, 100]);
   });
@@ -167,9 +202,11 @@ describe('panel writes (src/core/control.js encodings)', () => {
   const known = { ...SETTINGS_DEFAULTS.display, ...SETTINGS_DEFAULTS.lip, ...SETTINGS_DEFAULTS.motion, ...SETTINGS_DEFAULTS.cooling };
   const plan = (change: Parameters<typeof planWrites>[0], extra = {}) => planWrites(change, { ...known, ...extra }).map(op => [op.name, hex(op.bytes)]);
 
-  test('expressions, lip sync and slot machine are single bytes', () => {
-    expect(plan({ setting: 'eyeState', value: 2 })).toEqual([['eyeState', '02']]);
-    expect(plan({ setting: 'mouthState', value: 9 })).toEqual([['mouthState', '09']]);
+  test('eye and mouth go through Face state; lip sync and slot machine are single bytes', () => {
+    expect(plan({ setting: 'eyeState', value: 2 }, { mouthState: 4 })).toEqual([['faceState', '01 02 04']]);
+    expect(plan({ setting: 'mouthState', value: 9 }, { eyeState: 1 })).toEqual([['faceState', '01 01 09']]);
+    // Before the first read the other half is the neutral face.
+    expect(plan({ setting: 'eyeState', value: 5 })).toEqual([['faceState', '01 05 00']]);
     expect(plan({ setting: 'lipSync', value: false })).toEqual([['viseme', '00']]);
     expect(plan({ setting: 'slots', value: true })).toEqual([['slotMachineEnable', '01']]);
   });
@@ -180,16 +217,19 @@ describe('panel writes (src/core/control.js encodings)', () => {
     expect(plan({ setting: 'spin' })).toEqual([['slotMachineSpin', '01']]);
     expect(plan({ setting: 'recenter' })).toEqual([['orientationRecenter', '01']]);
   });
-  test('display settings', () => {
-    expect(plan({ setting: 'config', changes: { displayBrightness: 80 } })).toEqual([['displayBrightness', '50']]);
-    expect(plan({ setting: 'config', changes: { horn: 15 } })).toEqual([['hornLedBrightness', '0f']]);
-    expect(plan({ setting: 'config', changes: { cheek: 50 } })).toEqual([['cheekPanelBrightness', '80']]);
-    expect(plan({ setting: 'config', changes: { cheekColor: '#ff446c', sparkle: '#f9826c' } })).toEqual([['cheekBgColor', 'ff 44 6c'], ['cheekFadeColor', 'f9 82 6c']]);
-    expect(plan({ setting: 'config', changes: { led: '#ffa393', led2: '#ff2b5b', effect: 'Gradient' } }))
-      .toEqual([['displayEffectColor1', 'ff a3 93'], ['displayEffectColor2', 'ff 2b 5b'], ['displayColorMode', '00']]);
-    expect(plan({ setting: 'config', changes: { effect: 'Dual circle' } })).toEqual([['displayColorMode', '05']]);
-    expect(plan({ setting: 'config', changes: { thickness: 100, speed: 50, direction: 'Reverse' } }))
-      .toEqual([['displayEffectOption1', 'ff'], ['displayEffectOption2', '80'], ['displayEffectOption3', '01']]);
+  test('display settings: one Lighting or Display effect record, other fields from what is known', () => {
+    const lighting = { displayBrightness: 80, horn: 15, cheek: 15, cheekColor: '#ff446c', sparkle: '#f9826c' };
+    expect(plan({ setting: 'config', changes: { horn: 15 } }, lighting)).toEqual([['lighting', '01 50 0f 0f ff 44 6c f9 82 6c']]);
+    // Brightness is 0–100 in Lighting, cheek included.
+    expect(plan({ setting: 'config', changes: { cheek: 50 } }, { ...lighting, cheek: 50 })).toEqual([['lighting', '01 50 0f 32 ff 44 6c f9 82 6c']]);
+    const effect = { effect: 'Spiral', led: '#ff446c', led2: '#4276ff', thickness: 50, speed: 78, direction: 'Reverse' };
+    expect(plan({ setting: 'config', changes: { effect: 'Spiral' } }, effect)).toEqual([['displayEffect', '01 01 ff 44 6c 42 76 ff 80 c7 01']]);
+    // Several fields of one record: still one write. Thickness and speed are 0–255 in the record.
+    expect(plan({ setting: 'config', changes: { thickness: 100, speed: 50, direction: 'Forward' } }, { ...effect, thickness: 100, speed: 50, direction: 'Forward' }))
+      .toEqual([['displayEffect', '01 01 ff 44 6c 42 76 ff ff 80 00']]);
+    // A change touching both records and another characteristic writes each once.
+    expect(plan({ setting: 'config', changes: { horn: 20, effect: 'Plasma', fan: 50 } }).map(([name]) => name).sort()).toEqual(['displayEffect', 'fanSpeed', 'lighting']);
+    expect(planWrites({ setting: 'config', changes: { horn: 20 } }, known)[0]?.verify).toBe('record');
   });
   test('grouped records carry every field: face sizes, motion flags, viseme settings and scales', () => {
     expect(plan({ setting: 'config', changes: { faceMouth: 120 } }, { faceMouth: 120 })).toEqual([['faceSizes', '64 78 64']]);
@@ -212,11 +252,9 @@ describe('panel writes (src/core/control.js encodings)', () => {
 describe('settings read', () => {
   test('decodes every characteristic into panel values', () => {
     const raw = {
-      eyeState: dv([2]), mouthState: dv([4]), slotMachineEnable: dv([1]), viseme: dv([0]),
-      displayBrightness: dv([60]), hornLedBrightness: dv([40]), cheekPanelBrightness: dv([255]),
-      cheekBgColor: dv([0x31, 0x5b, 0xdc]), cheekFadeColor: dv([0x69, 0xed, 0xff]), displayColorMode: dv([4]),
-      displayEffectColor1: dv([0xc0, 0xf4, 0xff]), displayEffectColor2: dv([0x42, 0x76, 0xff]),
-      displayEffectOption1: dv([0]), displayEffectOption2: dv([128]), displayEffectOption3: dv([1]),
+      faceState: dv([1, 2, 4]), slotMachineEnable: dv([1]), viseme: dv([0]),
+      lighting: dv([1, 60, 40, 100, 0x31, 0x5b, 0xdc, 0x69, 0xed, 0xff]),
+      displayEffect: dv([1, 4, 0xc0, 0xf4, 0xff, 0x42, 0x76, 0xff, 0, 128, 1]),
       motionEnableFlags: dv([0x0f]), tapSensitivity: dv([20]), glitchIntensity: dv([90]), fanSpeed: dv([70]),
       faceSizes: dv([120, 90, 100]),
       visemeSettings: new DataView(encodeVisemeSettings({ threshold: 1234.4, gain: 1.5, response: 2 }).buffer),
@@ -232,12 +270,20 @@ describe('settings read', () => {
       },
     });
   });
-  test('skips missing and malformed values (V2: no fan, no face sizes, legacy scales)', () => {
-    const result = decodeRead({ eyeState: dv([1]), displayColorMode: dv([9]), faceSizes: dv([1, 2]), visemeScales: dv([35, 13, 15, 11, 10]) });
-    expect(result).toEqual({ eyeState: 1, faceSizes: false, values: {} });
+  test('skips missing and malformed values (V2: no fan, no face sizes, legacy scales; records with a wrong version or field)', () => {
+    const result = decodeRead({
+      faceState: dv([1, 1, 0]), displayEffect: dv([1, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0]), lighting: dv([2, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+      faceSizes: dv([1, 2]), visemeScales: dv([35, 13, 15, 11, 10]),
+    });
+    // An unknown effect mode keeps the panel's effect but takes the rest of the record.
+    expect(result).toMatchObject({ eyeState: 1, mouthState: 0, faceSizes: false });
+    expect(result.values).not.toHaveProperty('effect');
+    expect(result.values).not.toHaveProperty('horn');
   });
-  test('reads in the root controller order', () => {
-    expect(READ_ORDER.slice(0, 4)).toEqual(['eyeState', 'viseme', 'mouthState', 'slotMachineEnable']);
-    expect(new Set(READ_ORDER).size).toBe(READ_ORDER.length);
+  test('reads twelve characteristics, the records where the root read their parts', () => {
+    expect(READ_ORDER).toEqual([
+      'faceState', 'viseme', 'slotMachineEnable', 'lighting', 'displayEffect',
+      'motionEnableFlags', 'tapSensitivity', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
+    ]);
   });
 });

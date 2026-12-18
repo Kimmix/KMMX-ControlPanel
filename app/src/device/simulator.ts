@@ -1,7 +1,7 @@
 import { EXPRESSION_DEFAULTS, EYES, MOUTHS, ORIENTATION_SAMPLE, SETTINGS_DEFAULTS, type FlatSettings } from '../state/defaults';
 import type { CharacteristicName } from './protocol';
 import { type RawSource, type RawValue } from './raw';
-import { planWrites } from './settingsCodec';
+import { planWrites, type Known } from './settingsCodec';
 import type { Capabilities, Device, DeviceEvent, DeviceListener, DeviceWrite, PairingPercent, StreamMode, TelemetryStream } from './types';
 
 // A simulated KMMX V4 with the mockup's timings (docs/REFERENCE.md › Transitions and timers).
@@ -12,7 +12,7 @@ export const SIMULATED_DEVICE_NAME = 'KMMX V4';
 export const SIMULATED_DEVICE_ID = 'kQ3x9FpZ7LmA2bWc1dE4gH==';
 export const SIMULATED_FIRMWARE_COMMIT = 'a1b2c3d4e5f6-dirty';
 /** Characteristics read during pairing: the readable ones the simulator has bytes for (Bluetooth details). */
-export const CHARACTERISTIC_COUNT = 25;
+export const CHARACTERISTIC_COUNT = 15;
 /** The display refresh rate the simulated FPS aims for. */
 export const FPS_TARGET = 60;
 /** A write keeps the device busy this long, then reports its result. */
@@ -94,8 +94,8 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
   // Bluetooth details decodes the same layouts in demo mode. It starts from the panel defaults and
   // follows every accepted write.
   const raw = new Map<CharacteristicName, RawValue>();
-  let known: Partial<FlatSettings> = {};
-  let face = { eyeState: EYES.indexOf(EXPRESSION_DEFAULTS.eyes), mouthState: MOUTHS.indexOf(EXPRESSION_DEFAULTS.mouth), slots: false };
+  let known: Known = { eyeState: EYES.indexOf(EXPRESSION_DEFAULTS.eyes), mouthState: MOUTHS.indexOf(EXPRESSION_DEFAULTS.mouth) };
+  let slots = false;
   let pose = orientationBytes(ORIENTATION_SAMPLE.pitch, ORIENTATION_SAMPLE.roll);
   const keep = (name: CharacteristicName, bytes: Uint8Array, source: RawSource) => {
     if ((name === 'fanSpeed' && !capabilities.fan) || (name === 'faceSizes' && !capabilities.faceSize)) return;
@@ -106,21 +106,21 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
     const fps = raw.get('displayFps');
     raw.clear();
     const settings = { ...FLAT_DEFAULTS, ...known };
-    for (const op of planWrites({ setting: 'config', changes: settings }, settings)) keep(op.name, op.bytes, 'read');
-    keep('eyeState', Uint8Array.of(face.eyeState), 'read');
-    keep('mouthState', Uint8Array.of(face.mouthState), 'read');
-    keep('slotMachineEnable', Uint8Array.of(+face.slots), 'read');
+    const ops = [...planWrites({ setting: 'config', changes: settings }, settings), ...planWrites({ setting: 'eyeState', value: known.eyeState ?? 0 }, known)];
+    for (const op of ops) keep(op.name, op.bytes, 'read');
+    keep('slotMachineEnable', Uint8Array.of(+slots), 'read');
     keep('firmwareCommit', new TextEncoder().encode(SIMULATED_FIRMWARE_COMMIT), 'read');
     keep('orientation', pose, 'notify');
     if (fps) raw.set('displayFps', fps);
   }
   /** The bytes an accepted write leaves on the suit. */
   function applyWrite(change: DeviceWrite) {
-    if (change.setting === 'config') known = { ...known, ...change.changes as Partial<FlatSettings> };
+    if (change.setting === 'config') known = { ...known, ...change.changes as Known };
     if (change.setting === 'lipSync') known = { ...known, lipEnabled: change.value };
-    if (change.setting === 'eyeState' || change.setting === 'mouthState') face = { ...face, [change.setting]: change.value };
-    if (change.setting === 'slots') face = { ...face, slots: change.value };
-    for (const op of planWrites(change, known)) if (op.name !== 'glitchTrigger' && op.name !== 'slotMachineSpin' && op.name !== 'orientationRecenter') keep(op.name, op.bytes, 'write');
+    const ops = planWrites(change, known);
+    if (change.setting === 'eyeState' || change.setting === 'mouthState') known = { ...known, [change.setting]: change.value };
+    if (change.setting === 'slots') slots = change.value;
+    for (const op of ops) if (op.name !== 'glitchTrigger' && op.name !== 'slotMachineSpin' && op.name !== 'orientationRecenter') keep(op.name, op.bytes, 'write');
   }
 
   // FPS shape: 60 fps target, a rare dip to 36–48 fps for 6–19 samples, smoothed.

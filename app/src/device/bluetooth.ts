@@ -1,14 +1,13 @@
 import { createDebugLog, type DebugLog } from './debug';
 import {
   ADVERTISED_NAME, CHARACTERISTICS, decodeFirmwareCommit, decodeFps, decodeOrientation, decodeVisemeScales, decodeVisemeScores,
-  decodeVisemeSettings, decodeVisemeStatus, HARDWARE_OPTIONAL, hex, modelName, REQUIRED, sameVisemeSettings, SERVICE_UUID, UUIDS,
-  type CharacteristicName,
+  decodeVisemeSettings, decodeVisemeStatus, HARDWARE_OPTIONAL, hex, modelName, RECORD_NAMES, REQUIRED, sameBytes, sameVisemeSettings,
+  SERVICE_UUID, UUIDS, type CharacteristicName,
 } from './protocol';
 import { copyBytes, type RawSource, type RawValue } from './raw';
-import { decodeRead, planWrites, READ_ORDER, type WriteOp } from './settingsCodec';
+import { decodeRead, planWrites, READ_ORDER, type Known, type WriteOp } from './settingsCodec';
 import type { Capabilities, Device, DeviceEvent, DeviceListener, DeviceWrite, MicStatus, StreamMode, TelemetryStream } from './types';
 import type { BtBluetooth, BtCharacteristic, BtDevice, BtServer } from './webBluetooth';
-import type { FlatSettings } from '../state/defaults';
 
 // The Web Bluetooth adapter: a real KMMX controller behind the same Device interface as the simulator.
 // Behaviour follows the working root controller (src/core/ble.js, src/managers/ble-manager.js,
@@ -65,7 +64,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
   const stillSent: Record<TelemetryStream, boolean> = { 'lip-meter': false, 'mic-sample': false };
   const watched = new WeakSet<BtDevice>();
   /** Everything known about the suit's settings: the last read plus later writes (grouped records need it). */
-  let known: Partial<FlatSettings> = {};
+  let known: Known = {};
   let target: BtDevice | null = null;
   let generation = 0;
   let linked = false;
@@ -265,6 +264,8 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       try {
         chars.set(name, await service.getCharacteristic(UUIDS[name]));
       } catch (error) {
+        // Firmware before 3.0 has no grouped records: say so plainly instead of naming a characteristic.
+        if (RECORD_NAMES.includes(name)) throw new Error("Update the suit's firmware to 3.0 to use this panel.", { cause: error });
         if (REQUIRED.includes(name)) throw new Error('This suit lacks the ' + name + ' characteristic: ' + (error as Error).message, { cause: error });
         missing.push(name);
       }
@@ -309,6 +310,8 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     if (gen !== generation) return;
     const result = decodeRead(values);
     known = { ...known, ...result.values };
+    if (result.eyeState !== undefined) known.eyeState = result.eyeState;
+    if (result.mouthState !== undefined) known.mouthState = result.mouthState;
     if (capabilities.faceSize !== result.faceSizes) {
       capabilities.faceSize = result.faceSizes;
       emit({ type: 'capabilities', capabilities: { ...capabilities } });
@@ -369,6 +372,11 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       if (status && statusValue) keep('visemeStatus', status, statusValue, 'read');
       const result = statusValue ? decodeVisemeStatus(statusValue).result : 0;
       if (!sameVisemeSettings(actual, decodeVisemeSettings(view(op.bytes))) || result === 1) throw new Error('Settings were not applied.');
+    } else if (op.verify === 'record') {
+      // The firmware rejects a whole record when any field is out of range; only the readback tells.
+      const readback = await characteristic.readValue();
+      keep(op.name, characteristic, readback, 'read');
+      if (!sameBytes(readback, op.bytes)) throw new Error(op.name + ' was not applied.');
     } else if (op.verify === 'visemeScales') {
       const readback = await characteristic.readValue();
       keep(op.name, characteristic, readback, 'read');
@@ -469,11 +477,12 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
 
     write(change: DeviceWrite) {
       if (!linked) return;
-      if (change.setting === 'config') known = { ...known, ...change.changes as Partial<FlatSettings> };
+      if (change.setting === 'config') known = { ...known, ...change.changes as Known };
       if (change.setting === 'lipSync') known = { ...known, lipEnabled: change.value };
       let ops: WriteOp[];
       try {
         ops = planWrites(change, known);
+        if (change.setting === 'eyeState' || change.setting === 'mouthState') known = { ...known, [change.setting]: change.value };
       } catch (error) {
         log('write rejected:', (error as Error).message);
         pendingWrites++;

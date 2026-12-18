@@ -86,29 +86,34 @@ export interface RangeSpec {
   /** '%', '×' (shown with two decimals) or '' */
   unit: string;
   icon?: DotIconName;
+  /**
+   * Curved slider: the value at the middle of the track. Small values get more of the track (log-like),
+   * still reaching min at the left; with min > 0 it is an exact log scale when mid is the geometric mean.
+   */
+  mid?: number;
 }
 
 /** Slider ranges (docs/REFERENCE.md › Controls). */
 export const RANGES = {
-  displayBrightness: { label: 'Face brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'sun' },
-  horn: { label: 'Horn brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'horn' },
-  cheek: { label: 'Cheek brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'cheek' },
+  displayBrightness: { label: 'Face brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'sun', mid: 25 },
+  horn: { label: 'Horn brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'horn', mid: 25 },
+  cheek: { label: 'Cheek brightness', min: 0, max: 100, step: 1, unit: '%', icon: 'cheek', mid: 25 },
   faceEye: { label: 'Eyes', min: 50, max: 200, step: 5, unit: '%', icon: 'eye' },
   faceMouth: { label: 'Mouth', min: 50, max: 200, step: 5, unit: '%', icon: 'mouth' },
   faceNose: { label: 'Nose', min: 50, max: 200, step: 5, unit: '%', icon: 'nose' },
   thickness: { label: 'Thickness', min: 1, max: 100, step: 1, unit: '%', icon: 'thick' },
   speed: { label: 'Speed', min: 0, max: 100, step: 1, unit: '%', icon: 'speed' },
-  gate: { label: 'Noise gate', min: 0, max: 10000, step: 1, unit: '', icon: 'mic' },
-  size: { label: 'Mouth size', min: .25, max: 4, step: .05, unit: '×', icon: 'wave' },
+  gate: { label: 'Noise gate', min: 0, max: 10000, step: 1, unit: '', icon: 'mic', mid: 500 },
+  size: { label: 'Mouth size', min: .25, max: 4, step: .05, unit: '×', icon: 'wave', mid: 1 },
   tapSensitivity: { label: 'Tap sensitivity', min: 0, max: 100, step: 1, unit: '%', icon: 'sense' },
   glitchIntensity: { label: 'Automatic glitch intensity', min: 0, max: 100, step: 1, unit: '%', icon: 'bolt' },
   glitchStrength: { label: 'Manual effect strength', min: 0, max: 100, step: 1, unit: '%', icon: 'bolt' },
   fan: { label: 'Fan speed', min: 0, max: 100, step: 1, unit: '%', icon: 'fan' },
-  AH: { label: 'AH sensitivity', min: 0, max: 5, step: .01, unit: '×' },
-  EE: { label: 'EE sensitivity', min: 0, max: 5, step: .01, unit: '×' },
-  OH: { label: 'OH sensitivity', min: 0, max: 5, step: .01, unit: '×' },
-  OO: { label: 'OO sensitivity', min: 0, max: 5, step: .01, unit: '×' },
-  TH: { label: 'TH sensitivity', min: 0, max: 5, step: .01, unit: '×' },
+  AH: { label: 'AH sensitivity', min: 0, max: 5, step: .01, unit: '×', mid: 1 },
+  EE: { label: 'EE sensitivity', min: 0, max: 5, step: .01, unit: '×', mid: 1 },
+  OH: { label: 'OH sensitivity', min: 0, max: 5, step: .01, unit: '×', mid: 1 },
+  OO: { label: 'OO sensitivity', min: 0, max: 5, step: .01, unit: '×', mid: 1 },
+  TH: { label: 'TH sensitivity', min: 0, max: 5, step: .01, unit: '×', mid: 1 },
 } as const satisfies Record<string, RangeSpec>;
 export type RangeKey = keyof typeof RANGES;
 
@@ -118,10 +123,36 @@ export function formatRange(key: RangeKey, value: number): string {
   return (unit === '×' ? value.toFixed(2) : String(value)) + unit;
 }
 
-/** Slider fill: 100·(v − min)/(max − min) %. */
-export function rangeFill(key: RangeKey, value: number): string {
+/** Track positions of a slider's input (curved sliders): fine enough that every step near min is reachable by dragging. */
+export const TRACK_STEPS = 1000;
+
+/** The curve's growth: with r = ((max − mid)/(mid − min))², v = min + (max − min)·(rᵗ − 1)/(r − 1) puts mid at t = ½. */
+function curve(key: RangeKey): { min: number; max: number; r: number } | null {
+  const { min, max, mid } = RANGES[key] as RangeSpec;
+  if (mid === undefined) return null;
+  return { min, max, r: ((max - mid) / (mid - min)) ** 2 };
+}
+
+/** Where a value sits along the track, 0–1 (straight for linear sliders, log-like for curved ones). */
+export function rangePosition(key: RangeKey, value: number): number {
   const { min, max } = RANGES[key];
-  return 100 * (value - min) / (max - min) + '%';
+  const c = curve(key);
+  const t = c ? Math.log(1 + (value - min) * (c.r - 1) / (max - min)) / Math.log(c.r) : (value - min) / (max - min);
+  return Math.min(1, Math.max(0, t));
+}
+
+/** The value at a track position (0–1), rounded to the slider's step. */
+export function rangeValue(key: RangeKey, position: number): number {
+  const { min, max, step } = RANGES[key];
+  const c = curve(key);
+  const t = Math.min(1, Math.max(0, position));
+  const raw = c ? min + (max - min) * (c.r ** t - 1) / (c.r - 1) : min + t * (max - min);
+  return +Math.min(max, Math.max(min, min + Math.round((raw - min) / step) * step)).toFixed(6);
+}
+
+/** Slider fill: the value's track position, as a %. */
+export function rangeFill(key: RangeKey, value: number): string {
+  return 100 * rangePosition(key, value) + '%';
 }
 
 export const OPTION_ICONS: Partial<Record<string, DotIconName>> = {

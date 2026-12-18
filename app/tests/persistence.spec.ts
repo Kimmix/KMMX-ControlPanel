@@ -76,7 +76,7 @@ test('palette, layout and sensitivity survive a reload; connection, levels and n
   await lip.getByRole('slider', { name: 'Noise gate' }).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(lip.getByRole('slider', { name: 'Noise gate' })).toHaveValue('702');
+  await expect(lip.getByRole('slider', { name: 'Noise gate' })).toHaveAttribute('aria-valuenow', '702');
   await idle(page);
   expect(await historyLevel(page)).toBe(1);
 
@@ -104,7 +104,7 @@ test('palette, layout and sensitivity survive a reload; connection, levels and n
   await expect(display.getByRole('button', { name: 'Custom 1', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await expect(display.locator('#led')).toHaveValue('#ff446c');
   await page.locator('[data-category="lip"]').click();
-  await expect(lip.getByRole('slider', { name: 'Noise gate' })).toHaveValue('702');
+  await expect(lip.getByRole('slider', { name: 'Noise gate' })).toHaveAttribute('aria-valuenow', '702');
 
   // Back leaves Settings for the face page.
   await page.goBack();
@@ -141,7 +141,7 @@ test('invalid fields fall back alone', async ({ page }) => {
   await settingsButton(page).click();
   await expect(page.locator('#page-display').getByRole('button', { name: 'Custom 1', exact: true })).toBeVisible();
   await page.locator('[data-category="lip"]').click();
-  await expect(page.locator('#page-lip').getByRole('slider', { name: 'Noise gate' })).toHaveValue('700');
+  await expect(page.locator('#page-lip').getByRole('slider', { name: 'Noise gate' })).toHaveAttribute('aria-valuenow', '700');
 });
 
 test('blocked storage: the app starts with defaults and keeps changes in memory', async ({ page }) => {

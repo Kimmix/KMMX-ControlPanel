@@ -16,6 +16,8 @@ export interface FakeBluetoothOptions {
   permitted?: boolean;
   /** requestDevice rejects as if the chooser was cancelled. */
   cancelChooser?: boolean;
+  /** Firmware before 3.0: no grouped records (Display effect, Lighting, Face state), so this panel cannot pair. */
+  noRecords?: boolean;
 }
 
 export interface FakeBluetoothState {
@@ -56,16 +58,24 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
   const v2 = !!options.v2;
   // Values differ from the mockup defaults, so a test can see that reads replace them.
   const values: Record<string, number[]> = {
-    eyeState: [2], displayBrightness: [60], viseme: [1], mouthState: [3], hornLedBrightness: [40], cheekPanelBrightness: [128],
-    cheekBgColor: [0x31, 0x5b, 0xdc], cheekFadeColor: [0x69, 0xed, 0xff], reboot: [0],
-    firmwareCommit: [...new TextEncoder().encode('0123456789ab')], slotMachineEnable: [0], slotMachineSpin: [0], orientationRecenter: [0], displayColorMode: [0],
-    displayEffectColor1: [0xc0, 0xf4, 0xff], displayEffectColor2: [0x42, 0x76, 0xff], displayEffectOption1: [128], displayEffectOption2: [128],
-    displayEffectOption3: [0], glitchTrigger: [0], motionEnableFlags: [0x0f], tapSensitivity: [30], glitchIntensity: [60],
+    // Face state: eye 2, mouth 3. Lighting: display 60, horn 40, cheek 50, #315BDC, #69EDFF.
+    // Display effect: Gradient, #C0F4FF, #4276FF, thickness and speed 128, normal.
+    faceState: [1, 2, 3], viseme: [1], lighting: [1, 60, 40, 50, 0x31, 0x5b, 0xdc, 0x69, 0xed, 0xff], reboot: [0],
+    firmwareCommit: [...new TextEncoder().encode('0123456789ab')], slotMachineEnable: [0], slotMachineSpin: [0], orientationRecenter: [0],
+    displayEffect: [1, 0, 0xc0, 0xf4, 0xff, 0x42, 0x76, 0xff, 128, 128, 0], glitchTrigger: [0], motionEnableFlags: [0x0f], tapSensitivity: [30], glitchIntensity: [60],
     visemeSettings: [2, ...f32(900), ...f32(1.5), 2], visemeScales: [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)],
     visemeScores: [0, 0, 0, 0, 0], visemeStatus: status(120, 0, 0, 0),
     orientation: v2 ? [2, 0, 0, 0, 0, 0, 0, 0, 0, 0] : [2, 2, ...f32(12.34), ...f32(-8.06)], displayFps: [58, 60],
   };
   if (!v2) { values.fanSpeed = [70]; values.faceSizes = [110, 100, 90]; }
+  // Grouped records (BLE_INTERFACE.md › Grouped records): a write is checked whole; a rejected one is accepted by
+  // the transport and changes nothing, as the firmware does.
+  const validRecord: Record<string, (b: number[]) => boolean> = {
+    displayEffect: b => b.length === 11 && b[0] === 1 && b[1]! <= 5 && b[10]! <= 1,
+    lighting: b => b.length === 10 && b[0] === 1 && b[1]! <= 100 && b[2]! <= 100 && b[3]! <= 100,
+    faceState: b => b.length === 3 && b[0] === 1 && b[1]! < 14 && b[2]! < 10,
+  };
+  if (options.noRecords) for (const name of Object.keys(validRecord)) delete values[name];
   const nameOf: Record<string, string> = {};
   for (const [name, uuid] of Object.entries(uuids)) nameOf[uuid] = name;
 
@@ -128,7 +138,8 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
           if (state.failNextWrite === name) { state.failNextWrite = null; throw Object.assign(new Error('GATT operation failed for unknown reason.'), { name: 'NotSupportedError' }); }
           const bytes = bytesOf(data);
           if (state.ignoreNextWrite === name) { state.ignoreNextWrite = null; return; }
-          if (name === 'visemeScales' && bytes.length === 1 && bytes[0] === 0xff) values[name] = [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)];
+          if (validRecord[name]) { if (validRecord[name](bytes)) values[name] = bytes; }
+          else if (name === 'visemeScales' && bytes.length === 1 && bytes[0] === 0xff) values[name] = [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)];
           else if (name === 'reboot') setTimeout(() => state.drop(), 10);
           // Recenter: the suit's next orientation sample is level.
           else if (name === 'orientationRecenter') setTimeout(() => state.notify('orientation', [2, 2, 0, 0, 0, 0, 0, 0, 0, 0]), 0);

@@ -117,7 +117,7 @@ test('emulated phone: touch drag on the noise gate and a touch scroll', async ({
   await history.scrollIntoViewIfNeeded();
   const box = (await history.boundingBox())!;
   await touchDrag(cdp, { x: box.x + box.width / 2, y: box.y + box.height * .8 }, { x: box.x + box.width / 2, y: box.y + box.height * .4 });
-  await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveValue('700');
+  await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveAttribute('aria-valuenow', '700');
   await idle(page);
 
   // Back on the face page, a one-finger swipe scrolls it and the header condenses.

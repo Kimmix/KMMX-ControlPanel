@@ -212,7 +212,7 @@ test.describe('Settings categories', () => {
     const gate = lip.getByRole('slider', { name: 'Noise gate' });
     await gate.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(gate).toHaveValue('701');
+    await expect(gate).toHaveAttribute('aria-valuenow', '701');
     await expect(device(page)).toHaveAccessibleName('KMMX V4 · Updating settings…');
     await idle(page);
 
@@ -280,7 +280,7 @@ test.describe('Settings categories', () => {
     await expect(firmware).toBeFocused();
 
     await info.getByText('Bluetooth details').click();
-    await expect(info.locator('#ble-details dl > div')).toHaveCount(25);
+    await expect(info.locator('#ble-details dl > div')).toHaveCount(15);
     await info.getByRole('button', { name: 'Refresh values' }).click();
     await expect(info.getByText(/^Values refreshed at /)).toBeVisible();
   });
@@ -437,7 +437,7 @@ test.describe('keyboard, sticky regions and touch', () => {
     await history.scrollIntoViewIfNeeded();
     const box = (await history.boundingBox())!;
     await drag({ x: box.x + box.width / 2, y: box.y + box.height * .8 }, { x: box.x + box.width / 2, y: box.y + box.height * .4 });
-    await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveValue('700');
+    await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveAttribute('aria-valuenow', '700');
     await idle(page);
     await context.close();
   });
