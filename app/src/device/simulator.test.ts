@@ -205,7 +205,7 @@ describe('connection', () => {
 });
 
 describe('local sensors (demo)', () => {
-  function withSensors(angles: { pitch: number; roll: number }, rms: number, fail?: Error) {
+  async function withSensors(angles: { pitch: number; roll: number }, rms: number, fail?: Error) {
     const stopped: string[] = [];
     const sim = createSimulator({
       random: () => .5,
@@ -217,17 +217,34 @@ describe('local sensors (demo)', () => {
     const seen: DeviceEvent[] = [];
     sim.subscribe(event => seen.push(event));
     sim.pair();
-    vi.advanceTimersByTime(5400);
+    await vi.advanceTimersByTimeAsync(5400);
     seen.length = 0;
     return { sim, seen, stopped };
   }
 
+  test('the motion sensor turns on by itself when pairing, and stays off once Simulate turns it off', async () => {
+    const { sim, seen, stopped } = await withSensors({ pitch: 0, roll: 0 }, 0);
+    vi.advanceTimersByTime(MOTION_SAMPLE_MS);
+    expect(seen).toContainEqual({ type: 'orientation', sample: { pitch: 0, roll: 0 } });
+    sim.useLocalSensor('motion', false);
+    expect(stopped).toEqual(['motion']);
+    sim.disconnect();
+    sim.connect();
+    await vi.advanceTimersByTimeAsync(CONNECT_MS);
+    expect(seen.at(-1)).not.toEqual({ type: 'local-sensors', sensors: { motion: true, mic: false } });
+    expect(seen.filter(e => e.type === 'local-sensors').at(-1)).toEqual({ type: 'local-sensors', sensors: { motion: false, mic: false } });
+    sim.dispose();
+  });
+
+  test('without a motion sensor pairing says nothing and the sample angles stay', async () => {
+    const { sim, seen } = await withSensors({ pitch: 0, roll: 0 }, 0, new Error('This device has no motion sensor.'));
+    expect(seen.filter(e => e.type === 'notice' || e.type === 'local-sensors' || e.type === 'orientation')).toEqual([]);
+    sim.dispose();
+  });
+
   test('the motion sensor streams angles relative to where it was turned on, and recenter re-levels them', async () => {
     const angles = { pitch: 20, roll: 170 };
-    const { sim, seen } = withSensors(angles, 0);
-    sim.useLocalSensor('motion', true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(seen).toContainEqual({ type: 'local-sensors', sensors: { motion: true, mic: false } });
+    const { sim, seen } = await withSensors(angles, 0);
     angles.pitch = 30; angles.roll = -170;
     vi.advanceTimersByTime(MOTION_SAMPLE_MS);
     expect(seen.filter(e => e.type === 'orientation').at(-1)).toEqual({ type: 'orientation', sample: { pitch: 10, roll: 20 } });
@@ -238,7 +255,7 @@ describe('local sensors (demo)', () => {
   });
 
   test('the microphone feeds the sample stream and the lip meter, and turning it off stops it', async () => {
-    const { sim, seen, stopped } = withSensors({ pitch: 0, roll: 0 }, 4000);
+    const { sim, seen, stopped } = await withSensors({ pitch: 0, roll: 0 }, 4000);
     sim.useLocalSensor('mic', true);
     await vi.advanceTimersByTimeAsync(0);
     sim.stream('mic-sample', 'live');
@@ -248,12 +265,12 @@ describe('local sensors (demo)', () => {
     expect(seen.find(e => e.type === 'lip-meter')).toMatchObject({ level: 50 });
     sim.useLocalSensor('mic', false);
     expect(stopped).toEqual(['mic']);
-    expect(seen.at(-1)).toEqual({ type: 'local-sensors', sensors: { motion: false, mic: false } });
+    expect(seen.at(-1)).toEqual({ type: 'local-sensors', sensors: { motion: true, mic: false } });
     sim.dispose();
   });
 
-  test('a sensor that fails says why and stays off', async () => {
-    const { sim, seen } = withSensors({ pitch: 0, roll: 0 }, 0, new Error('This device has no motion sensor.'));
+  test('a sensor turned on in Simulate that fails says why and stays off', async () => {
+    const { sim, seen } = await withSensors({ pitch: 0, roll: 0 }, 0, new Error('This device has no motion sensor.'));
     sim.useLocalSensor('motion', true);
     await vi.advanceTimersByTimeAsync(0);
     expect(seen).toEqual([

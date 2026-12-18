@@ -102,6 +102,8 @@ export function createSimulator({ random = Math.random, capabilities: initial, s
   let mic: MicSource | undefined;
   const pending: Record<LocalSensor, number> = { motion: 0, mic: 0 };
   let sensorRuns = 0;
+  /** Use the motion sensor when there is one (until Simulate turns it off). */
+  let autoMotion = true;
   /** The motion sensor's angles at the last recenter (or when it was turned on). */
   let level = { pitch: 0, roll: 0 };
   let motionTimer: ReturnType<typeof setInterval> | undefined;
@@ -207,6 +209,35 @@ export function createSimulator({ random = Math.random, capabilities: initial, s
   }
   const stopStreams = () => { for (const kind of streams.keys()) setStream(kind, 'off'); };
 
+  /** Starts one of this device's sensors; `quiet` (the automatic motion sensor) says nothing when there is none. */
+  function startSensor(kind: LocalSensor, quiet: boolean) {
+    if ((kind === 'motion' ? motion : mic) || pending[kind]) return;
+    const run = pending[kind] = ++sensorRuns;
+    sensors[kind]().then(source => {
+      // Turned off (or disposed) while the prompt was open.
+      if (run !== pending[kind]) return source.stop();
+      pending[kind] = 0;
+      if (kind === 'mic') mic = source as MicSource;
+      else {
+        motion = source as MotionSource;
+        level = { ...motion.read() ?? { pitch: 0, roll: 0 } };
+        startMotionTimer();
+      }
+      emit({ type: 'local-sensors', sensors: sensorState() });
+    }, (error: unknown) => {
+      if (run !== pending[kind]) return;
+      pending[kind] = 0;
+      if (quiet) return;
+      emit({ type: 'notice', message: error instanceof Error ? error.message : String(error) });
+      emit({ type: 'local-sensors', sensors: sensorState() });
+    });
+  }
+  /**
+   * The motion sensor is on whenever this device has one, until it is turned off in Simulate. Tried from
+   * pair() and connect(), which run inside the tap that asked, so iOS can show its permission prompt.
+   */
+  const autoStartMotion = () => { if (autoMotion) startSensor('motion', true); };
+
   function connect() {
     pairing = false;
     linked = true;
@@ -238,6 +269,7 @@ export function createSimulator({ random = Math.random, capabilities: initial, s
     pair() {
       if (pairing || linked) return;
       pairing = true;
+      autoStartMotion();
       let at = 0;
       for (const [delay, step, message] of PAIRING_RUN) {
         at += delay;
@@ -251,6 +283,7 @@ export function createSimulator({ random = Math.random, capabilities: initial, s
     },
     connect() {
       if (linked) return;
+      autoStartMotion();
       clearLater();
       emit({ type: 'connecting' });
       later(CONNECT_MS, connect);
@@ -302,31 +335,11 @@ export function createSimulator({ random = Math.random, capabilities: initial, s
       emit({ type: 'capabilities', capabilities: { ...capabilities } });
     },
     useLocalSensor(kind, on) {
-      if (!on) {
-        pending[kind] = 0;
-        stopSensor(kind);
-        emit({ type: 'local-sensors', sensors: sensorState() });
-        return;
-      }
-      if ((kind === 'motion' ? motion : mic) || pending[kind]) return;
-      const run = pending[kind] = ++sensorRuns;
-      sensors[kind]().then(source => {
-        // Turned off (or disposed) while the prompt was open.
-        if (run !== pending[kind]) return source.stop();
-        pending[kind] = 0;
-        if (kind === 'mic') mic = source as MicSource;
-        else {
-          motion = source as MotionSource;
-          level = { ...motion.read() ?? { pitch: 0, roll: 0 } };
-          startMotionTimer();
-        }
-        emit({ type: 'local-sensors', sensors: sensorState() });
-      }, (error: unknown) => {
-        if (run !== pending[kind]) return;
-        pending[kind] = 0;
-        emit({ type: 'notice', message: error instanceof Error ? error.message : String(error) });
-        emit({ type: 'local-sensors', sensors: sensorState() });
-      });
+      if (kind === 'motion') autoMotion = on;
+      if (on) return startSensor(kind, false);
+      pending[kind] = 0;
+      stopSensor(kind);
+      emit({ type: 'local-sensors', sensors: sensorState() });
     },
     subscribe(listener) {
       listeners.add(listener);
