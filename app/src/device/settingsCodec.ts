@@ -70,7 +70,7 @@ function singleWrite(key: keyof FlatSettings, s: Known): WriteOp | null {
 /**
  * The GATT writes for one app change, in a fixed order. `known` is everything the panel knows about the
  * device's settings (read values plus earlier writes); grouped records take their other fields from it.
- * Spin, Blink and Hearts have no characteristic: they return no writes (the preview still plays them).
+ * Blink and Hearts have no characteristic: they return no writes (the preview still plays them).
  */
 export function planWrites(change: DeviceWrite, known: Known): WriteOp[] {
   switch (change.setting) {
@@ -78,7 +78,8 @@ export function planWrites(change: DeviceWrite, known: Known): WriteOp[] {
     case 'mouthState': return [{ name: 'mouthState', bytes: u8(change.value) }];
     case 'lipSync': return [{ name: 'viseme', bytes: bool(change.value) }];
     case 'slots': return [{ name: 'slotMachineEnable', bytes: bool(change.value) }];
-    case 'spin': return [];
+    case 'spin': return [{ name: 'slotMachineSpin', bytes: u8(1) }];
+    case 'recenter': return [{ name: 'orientationRecenter', bytes: u8(1) }];
     case 'reaction': return change.value === 'glitch' ? [{ name: 'glitchTrigger', bytes: u8(get(known, 'glitchStrength')) }] : [];
     case 'config': {
       const now: Known = { ...known, ...change.changes as Known };

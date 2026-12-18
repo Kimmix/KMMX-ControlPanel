@@ -51,7 +51,7 @@ test('palette, layout and sensitivity survive a reload; connection, levels and n
   await page.getByRole('button', { name: 'Heart', exact: true }).click();
   await idle(page);
   await fanTile(page).click();
-  await expect(fanTile(page)).toHaveAccessibleName('70% Fan');
+  await expect(fanTile(page)).toHaveAccessibleName('60% Fan');
   await idle(page);
 
   // Layout: hide Glitch, add Boop (it goes to the end).

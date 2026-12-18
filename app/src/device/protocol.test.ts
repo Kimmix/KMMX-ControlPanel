@@ -19,9 +19,11 @@ describe('UUIDs', () => {
     expect(UUIDS.eyeState).toBe('49a36bb2-1c66-4e5c-8ff3-28e55a64beb3');
     expect(UUIDS.fanSpeed).toBe('f1f2f3f4-a1a2-4b1b-c1c2-d1d2d3d4d5f1');
     expect(UUIDS.faceSizes).toBe('b9725d08-7546-4e0b-9b91-486e25012a02');
-    // 29 characteristics, all distinct, all lower-case 128-bit UUIDs.
-    expect(CHARACTERISTICS).toHaveLength(29);
-    expect(new Set(Object.values(UUIDS)).size).toBe(29);
+    expect(UUIDS.slotMachineSpin).toBe('b9725d0a-7546-4e0b-9b91-486e25012a02');
+    expect(UUIDS.orientationRecenter).toBe('b9725d0b-7546-4e0b-9b91-486e25012a02');
+    // 31 characteristics, all distinct, all lower-case 128-bit UUIDs.
+    expect(CHARACTERISTICS).toHaveLength(31);
+    expect(new Set(Object.values(UUIDS)).size).toBe(31);
     for (const uuid of Object.values(UUIDS)) expect(uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(REQUIRED).toEqual(['eyeState', 'displayBrightness', 'viseme', 'mouthState', 'hornLedBrightness', 'cheekPanelBrightness', 'cheekBgColor', 'cheekFadeColor', 'reboot']);
   });
@@ -70,11 +72,13 @@ describe('viseme settings v2 (src/core/viseme.js)', () => {
     expect(hex(encodeVisemeSettings({ threshold: 700, gain: 1, response: 1 }))).toBe('02 00 00 2f 44 00 00 80 3f 01');
     expect(decodeVisemeSettings(dv([2, 0, 0, 0x2f, 0x44, 0, 0, 0x80, 0x3f, 1]))).toEqual({ threshold: 700, gain: 1, response: 1 });
   });
-  test('rejects the spec golden default (threshold 13 is below the root range 50–10000)', () => {
-    expect(() => decodeVisemeSettings(dv([2, 0, 0, 0x50, 0x41, 0, 0, 0x80, 0x3f, 1]))).toThrow(/Invalid settings/);
+  test('accepts a low threshold (the firmware range is 0–10000)', () => {
+    expect(decodeVisemeSettings(dv([2, 0, 0, 0x50, 0x41, 0, 0, 0x80, 0x3f, 1])).threshold).toBe(13);
+    expect(decodeVisemeSettings(new DataView(encodeVisemeSettings({ threshold: 0, gain: 1, response: 1 }).buffer)).threshold).toBe(0);
   });
   test('validates range, version and length', () => {
-    expect(() => encodeVisemeSettings({ threshold: 49, gain: 1, response: 1 })).toThrow();
+    expect(() => encodeVisemeSettings({ threshold: -1, gain: 1, response: 1 })).toThrow();
+    expect(() => encodeVisemeSettings({ threshold: 10001, gain: 1, response: 1 })).toThrow();
     expect(() => encodeVisemeSettings({ threshold: 700, gain: 4.1, response: 1 })).toThrow();
     expect(() => encodeVisemeSettings({ threshold: 700, gain: 1, response: 3 })).toThrow();
     expect(() => decodeVisemeSettings(dv([3, 0, 0, 0x2f, 0x44, 0, 0, 0x80, 0x3f, 1]))).toThrow(/Update your controller/);
@@ -169,11 +173,12 @@ describe('panel writes (src/core/control.js encodings)', () => {
     expect(plan({ setting: 'lipSync', value: false })).toEqual([['viseme', '00']]);
     expect(plan({ setting: 'slots', value: true })).toEqual([['slotMachineEnable', '01']]);
   });
-  test('glitch reaction triggers with the manual strength; spin, blink and hearts have no characteristic', () => {
+  test('glitch reaction triggers with the manual strength; spin and recenter are commands; blink and hearts have no characteristic', () => {
     expect(plan({ setting: 'reaction', value: 'glitch' }, { glitchStrength: 70 })).toEqual([['glitchTrigger', '46']]);
     expect(plan({ setting: 'reaction', value: 'blink' })).toEqual([]);
     expect(plan({ setting: 'reaction', value: 'hearts' })).toEqual([]);
-    expect(plan({ setting: 'spin' })).toEqual([]);
+    expect(plan({ setting: 'spin' })).toEqual([['slotMachineSpin', '01']]);
+    expect(plan({ setting: 'recenter' })).toEqual([['orientationRecenter', '01']]);
   });
   test('display settings', () => {
     expect(plan({ setting: 'config', changes: { displayBrightness: 80 } })).toEqual([['displayBrightness', '50']]);
@@ -200,7 +205,7 @@ describe('panel writes (src/core/control.js encodings)', () => {
     expect(planWrites({ setting: 'config', changes: { size: 2 } }, { ...known, size: 2 })[0]?.verify).toBe('visemeSettings');
     expect(plan({ setting: 'config', changes: { fan: 70 } })).toEqual([['fanSpeed', '46']]);
     expect(plan({ setting: 'config', changes: { glitchStrength: 30 } })).toEqual([]);
-    expect(() => planWrites({ setting: 'config', changes: { gate: 20 } }, { ...known, gate: 20 })).toThrow();
+    expect(() => planWrites({ setting: 'config', changes: { gate: -1 } }, { ...known, gate: -1 })).toThrow();
   });
 });
 

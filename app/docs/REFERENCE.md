@@ -108,7 +108,7 @@ Vibration (only after user activation): light 30 on every button click; success 
 | --- | --- |
 | Canvas | Redraws every animation frame unless effect is Gradient, reduced motion, or Dual effect with speed 0. Draws into `#settings-face` instead when Display settings is visible |
 | Dot grid | `pitch = min(w/108, max(1.5, (h-78)/52))`; cols/rows rounded up to even; lit if mask alpha ≥105; lit radius .393·pitch, unlit .18·pitch in `#ffffff1a` |
-| Layout | Mask scale (1.7, 1.45), translate (−25, −17); eye +2 y; nose at (+42, −8) after mouth offset +19, nose path in 1/64 units; each part scales about its own centre by face size % |
+| Layout | Mask scale (1.7, 1.45), translate (−25, −17); eye +2 y; nose at (+42, −8) after mouth offset +19, nose path in 1/64 units; by face size %, the eye scales about its centre (heart and googly keep their size), the mouth about the seam at (50, 7) and the nose about the seam at (8, 2.5), in firmware mouth-canvas units, as `placeOnHead` does |
 | Brightness | Lit alpha = √(displayBrightness/100) |
 | Colour | Mix 0..1 rounded to 1/24 between `led` and second colour. Spiral/Plasma/Radial use second = avg(led, accent rotated). Phase = t/1200 (Dual: × speed/50, negative for Reverse) |
 | Effects | Gradient: y/(rows−1) · Spiral: (1+sin(angle+r·21−φ))/2 · Plasma: .5+.24(sin(dx·28+φ)+sin(dy·31−φ)) · Radial: (1+sin(r·33−φ))/2 · Dual spiral: sin(2·angle+r·25−φ) > 1−2·thickness/100 · Dual circle: sin(r·36−φ) > 1−2·thickness/100 |
@@ -125,7 +125,7 @@ Default order and visibility: Lip sync, Fan, Glitch, Head visible; Boop, Gesture
 | Tile | Value text | Tap |
 | --- | --- | --- |
 | Lip sync | Off / `NN%` / "—" offline; 7-column dot meter every 140 ms (level 20–80 random) | Opens Settings › Lip sync (no extra history step) |
-| Fan | `NN%` / Off; spinner period 3.2 − fan/40 s, paused when off | Cycle: next of 70, 100 above current, else 0 (35 → 70 → 100 → 0 → 70) |
+| Fan | `NN%` / Off; spinner period 3.2 − fan/40 s, paused when off | Cycle: next Cooling preset (30, 60, 100) above current, else 0 (35 → 60 → 100 → 0 → 30) |
 | Glitch | Tap | Reaction, drain bar 950 ms |
 | Head | "Level" or `pitch° roll°` (minus sign U+2212); 9×9 dot horizon icon | Recenter (pitch = roll = 0) |
 | Boop | On / Off | Toggle motion.boop |
@@ -179,7 +179,7 @@ Every card with a reset button restores the listed keys to defaults (reset is a 
 | faceNose | Nose | 50 | 200 | 5 | 100 | % |
 | thickness | Thickness | 1 | 100 | 1 | 50 | % |
 | speed | Speed | 0 | 100 | 1 | 50 | % |
-| gate | Noise gate | 50 | 10000 | 1 | 700 | (none) |
+| gate | Noise gate | 0 | 10000 | 1 | 700 | (none) |
 | size | Mouth size | 0.25 | 4 | 0.05 | 1 | × |
 | AH / EE / OH / OO / TH | (aria) `<name> sensitivity` | 0 | 5 | 0.01 | 3.5 / 1.3 / 1.5 / 1.1 / 1 | × |
 | tapSensitivity | Tap sensitivity | 0 | 100 | 1 | 50 | % |

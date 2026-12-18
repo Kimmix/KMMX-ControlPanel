@@ -23,6 +23,8 @@ export const UUIDS = {
   reboot: 'e5f6a7b8-c9d0-4e5f-a0b1-2c3d4e5f6a7b',
   firmwareCommit: 'b9725d09-7546-4e0b-9b91-486e25012a02',
   slotMachineEnable: 'a1a2a3a4-b1b2-4c1c-d1d2-e1e2e3e4e5f5',
+  slotMachineSpin: 'b9725d0a-7546-4e0b-9b91-486e25012a02',
+  orientationRecenter: 'b9725d0b-7546-4e0b-9b91-486e25012a02',
   displayColorMode: 'f5a6b7c8-d9e0-4f5a-b0c1-2d3e4f5a6b7c',
   displayEffectColor1: 'a6b7c8d9-e0f1-4a5b-c1d2-3e4f5a6b7c8d',
   displayEffectColor2: 'b7c8d9e0-f1a2-4b5c-d2e3-4f5a6b7c8d9e',
@@ -124,7 +126,7 @@ export function decodeFps(view: DataView): { fps: number; target: number } {
 // ---- Viseme settings v2 (src/core/viseme.js) -----------------------------------------------------
 
 export interface VisemeSettings {
-  /** Noise gate: RMS opening threshold, 50–10000. */
+  /** Noise gate: RMS opening threshold, 0–10000 (0: always open). */
   threshold: number;
   /** Mouth gain, 0.25–4. */
   gain: number;
@@ -132,7 +134,7 @@ export interface VisemeSettings {
   response: number;
 }
 
-export const THRESHOLD_MIN = 50;
+export const THRESHOLD_MIN = 0;
 export const THRESHOLD_MAX = 10000;
 
 function validSettings(s: VisemeSettings): boolean {

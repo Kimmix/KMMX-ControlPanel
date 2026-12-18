@@ -45,7 +45,7 @@ describe('pairing', () => {
     await settle();
     expect(types()).toEqual([
       'pairing-step:Searching...', 'pairing-log:device: KMMX-Fursuit', 'pairing-step:Connecting...', 'pairing-step:Loading...',
-      'pairing-step:Syncing...', 'pairing-log:read  29 characteristics', 'fps', 'orientation', 'viseme-scores', 'pairing-step:Reading...',
+      'pairing-step:Syncing...', 'pairing-log:read  31 characteristics', 'fps', 'orientation', 'viseme-scores', 'pairing-step:Reading...',
       'pairing-step:Connected!', 'info', 'capabilities', 'connected', 'settings-read',
       // No orientation packet for two seconds: the reading clears.
       'orientation',
@@ -85,7 +85,7 @@ describe('pairing', () => {
     setup({ v2: true });
     session.pair();
     await settle();
-    expect(types()).toContain('pairing-log:read  27 characteristics');
+    expect(types()).toContain('pairing-log:read  29 characteristics');
     expect(types()).not.toContain('notice');
     expect(session.deviceName).toBe('KMMX V2');
     expect(session.capabilities.value).toEqual({ fan: false, faceSize: false });
@@ -243,7 +243,7 @@ describe('telemetry', () => {
     expect(session.micLevel.value).toBe(10);
   });
 
-  test('orientation goes stale after two seconds; Recenter is relative to the current pose', async () => {
+  test('orientation goes stale after two seconds; Recenter asks the suit and shows what it reports next', async () => {
     await paired();
     const packet = (pitch: number, roll: number) => {
       const v = new DataView(new ArrayBuffer(10));
@@ -252,8 +252,12 @@ describe('telemetry', () => {
     };
     fake.state.notify('orientation', packet(20, 5));
     session.recenter();
+    // Nothing changes on the panel until the suit's next reading.
+    expect(session.orientation.value).toEqual({ pitch: 20, roll: 5, ready: true });
+    await vi.advanceTimersByTimeAsync(200);
+    expect(fake.state.writes).toContainEqual(['orientationRecenter', '01']);
     expect(session.orientation.value).toEqual({ pitch: 0, roll: 0, ready: true });
-    fake.state.notify('orientation', packet(25.04, 3));
+    fake.state.notify('orientation', packet(5.04, -2));
     expect(session.orientation.value).toEqual({ pitch: 5, roll: -2, ready: true });
     await vi.advanceTimersByTimeAsync(ORIENTATION_STALE_MS);
     expect(session.orientation.value.ready).toBe(false);

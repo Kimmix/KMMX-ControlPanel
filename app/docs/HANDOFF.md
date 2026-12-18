@@ -133,9 +133,9 @@ The 35 px are anti-aliasing of the "Face 80%" label in the Display zone picker a
 
 1. Tapping a sliding pill saves the change (mockup: a tap saves nothing).
 2. Dragging the Lip sync noise gate saves on release (mockup: never saves).
-3. The BLE "Orientation" row shows the live recentered values (mockup: a fixed sample).
+3. The BLE "Orientation" row shows the live values the suit reports (mockup: a fixed sample).
 4. All five Settings panels stay mounted, so mouth-shape editing mode and sample playback last for the visit.
-5. "Microphone sensitivity" in the plan = the Lip sync noise gate (saved, 50–10000).
+5. "Microphone sensitivity" in the plan = the Lip sync noise gate (saved, 0–10000; 0 keeps the gate open).
 6. The per-sound mouth-shape sensitivities (AH, EE, OH, OO, TH) are live device values and are not persisted.
 7. "UI preferences" = quick-tile order and visibility only.
 8. Custom palettes persist (the mockup keeps them in memory). The header FPS reading renders at 14 px as the mockup's cascade does (see REFERENCE.md).
@@ -239,7 +239,7 @@ Branch `pwa-ble` (from `pwa-app`). The panel drives a real KMMX controller over 
 - `src/device/protocol.ts`: UUIDs (from `src/config/ble-config.js`), required/optional characteristics (from `src/core/ble.js`), pure encoders and decoders.
 - `src/device/settingsCodec.ts`: `planWrites(change, known)` turns each `DeviceWrite` into GATT writes; `decodeRead(raw)` turns a settings read into panel values; `READ_ORDER` follows the root's `readFaceState` / `readSettingsState`.
 - `src/device/bluetooth.ts`: `pair()` emits "Searching..." and calls `requestDevice({ filters: [{ services: [SERVICE] }] })` synchronously inside the Connect tap; then `gatt.connect()` (2 retries with 500 ms / 1 s backoff on a dropped link, 200 ms settle), `getPrimaryService`, discovery of 29 characteristics (9 required), notifications for Display FPS, Orientation, Viseme status and Viseme scores (listener attached before `startNotifications` and the first read), firmware commit, then `connected` and a full settings read (`settings-read` with the values). One GATT operation in flight with a 50 ms gap (`BLECharacteristicManager`); queued operations are dropped on disconnect. Writes report one `write-result` when the queue drains (busy / failure notice UX unchanged). `connect()` (Reconnect) reuses the in-memory device, else `getDevices()`, else the chooser; a remembered device that cannot be reached makes the next Reconnect open the chooser. `restart()` writes `reboot = 01`, waits 3 s and reconnects (up to 6 tries, 2.5 s apart). An unexpected `gattserverdisconnected` emits `disconnected: lost`, which opens Device disconnected. `dispose()` removes every listener and closes the link.
-- `src/state/session.ts`: read values replace the mockup defaults (not saved: the noise gate preference is only written by a user commit); device name (`KMMX V4` / `KMMX V2` from the fan characteristic, `KMMX` before pairing), id and firmware commit come from the device; orientation is the live reading minus the Recenter pose, `ready: false` shows "—"; lip-sync scores and microphone level come from the suit for a real device; mic faults change the Lip sync status text.
+- `src/state/session.ts`: read values replace the mockup defaults (not saved: the noise gate preference is only written by a user commit); device name (`KMMX V4` / `KMMX V2` from the fan characteristic, `KMMX` before pairing), id and firmware commit come from the device; orientation is the live reading as the suit reports it (Recenter is a firmware command, the panel never offsets it), `ready: false` shows "—"; lip-sync scores and microphone level come from the suit for a real device; mic faults change the Lip sync status text.
 - Views never call Bluetooth or microphone APIs.
 
 ### Lip sync: the suit's microphone, not the browser's
@@ -274,16 +274,16 @@ The root controller never calls `getUserMedia`: the firmware analyses its **own*
 | Firmware commit | ✓ | | | Device information |
 | Reboot | | ✓ 01 | | Restart |
 
-No characteristic exists for **Spin**, **Blink**, **Hearts** (preview only, the write reports success) or **Recenter** (panel-side offset). **Manual effect strength** is the Glitch trigger's value, not a stored setting.
+**Spin** and **Recenter** are write-only firmware commands (`b9725d0a`, `b9725d0b`, one non-zero byte; firmware 2.3). Older firmware lacks them: the write fails with "not supported by this firmware" and the outdated-firmware notice shows. No characteristic exists for **Blink** or **Hearts** (preview only, the write reports success). **Manual effect strength** is the Glitch trigger's value, not a stored setting.
 
 ### BLE_INTERFACE.md vs the root code (root code followed)
 
-1. Viseme settings: the spec gives default threshold 700 and range 50–10000, but its "default golden bytes" `02 00 00 50 41 …` encode threshold **13**, and "every reboot restores threshold 13". The root (`viseme.js`, commit "Update noise rejection threshold range") rejects anything below 50 and its tests use 700. The adapter follows the root (50–10000); a suit that really reports 13 would show the panel defaults and fail tuning writes. Worth checking on hardware.
+1. Viseme settings: the spec gives default threshold 700 and range 50–10000, but its "default golden bytes" `02 00 00 50 41 …` encode threshold **13**, and "every reboot restores threshold 13". The root (`viseme.js`, commit "Update noise rejection threshold range") rejects anything below 50 and its tests use 700. Firmware 2.3 widened the range to 0–10000 and the panel follows it; the spec text now says 700.
 2. Characteristic count: the spec says V2 24 / V4 26; the root knows 29 (the spec's summary omits Viseme scales/scores, Firmware commit, Glitch trigger etc.), and the mockup shows 25. The panel logs the real count.
 3. Required characteristics: the root requires Display brightness although its own UI never writes it; the panel does write it (Face brightness).
 4. Brightness scales: cheek brightness and effect options 1–2 are 0–255 on the wire (root sliders `max=255`); the spec only says "range depends". Horn and display brightness are 0–100.
 5. Outdated-firmware notice: the root counts a missing Face sizes characteristic on V2 boards as outdated firmware; the spec lists Face sizes as V4-only, so the panel does not warn about it on a V2 (fan absent).
-6. The spec has no Spin, Blink, Hearts or recenter command (see above); the slot machine spins only on a boop.
+6. The spec has no Blink or Hearts command (see above); Spin and Recenter arrived in spec 2.3.
 
 ### Auto-update during a live connection
 
@@ -295,14 +295,14 @@ An automatic update reloads the page (M5, unchanged, no prompt), which drops the
 
 ### Tests
 
-- Vitest: `src/device/protocol.test.ts` (every encoder/decoder, the root tests' golden packets, write plans for every control area, settings read), `src/device/bluetooth.test.ts` (adapter + session against `tests/support/fakeBluetooth.ts`: chooser in the gesture, read values, byte-exact writes, serialized writes with one result, write failure and recovery, viseme read-back mismatch, Refresh, suit microphone level / scores / faults, orientation stale and Recenter, lost link and reconnect without chooser and without duplicate listeners, getDevices after reload, unreachable → chooser, Disconnect, Restart, V2, dispose).
+- Vitest: `src/device/protocol.test.ts` (every encoder/decoder, the root tests' golden packets, write plans for every control area, settings read), `src/device/bluetooth.test.ts` (adapter + session against `tests/support/fakeBluetooth.ts`: chooser in the gesture, read values, byte-exact writes, serialized writes with one result, write failure and recovery, viseme read-back mismatch, Refresh, suit microphone level / scores / faults, orientation stale and the Recenter command, lost link and reconnect without chooser and without duplicate listeners, getDevices after reload, unreachable → chooser, Disconnect, Restart, V2, dispose).
 - Playwright: `tests/hardware.spec.ts` (Chromium and Edge) injects the fake into the page; every other spec runs `/?demo`.
 
 ### Deviations to accept
 
 1. No browser microphone (see above).
 2. Demo mode is a URL switch (`?demo`, link on the splash) rather than a toggle; the installed app starts in real-suit mode.
-3. Spin, Blink and Hearts stay preview-only on a real suit; Recenter is panel-side.
+3. Blink and Hearts stay preview-only on a real suit; Spin and Recenter need firmware 2.3.
 4. Real-suit wording: device dialog note, restart text, "Bluetooth controller", "Live readings from the suit's microphone", "Pause/Resume readings" (demo mode keeps the mockup's text).
 5. The manifest description no longer says "simulated devices".
 

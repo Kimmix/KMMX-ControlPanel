@@ -13,7 +13,7 @@ export const PREFS_VERSION = 1;
 export interface StoredPrefs {
   quickLayout: QuickLayout;
   customPalettes: Palette[];
-  /** Lip sync noise gate (RANGES.gate: 50–10000, step 1). */
+  /** Lip sync noise gate (RANGES.gate: 0–10000, step 1). */
   micSensitivity: number;
 }
 

@@ -62,7 +62,7 @@ test.describe('dashboard', () => {
     await expect(fan).toHaveAccessibleName('35% Fan');
     await fan.click();
     await expect(device(page)).toHaveAccessibleName('KMMX V4 · Updating settings…');
-    await expect(fan).toHaveAccessibleName('70% Fan');
+    await expect(fan).toHaveAccessibleName('60% Fan');
     await idle(page);
 
     await tiles(page).getByRole('button', { name: /^Tap Glitch$/ }).click();

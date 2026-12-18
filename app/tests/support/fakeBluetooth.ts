@@ -58,7 +58,7 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
   const values: Record<string, number[]> = {
     eyeState: [2], displayBrightness: [60], viseme: [1], mouthState: [3], hornLedBrightness: [40], cheekPanelBrightness: [128],
     cheekBgColor: [0x31, 0x5b, 0xdc], cheekFadeColor: [0x69, 0xed, 0xff], reboot: [0],
-    firmwareCommit: [...new TextEncoder().encode('0123456789ab')], slotMachineEnable: [0], displayColorMode: [0],
+    firmwareCommit: [...new TextEncoder().encode('0123456789ab')], slotMachineEnable: [0], slotMachineSpin: [0], orientationRecenter: [0], displayColorMode: [0],
     displayEffectColor1: [0xc0, 0xf4, 0xff], displayEffectColor2: [0x42, 0x76, 0xff], displayEffectOption1: [128], displayEffectOption2: [128],
     displayEffectOption3: [0], glitchTrigger: [0], motionEnableFlags: [0x0f], tapSensitivity: [30], glitchIntensity: [60],
     visemeSettings: [2, ...f32(900), ...f32(1.5), 2], visemeScales: [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)],
@@ -130,7 +130,9 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
           if (state.ignoreNextWrite === name) { state.ignoreNextWrite = null; return; }
           if (name === 'visemeScales' && bytes.length === 1 && bytes[0] === 0xff) values[name] = [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)];
           else if (name === 'reboot') setTimeout(() => state.drop(), 10);
-          else if (name !== 'glitchTrigger') values[name] = bytes;
+          // Recenter: the suit's next orientation sample is level.
+          else if (name === 'orientationRecenter') setTimeout(() => state.notify('orientation', [2, 2, 0, 0, 0, 0, 0, 0, 0, 0]), 0);
+          else if (name !== 'glitchTrigger' && name !== 'slotMachineSpin') values[name] = bytes;
           if (name === 'visemeSettings') values.visemeStatus = [...values.visemeStatus!.slice(0, 15), 0];
         } finally {
           state.inFlight--;

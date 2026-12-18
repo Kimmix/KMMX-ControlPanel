@@ -83,15 +83,11 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   const settings = signal<DeviceSettings>(gate === undefined ? SETTINGS_DEFAULTS : { ...SETTINGS_DEFAULTS, lip: { ...SETTINGS_DEFAULTS.lip, gate } });
   const slots = signal(false);
   const reels = signal('777');
-  /** Raw head orientation: the mockup's sample for the simulator, live readings from a real controller. */
+  /** Head orientation as the device reports it (already relative to its last recenter): the mockup's sample for the simulator. */
   const orientationRaw = signal<{ pitch: number; roll: number } | null>(device.demo ? ORIENTATION_SAMPLE : null);
-  /** Recenter stores the current pose and later readings are shown relative to it (no write: there is no recenter command). */
-  const orientationZero = signal({ pitch: 0, roll: 0 });
   const orientation = computed((): Orientation => {
     const raw = orientationRaw.value;
-    if (!raw) return { pitch: 0, roll: 0, ready: false };
-    const zero = orientationZero.value;
-    return { pitch: tenth(raw.pitch - zero.pitch), roll: tenth(raw.roll - zero.roll), ready: true };
+    return raw ? { pitch: tenth(raw.pitch), roll: tenth(raw.roll), ready: true } : { pitch: 0, roll: 0, ready: false };
   });
   const fps = signal<number[]>([]);
   const lipMeter = signal<{ level: number; columns: number[] } | null>(null);
@@ -441,7 +437,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     },
 
     // Quick tiles.
-    /** 35 → 70 → 100 → 0 → 70: the next step above the current speed, else off. */
+    /** 35 → 60 → 100 → 0 → 30: the next Cooling preset above the current speed, else off. */
     cycleFan() {
       const fan = FAN_STEPS.find(step => step > settings.peek().cooling.fan) ?? 0;
       apply({ fan });
@@ -486,10 +482,9 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     previewGlitch() {
       write({ setting: 'reaction', value: 'glitch' });
     },
-    /** Head tile and Recenter: the current pose becomes level (no write; the firmware has no recenter command). */
+    /** Head tile and Recenter: the suit makes its current pose level; the panel just shows the readings that follow. */
     recenter() {
-      const raw = orientationRaw.peek();
-      if (raw) orientationZero.value = raw;
+      write({ setting: 'recenter' });
     },
     /** Device information › Refresh values: a real controller reads every setting again. */
     refresh() {

@@ -25,6 +25,7 @@ export type DeviceWrite =
   | { setting: 'lipSync'; value: boolean }
   | { setting: 'slots'; value: boolean }
   | { setting: 'spin' }
+  | { setting: 'recenter' }
   | { setting: 'reaction'; value: ReactionName }
   /** One or more settings from Settings or a quick tile (a reset sends several at once). */
   | { setting: 'config'; changes: Readonly<Record<string, SettingValue>> };

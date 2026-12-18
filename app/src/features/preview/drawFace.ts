@@ -146,17 +146,21 @@ function drawMask(mask: CanvasRenderingContext2D, { expression, display, faceSiz
   // Align the eye with the left edge of the half-mouth.
   mask.scale(1.7, 1.45);
   mask.translate(-25, -17);
-  // Face size: each part grows about its own centre.
+  // Face size, as the firmware applies it (FaceMotion placeOnHead): the eye about its centre, the mouth and nose
+  // about the seam (the right edge here, where the halves mirror) at their middle row, so the halves stay joined.
   const size = (key: 'faceEye' | 'faceMouth' | 'faceNose') => (faceSize ? display[key] / 100 : 1);
-  const grow = ([x, y, w, h]: readonly number[], scale: number) => {
-    mask.translate((x ?? 0) + (w ?? 0) / 2, (y ?? 0) + (h ?? 0) / 2);
+  const grow = (x: number, y: number, scale: number) => {
+    mask.translate(x, y);
     mask.scale(scale, scale);
-    mask.translate(-(x ?? 0) - (w ?? 0) / 2, -(y ?? 0) - (h ?? 0) / 2);
+    mask.translate(-x, -y);
   };
   mask.save();
   mask.translate(0, 2);
-  const eye = faceArt.eyes[reaction === 'hearts' ? 'Heart' : expression.eyes];
-  grow(box(eye), size('faceEye'));
+  const eyeName = reaction === 'hearts' ? 'Heart' : expression.eyes;
+  const eye = faceArt.eyes[eyeName];
+  const [ex, ey, ew, eh] = box(eye);
+  // The heart and googly eyes keep their size on the suit.
+  if (eyeName !== 'Heart' && eyeName !== 'Googly') grow(ex + ew / 2, ey + eh / 2, size('faceEye'));
   if (reaction === 'blink') {
     // Squash the eye to 12% about its vertical centre.
     const [, top, , tall] = box(eye);
@@ -168,14 +172,14 @@ function drawMask(mask: CanvasRenderingContext2D, { expression, display, faceSiz
   mask.restore();
   mask.translate(0, 19);
   mask.save();
-  // The firmware places the nose at (56,10) and the mouth at (14,18).
+  // From here on, units are the firmware's mouth canvas (50×14, seam at x 50): the nose at (56,10), the mouth at (14,18).
   mask.translate(42, -8);
-  grow([0, 0, 508 / 64, 319 / 64], size('faceNose'));
+  grow(8, 2.5, size('faceNose'));
   mask.scale(1 / 64, 1 / 64);
   nose ??= new Path2D(NOSE_PATH);
   mask.fill(nose);
   mask.restore();
   const mouth = faceArt.mouth[expression.mouth];
-  grow(box(mouth), size('faceMouth'));
+  grow(50, 7, size('faceMouth'));
   mask.fill(new Path2D(mouth.d));
 }

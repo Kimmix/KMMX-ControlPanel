@@ -98,7 +98,7 @@ export const RANGES = {
   faceNose: { label: 'Nose', min: 50, max: 200, step: 5, unit: '%', icon: 'nose' },
   thickness: { label: 'Thickness', min: 1, max: 100, step: 1, unit: '%', icon: 'thick' },
   speed: { label: 'Speed', min: 0, max: 100, step: 1, unit: '%', icon: 'speed' },
-  gate: { label: 'Noise gate', min: 50, max: 10000, step: 1, unit: '', icon: 'mic' },
+  gate: { label: 'Noise gate', min: 0, max: 10000, step: 1, unit: '', icon: 'mic' },
   size: { label: 'Mouth size', min: .25, max: 4, step: .05, unit: '×', icon: 'wave' },
   tapSensitivity: { label: 'Tap sensitivity', min: 0, max: 100, step: 1, unit: '%', icon: 'sense' },
   glitchIntensity: { label: 'Automatic glitch intensity', min: 0, max: 100, step: 1, unit: '%', icon: 'bolt' },
@@ -132,8 +132,8 @@ export const OPTION_ICONS: Partial<Record<string, DotIconName>> = {
 export const GESTURE_LABELS: Record<Gesture, string> = { tap: 'Tap', petting: 'Petting', tilt: 'Tilt', upsideDown: 'Upside-down', boop: 'Boop' };
 
 export const FAN_PRESETS = [['Quiet', 30], ['Balanced', 60], ['Max', 100]] as const;
-/** Quick Fan tile: next of these above the current speed, else off. */
-export const FAN_STEPS = [70, 100] as const;
+/** Quick Fan tile: the next preset above the current speed, else off (30 → 60 → 100 → off). */
+export const FAN_STEPS = FAN_PRESETS.map(([, speed]) => speed);
 /** Quick Brightness tile cycle. */
 export const BRIGHTNESS_STEPS = [25, 50, 80, 100] as const;
 

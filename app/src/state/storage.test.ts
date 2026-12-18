@@ -60,10 +60,10 @@ describe('load', () => {
   });
 
   test('out-of-range or fractional sensitivity falls back to the default gate', () => {
-    for (const micSensitivity of [49, 10001, -1, 700.5, Number.MAX_VALUE]) {
+    for (const micSensitivity of [10001, -1, 700.5, Number.MAX_VALUE]) {
       expect(parsePrefs(stored({ micSensitivity })).micSensitivity).toBe(700);
     }
-    expect(parsePrefs(stored({ micSensitivity: 50 })).micSensitivity).toBe(50);
+    expect(parsePrefs(stored({ micSensitivity: 0 })).micSensitivity).toBe(0);
     expect(parsePrefs(stored({ micSensitivity: 10000 })).micSensitivity).toBe(10000);
   });
 

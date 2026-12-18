@@ -172,7 +172,9 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
         later(CONNECT_MS, connect);
       });
     },
-    write() {
+    write(change) {
+      // Recenter: the next reading is level, as the firmware's next sample is.
+      if (change.setting === 'recenter') later(WRITE_MS, () => emit({ type: 'orientation', sample: { pitch: 0, roll: 0 } }));
       // A newer write replaces the pending one; only its result is reported.
       clearTimeout(writeTimer);
       writeTimer = setTimeout(() => {

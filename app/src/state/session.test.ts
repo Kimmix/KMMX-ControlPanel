@@ -311,10 +311,10 @@ describe('settings', () => {
     expect(session.settings.value.display.horn).toBe(60);
   });
 
-  test('quick tiles cycle fan and brightness as in the mockup', () => {
+  test('quick tiles cycle fan through the Cooling presets, and brightness', () => {
     const fans: number[] = [];
     for (let i = 0; i < 4; i++) { session.cycleFan(); fans.push(session.settings.value.cooling.fan); }
-    expect(fans).toEqual([70, 100, 0, 70]);
+    expect(fans).toEqual([60, 100, 0, 30]);
     const levels: number[] = [];
     for (let i = 0; i < 4; i++) { session.cycleBrightness(); levels.push(session.settings.value.display.displayBrightness); }
     expect(levels).toEqual([100, 25, 50, 80]);
