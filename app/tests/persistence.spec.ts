@@ -76,7 +76,7 @@ test('palette, layout and sensitivity survive a reload; connection, levels and n
   await lip.getByRole('slider', { name: 'Noise gate' }).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect(lip.getByText('Noise gate · 702')).toBeVisible();
+  await expect(lip.getByRole('slider', { name: 'Noise gate' })).toHaveValue('702');
   await idle(page);
   expect(await historyLevel(page)).toBe(1);
 

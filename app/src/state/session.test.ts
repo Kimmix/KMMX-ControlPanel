@@ -341,7 +341,7 @@ describe('settings', () => {
     session.selectExpression('eyes', 'Sad');
     vi.advanceTimersByTime(450);
     expect(session.lipFailed.value).toBe(false);
-    expect(session.lipStatusText.value).toBe('Sample level is at or above the noise gate.');
+    expect(session.lipStatusText.value).toBe('');
   });
 
   test('defaults match the mockup', () => {

@@ -35,10 +35,10 @@ test('stats of the opening sample run', () => {
 });
 
 test('status text, first match wins', () => {
-  const base = { lipFailed: false, lipEnabled: true, connected: true, gate: 700, level: 1840 };
+  const base = { lipFailed: false, lipEnabled: true, connected: true };
   expect(lipStatus({ ...base, lipFailed: true, lipEnabled: false })).toMatch(/^Couldn't save/);
   expect(lipStatus({ ...base, lipEnabled: false, connected: false })).toBe('Lip sync is off. Manual mouth controls are enabled.');
   expect(lipStatus({ ...base, connected: false })).toBe('Controller disconnected. Waiting for microphone status.');
-  expect(lipStatus({ ...base, gate: 2000 })).toBe('Sample level is below the noise gate.');
-  expect(lipStatus(base)).toBe('Sample level is at or above the noise gate.');
+  expect(lipStatus({ ...base, mic: 'read-error' })).toMatch(/isn’t responding|isn't responding/);
+  expect(lipStatus(base)).toBe('');
 });

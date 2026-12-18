@@ -6,6 +6,7 @@ import { connectionStatus, DISCONNECTED, type ConnectionState } from './connecti
 import {
   BRIGHTNESS_STEPS, CATEGORY_OF, EXPRESSION_DEFAULTS, EYES, FAN_STEPS, GESTURES, isRainbow, MOUTHS, ORIENTATION_SAMPLE,
   PALETTE_KEYS, SETTINGS_DEFAULTS, type DeviceSettings, type ExpressionPart, type FlatSettings, type Palette, type SettingKey,
+  type Viseme, VISEMES,
 } from './defaults';
 import { lipStatus, rankVisemes, visemeScores } from './lipSync';
 import { addLog, addStep, failPairing, PAIRING_IDLE, stageFor } from './pairing';
@@ -96,6 +97,8 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   const micPlaying = signal(!device.demo);
   /** Mouth-shape scores reported by a real controller (0–100), or null. */
   const deviceScores = signal<number[] | null>(null);
+  /** The mouth shape a real controller renders (index into VISEMES), or null while the mouth is closed. */
+  const deviceShape = signal<number | null>(null);
   const micStatus = signal<MicStatus>('ok');
   /** Counts dropped links, so the Device disconnected dialog opens for each one. */
   const lostCount = signal(0);
@@ -125,14 +128,14 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   const micLevel = computed(() => micSamples.value.at(-1) ?? 0);
   const scores = computed(() => (device.demo ? visemeScores(micLevel.value, settings.value.lip) : deviceScores.value ?? [0, 0, 0, 0, 0]));
   const ranked = computed(() => rankVisemes(scores.value));
+  /** The mouth shape showing now (1.0's shape history): the sample run's top score, or the controller's rendered shape. */
+  const mouthShape = computed((): Viseme | null => (device.demo ? ranked.value[0] ?? null : VISEMES[deviceShape.value ?? -1] ?? null));
   /** The last failed write came from the Lip sync page. */
   const lipFailed = computed(() => connection.value.writeError && writeSource.value !== null);
   const lipStatusText = computed(() => lipStatus({
     lipFailed: lipFailed.value,
     lipEnabled: settings.value.lip.lipEnabled,
     connected: connection.value.connected,
-    gate: settings.value.lip.gate,
-    level: micLevel.value,
     mic: micStatus.value,
   }));
 
@@ -203,6 +206,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
           else patch({ connected: false, connecting: false, loading: false });
           if (event.reason === 'lost') lostCount.value++;
           deviceScores.value = null;
+          deviceShape.value = null;
           micStatus.value = 'ok';
           // The live app's FPS graph drops its history on disconnect.
           fps.value = [];
@@ -226,7 +230,10 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
         lipMeter.value = { level: event.level, columns: event.columns };
         break;
       case 'mic-sample':
-        micSamples.value = [...micSamples.value.slice(1), event.level];
+        batch(() => {
+          micSamples.value = [...micSamples.value.slice(1), event.level];
+          if (event.shape !== undefined) deviceShape.value = event.shape;
+        });
         break;
       case 'capabilities':
         capabilities.value = event.capabilities;
@@ -348,7 +355,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     connection, status, pairing, pairingStage,
     expression, settings, values, slots, reels, orientation, fps, lipMeter, notice, failNext, updateOffered,
     capabilities, reaction, view, writeSource, lipFailed, lipStatusText,
-    micSamples, micLevel, micPlaying, scores, ranked,
+    micSamples, micLevel, micPlaying, scores, ranked, mouthShape,
 
     /** Start the simulated pairing run. False when a run is already going. */
     pair(): boolean {

@@ -113,11 +113,11 @@ test('emulated phone: touch drag on the noise gate and a touch scroll', async ({
   await category(page, 'lip').tap();
   const lip = panel(page, 'lip');
   const cdp = await context.newCDPSession(page);
-  const gauge = lip.getByRole('meter', { name: 'Microphone level' });
-  await gauge.scrollIntoViewIfNeeded();
-  const box = (await gauge.boundingBox())!;
-  await touchDrag(cdp, { x: box.x + box.width * .1, y: box.y + box.height / 2 }, { x: box.x + box.width * .3, y: box.y + box.height / 2 });
-  await expect(lip.getByText(/^Noise gate · \d+$/)).not.toHaveText('Noise gate · 700');
+  const history = lip.getByRole('img', { name: 'Microphone history and noise gate activity' });
+  await history.scrollIntoViewIfNeeded();
+  const box = (await history.boundingBox())!;
+  await touchDrag(cdp, { x: box.x + box.width / 2, y: box.y + box.height * .8 }, { x: box.x + box.width / 2, y: box.y + box.height * .4 });
+  await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveValue('700');
   await idle(page);
 
   // Back on the face page, a one-finger swipe scrolls it and the header condenses.

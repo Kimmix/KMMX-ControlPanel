@@ -228,7 +228,8 @@ describe('telemetry', () => {
     fake.state.notify('visemeStatus', status(1500.4, 30));
     expect(session.micLevel.value).toBe(1500.4);
     expect(session.lipMeter.value?.level).toBe(50);
-    expect(session.lipStatusText.value).toBe('Sample level is at or above the noise gate.');
+    expect(session.lipStatusText.value).toBe('');
+    expect(session.mouthShape.value).toBe('AH');
     fake.state.notify('visemeScores', [255, 51, 0, 0, 0]);
     expect(session.scores.value).toEqual([100, 20, 0, 0, 0]);
     expect(session.ranked.value).toEqual(['AH', 'EE']);

@@ -38,17 +38,22 @@ export function micScale(samples: readonly number[], gate: number): number {
 }
 
 export type LipStatusInput = {
-  lipFailed: boolean; lipEnabled: boolean; connected: boolean; gate: number; level: number;
+  lipFailed: boolean; lipEnabled: boolean; connected: boolean;
   /** The suit's microphone fault (real controllers only). */
   mic?: MicStatus;
 };
 
-/** Status card text, first match wins. */
-export function lipStatus({ lipFailed, lipEnabled, connected, gate, level, mic = 'ok' }: LipStatusInput): string {
+/** Gauge top, as 1.0 had it: 100, or room above the noise gate. It doesn't follow the readings. */
+export function gaugeScale(gate: number): number {
+  return Math.min(10000, Math.max(100, gate * 1.25));
+}
+
+/** Status card text, first match wins; empty when everything is working. */
+export function lipStatus({ lipFailed, lipEnabled, connected, mic = 'ok' }: LipStatusInput): string {
   if (lipFailed) return "Couldn't save the last lip sync change. Try again.";
   if (!lipEnabled) return 'Lip sync is off. Manual mouth controls are enabled.';
   if (!connected) return 'Controller disconnected. Waiting for microphone status.';
   if (mic === 'init-error') return "The suit's microphone didn't start. Restart the controller to use lip sync.";
   if (mic === 'read-error') return "The suit's microphone isn't responding. Lip sync resumes when it recovers.";
-  return gate > level ? 'Sample level is below the noise gate.' : 'Sample level is at or above the noise gate.';
+  return '';
 }

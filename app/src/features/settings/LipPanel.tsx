@@ -4,8 +4,8 @@ import { DotIcon } from '../../components/ui/DotIcon';
 import { SlideToggle } from '../../components/ui/SlideToggle';
 import { useSmoothed } from '../../hooks/useSmoothed';
 import { useSession } from '../../state/context';
-import { formatRange, OPTION_ICONS, RANGES, RESPONSES, VISEMES } from '../../state/defaults';
-import { micScale, micStats } from '../../state/lipSync';
+import { formatRange, OPTION_ICONS, RANGES, RESPONSES, VISEMES, type Viseme } from '../../state/defaults';
+import { gaugeScale, micScale, micStats } from '../../state/lipSync';
 import { Card, RangeInput, SettingSlider, SettingSwitch, Stats } from './controls';
 import s from './Settings.module.css';
 
@@ -17,7 +17,9 @@ const GATE_MIN = RANGES.gate.min;
 const GATE_MAX = RANGES.gate.max;
 /** History bars: x = 26 + 5i, y = 110 − 88·v/scale. */
 const barY = (value: number, scale: number) => 110 - 88 * Math.min(value, scale) / scale;
-const SHAPE_SLOTS = [[0, 38], [40, 24], [66, 34]] as const;
+/** Shape history (1.0): the last two seconds, each reading held 150 ms until the next one. */
+const SHAPE_WINDOW_MS = 2000;
+const SHAPE_HOLD_MS = 150;
 
 /** Level readout, eased toward each reading (1.0's meter). */
 function SmoothReading({ value, decimals }: { value: number; decimals: number }) {
@@ -29,6 +31,51 @@ function SmoothReading({ value, decimals }: { value: number; decimals: number })
 function MeterFill({ level, scale }: { level: number; scale: number }) {
   const [shown = level] = useSmoothed([level]);
   return <span class={s.fill} style={{ '--level': Math.min(100, shown / scale * 100) + '%' }} />;
+}
+
+/**
+ * 1.0's shape history: a strip of the last two seconds, one segment per run of the same mouth shape, sliding left.
+ * Drawn straight into the DOM each frame (no re-renders); a new reading (`samples` changes) extends or starts a run.
+ */
+function ShapeHistory({ shape, samples }: { shape: Viseme | null; samples: readonly number[] }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const live = useRef({ runs: [] as { shape: Viseme | null; at: number; end: number }[], frame: 0 });
+
+  useEffect(() => {
+    const s = live.current;
+    const at = performance.now();
+    const prev = s.runs.at(-1);
+    if (prev && prev.shape === shape && prev.end >= at) prev.end = at + SHAPE_HOLD_MS;
+    else {
+      if (prev) prev.end = Math.min(prev.end, at);
+      s.runs.push({ shape, at, end: at + SHAPE_HOLD_MS });
+    }
+    const draw = (now: number) => {
+      const el = strip.current;
+      const start = now - SHAPE_WINDOW_MS;
+      s.runs = s.runs.filter(run => run.end > start);
+      const shown = s.runs.filter(run => run.shape);
+      if (el) {
+        while (el.childElementCount > shown.length) el.lastElementChild!.remove();
+        const stripWidth = el.clientWidth;
+        shown.forEach((run, i) => {
+          const segment = (el.children[i] ?? el.appendChild(document.createElement('span'))) as HTMLElement;
+          const left = Math.max(run.at, start);
+          const width = Math.max(0, Math.min(run.end, now) - left) / SHAPE_WINDOW_MS;
+          segment.style.left = (left - start) / SHAPE_WINDOW_MS * 100 + '%';
+          segment.style.width = width * 100 + '%';
+          const label = width * stripWidth >= 20 ? run.shape! : '';
+          if (segment.textContent !== label) segment.textContent = label;
+        });
+        el.setAttribute('aria-label', shown.map(run => run.shape).join(', ') || 'No recent shapes');
+      }
+      s.frame = s.runs.length && el ? requestAnimationFrame(draw) : 0;
+    };
+    if (!s.frame) s.frame = requestAnimationFrame(draw);
+  }, [samples]);
+
+  useEffect(() => () => cancelAnimationFrame(live.current.frame), []);
+  return <div ref={strip} class={s.shapes} role="img" aria-label="No recent shapes" />;
 }
 
 /** A mouth-shape score bar (0–100, full at 50), eased toward each reading. */
@@ -45,13 +92,15 @@ export function LipPanel({ visible }: { visible: boolean }) {
   const level = session.micLevel.value;
   const scores = session.scores.value;
   const ranked = session.ranked.value;
+  const shape = session.mouthShape.value;
   const playing = session.micPlaying.value;
   const [editing, setEditing] = useState(false);
   const off = !lip.lipEnabled;
   const open = level >= lip.gate;
-  const gateState = open ? 'Gate open' : 'Gate closed';
   const stats = micStats(samples);
-  // The scale follows the readings and the gate, but holds still while a marker is dragged so it doesn't run away.
+  // 1.0's gauge: a fixed top from the noise gate only, so the bar's feel doesn't change with the readings.
+  const gauge = gaugeScale(lip.gate);
+  // The history's scale follows the readings and the gate, but holds still while the marker is dragged so it doesn't run away.
   const dragScale = useRef<number | null>(null);
   const scale = dragScale.current ?? micScale([...samples, level], lip.gate);
   const bars = samples.map((n, i) => `M${26 + i * 5} 110V${barY(n, scale)}`);
@@ -60,26 +109,24 @@ export function LipPanel({ visible }: { visible: boolean }) {
   useEffect(() => { session.setView({ lipPage: visible }); }, [session, visible]);
   useEffect(() => () => session.setView({ lipPage: false }), [session]);
 
-  /** Drag on the gauge (x) or the history (y) sets the noise gate: sent while dragging (throttled), saved on release. */
-  const dragGate = (event: TargetedPointerEvent<Element>, axis: 'x' | 'y') => {
+  /** Drag on the history sets the noise gate: sent while dragging (throttled), saved on release. */
+  const dragGate = (event: TargetedPointerEvent<SVGSVGElement>) => {
     const view = event.currentTarget;
     const rect = view.getBoundingClientRect();
-    const fraction = axis === 'x'
-      ? (event.clientX - rect.left) / rect.width
-      : (110 - (event.clientY - rect.top) * (view as SVGSVGElement).viewBox.baseVal.height / rect.height) / 88;
+    const fraction = (110 - (event.clientY - rect.top) * view.viewBox.baseVal.height / rect.height) / 88;
     session.dragSetting('gate', Math.max(GATE_MIN, Math.min(GATE_MAX, Math.round(fraction * (dragScale.current ?? scale)))), 'lip-page');
   };
-  const gateHandlers = (axis: 'x' | 'y') => ({
-    onPointerDown: (event: TargetedPointerEvent<Element>) => {
+  const gateHandlers = {
+    onPointerDown: (event: TargetedPointerEvent<SVGSVGElement>) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       dragScale.current = scale;
-      dragGate(event, axis);
+      dragGate(event);
     },
-    onPointerMove: (event: TargetedPointerEvent<Element>) => {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) dragGate(event, axis);
+    onPointerMove: (event: TargetedPointerEvent<SVGSVGElement>) => {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) dragGate(event);
     },
-    onPointerUp: (event: TargetedPointerEvent<Element>) => {
+    onPointerUp: (event: TargetedPointerEvent<SVGSVGElement>) => {
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
       dragScale.current = null;
       session.commitSetting('gate', 'lip-page');
@@ -89,13 +136,13 @@ export function LipPanel({ visible }: { visible: boolean }) {
       dragScale.current = null;
       session.commitSetting('gate', 'lip-page');
     },
-  });
+  };
 
   return (
     <>
       <Card title="Status">
         <SettingSwitch id="lipEnabled" label="Lip sync" pressed={lip.lipEnabled} onToggle={() => session.setLipSync(!lip.lipEnabled, 'lip-page')} />
-        <p role="status">{session.lipStatusText.value}</p>
+        <p role="status" hidden={!session.lipStatusText.value}>{session.lipStatusText.value}</p>
       </Card>
 
       <Card title="Microphone level" reset={['gate']} source="lip-page" off={off}>
@@ -105,14 +152,14 @@ export function LipPanel({ visible }: { visible: boolean }) {
             <span>Level <SmoothReading value={level} decimals={session.demo ? 0 : 1} /></span>
             <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{session.demo ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
           </div>
-          <div class={s.gauge} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={scale} aria-valuenow={Math.min(level, scale)}
-            aria-valuetext={level + ' of ' + scale + ', noise gate ' + lip.gate + ', ' + gateState} data-open={String(open)}
-            style={{ '--gate': Math.min(100, lip.gate / scale * 100) + '%' }} {...gateHandlers('x')}>
-            <div class={s.meter}><MeterFill level={level} scale={scale} /><i class={s.marker} /></div>
+          <div class={s.meter} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={Math.max(gauge, level)} aria-valuenow={level}
+            aria-valuetext={level + ', noise gate ' + lip.gate + (open ? ', gate open' : ', gate closed')} data-open={String(open)}
+            style={{ '--gate': Math.min(100, lip.gate / gauge * 100) + '%' }}>
+            <MeterFill level={level} scale={gauge} /><i class={s.marker} />
           </div>
-          <div class={s.gateState}><span>Noise gate · {lip.gate}</span><span>{gateState}</span></div>
-          <svg class={s.history} viewBox="0 0 368 116" role="img" aria-label="Microphone history and noise gate activity" {...gateHandlers('y')}>
-            <g style="mask-origin:view-box;mask-image:linear-gradient(to right, transparent 6%, black 18%, black 82%, transparent 94%)">
+          <svg class={s.history} viewBox="0 0 368 116" role="img" aria-label="Microphone history and noise gate activity" {...gateHandlers}>
+            {/* Only the oldest readings fade: new ones land at the right edge and show at once. */}
+            <g style="mask-origin:view-box;mask-image:linear-gradient(to right, transparent 6%, black 18%)">
               <g stroke-linecap="round" stroke-width="3.3" stroke-dasharray=".01 5">
                 <path d={bars.join('')} stroke="#56565e" />
                 <path d={bars.filter((_, i) => (samples[i] ?? 0) >= lip.gate).join('')} stroke="white" />
@@ -122,7 +169,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
             <path transform={`translate(352 ${barY(lip.gate, scale)})`} d="M0 0L6 -3.5V3.5Z" fill="var(--accent)" />
             <text x="347" y="12" text-anchor="end" fill="#77777f" font-size="10" aria-hidden="true">{scale}</text>
           </svg>
-          <p>Drag either pink marker to set the noise gate. White dots show when the gate is open.</p>
+          <p>Drag the pink marker to set the noise gate. White dots show when the gate is open.</p>
           <Stats entries={[['Minimum', stats.min], ['Average', stats.avg], ['Maximum', stats.max]]} />
         </div>
         <SettingSlider id="gate" source="lip-page" />
@@ -141,7 +188,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
             const score = scores[i] ?? 0;
             const value = lip[name];
             return (
-              <div key={name} class={[s.visemeScore, rank === 1 && s.active].filter(Boolean).join(' ')}>
+              <div key={name} class={[s.visemeScore, shape === name && s.active].filter(Boolean).join(' ')}>
                 <span>{name}</span>
                 <span class={s.track} data-rank={rank < 3 ? rank : 0} role="meter" aria-label={name + ' sound level'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={score}>
                   <ScoreFill score={score} />
@@ -153,9 +200,7 @@ export function LipPanel({ visible }: { visible: boolean }) {
               </div>
             );
           })}
-          <div class={s.shapes} role="img" aria-label={ranked.slice(0, 3).join(', ') || 'No recent shapes'}>
-            {ranked.slice(0, 3).map((name, i) => <span key={name} style={{ left: SHAPE_SLOTS[i]![0] + '%', width: SHAPE_SLOTS[i]![1] + '%' }}>{name}</span>)}
-          </div>
+          <ShapeHistory shape={shape} samples={samples} />
         </div>
         <p role="status" hidden={!(writeError && session.writeSource.value === 'visemes')}>Couldn't save the sensitivity. Try again.</p>
       </Card>

@@ -150,7 +150,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       const level = Math.round(status.opening / 60 * 100);
       sendStream('lip-meter', { type: 'lip-meter', level, columns: meterColumns(level) });
       // One decimal, as 1.0 showed it: quiet rooms read around 10–20, where whole numbers step visibly.
-      sendStream('mic-sample', { type: 'mic-sample', level: Math.min(10000, Math.round(status.rms * 10) / 10) });
+      sendStream('mic-sample', { type: 'mic-sample', level: Math.min(10000, Math.round(status.rms * 10) / 10), shape: status.opening ? status.shape : null });
     },
     visemeScores: value => {
       const bytes = decodeVisemeScores(value);

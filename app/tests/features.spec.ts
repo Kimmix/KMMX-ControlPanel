@@ -212,7 +212,7 @@ test.describe('Settings categories', () => {
     const gate = lip.getByRole('slider', { name: 'Noise gate' });
     await gate.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(lip.getByText('Noise gate · 701')).toBeVisible();
+    await expect(gate).toHaveValue('701');
     await expect(device(page)).toHaveAccessibleName('KMMX V4 · Updating settings…');
     await idle(page);
 
@@ -432,11 +432,12 @@ test.describe('keyboard, sticky regions and touch', () => {
     await expect(response.getByRole('button', { name: 'Smooth' })).toHaveAttribute('aria-pressed', 'true');
     await idle(page);
 
-    const gauge = lip.getByRole('meter', { name: 'Microphone level' });
-    await gauge.scrollIntoViewIfNeeded();
-    const box = (await gauge.boundingBox())!;
-    await drag({ x: box.x + box.width * .1, y: box.y + box.height / 2 }, { x: box.x + box.width * .3, y: box.y + box.height / 2 });
-    await expect(lip.getByText(/^Noise gate · (2[89]\d\d|30\d\d)$/)).toBeVisible();
+    // The gauge only shows the level (1.0); the history's marker sets the gate.
+    const history = lip.getByRole('img', { name: 'Microphone history and noise gate activity' });
+    await history.scrollIntoViewIfNeeded();
+    const box = (await history.boundingBox())!;
+    await drag({ x: box.x + box.width / 2, y: box.y + box.height * .8 }, { x: box.x + box.width / 2, y: box.y + box.height * .4 });
+    await expect(lip.getByRole('slider', { name: 'Noise gate' })).not.toHaveValue('700');
     await idle(page);
     await context.close();
   });

@@ -87,12 +87,11 @@
 .stats > div { background: var(--base); border-radius: 14px; padding: 10px 13px; flex: 1 1 auto }
 .stats dt { color: var(--soft); font-size: .8rem }
 .stats dd { margin: 4px 0 0; font: .9rem var(--mono) }
-.meter { position: relative; height: 10px; border-radius: 8px; background: var(--raised) }
-.gauge.gauge { padding: 12px 0; touch-action: pan-y; cursor: ew-resize }
-.fill { display: block; height: 100%; width: var(--level); border-radius: inherit; background: var(--paper) }
-.gauge[data-open="false"] .fill { background: #777780 }
-.marker.marker { position: absolute; left: clamp(0px, var(--gate), 100% - 3px); top: -5px; width: 3px; height: 20px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 0 1px var(--base) }
-.gateState.gateState { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .85rem; color: var(--soft) }
+/* 1.0's microphone gauge: a fixed top, a pink fill, and a white gate tick that glows while the gate is open. */
+.meter.meter { position: relative; height: 14px; margin: 4px 0; border-radius: 3px; background: var(--raised) }
+.fill { display: block; height: 100%; width: var(--level); max-width: 100%; border-radius: inherit; background: var(--accent) }
+.marker.marker { position: absolute; left: clamp(0px, var(--gate), 100% - 2px); top: -3px; bottom: -3px; width: 2px; translate: -1px; background: var(--paper) }
+.meter[data-open="true"] .marker { box-shadow: 0 0 3px var(--paper) }
 .history.history { display: block; width: 100%; height: auto; background: transparent; cursor: ns-resize; touch-action: none; user-select: none }
 .play.play { background: var(--raised); padding: 7px 14px; border-radius: 20px; font-size: .85rem }
 /* Live app mouth shapes (.viseme-score, .score-track, #shapeHistory) */

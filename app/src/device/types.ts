@@ -70,8 +70,11 @@ export type DeviceEvent =
   | { type: 'fps'; value: number }
   /** Microphone meter for the Lip sync tile: overall level (%) and seven dot-column heights (1–9). */
   | { type: 'lip-meter'; level: number; columns: number[] }
-  /** The next microphone reading of the Lip sync page (RMS, 0–10000): the sample run, or the suit's microphone. */
-  | { type: 'mic-sample'; level: number }
+  /**
+   * The next microphone reading of the Lip sync page (RMS, 0–10000): the sample run, or the suit's microphone.
+   * A real suit also reports the mouth shape it renders (AH, EE, OH, OO, TH as 0–4), or null while the mouth is closed.
+   */
+  | { type: 'mic-sample'; level: number; shape?: number | null }
   /** Firmware features changed (demo control). */
   | { type: 'capabilities'; capabilities: Capabilities };
 
