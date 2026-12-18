@@ -6,16 +6,16 @@ import { readFileSync } from 'node:fs';
 
 /** Visible as <html data-build>; tests set KMMX_BUILD to tell two builds apart. */
 const BUILD = process.env.KMMX_BUILD ?? new Date().toISOString();
-/** The footer's release: package.json's version and the day of the build (UTC, as the deploy runner's clock). */
+/** The footer's release: package.json's version and the moment of the build (the footer shows it in local time). */
 const VERSION = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
-const BUILD_DATE = new Date().toISOString().slice(0, 10);
+const BUILD_TIME = new Date().toISOString();
 /** From src/styles/tokens.css (--base). */
 const BASE_COLOR = '#101014';
 
 export default defineConfig({
   // Relative asset URLs, so the build works from any path.
   base: './',
-  define: { __APP_BUILD__: JSON.stringify(BUILD), __APP_VERSION__: JSON.stringify(VERSION), __APP_BUILD_DATE__: JSON.stringify(BUILD_DATE) },
+  define: { __APP_BUILD__: JSON.stringify(BUILD), __APP_VERSION__: JSON.stringify(VERSION), __APP_BUILD_TIME__: JSON.stringify(BUILD_TIME) },
   plugins: [
     preact(),
     tailwindcss(),

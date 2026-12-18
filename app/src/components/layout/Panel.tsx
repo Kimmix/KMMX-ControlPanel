@@ -25,6 +25,12 @@ export function Dashboard({ children }: { children: ComponentChildren }) {
 
 /** "2.0.0" → "2.0", "2.1.3" → "2.1.3": the footer leaves out a zero patch. */
 const VERSION = __APP_VERSION__.replace(/\.0$/, '');
+/** "2026.12.18.0937": the build's day and time in local time, so two builds on one day tell apart. */
+const BUILD_STAMP = (() => {
+  const at = new Date(__APP_BUILD_TIME__);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${at.getFullYear()}.${two(at.getMonth() + 1)}.${two(at.getDate())}.${two(at.getHours())}${two(at.getMinutes())}`;
+})();
 
 /** Release imprint, desktop only (and never under the splash). Version and date come from the build. */
 export function AppImprint({ hidden }: { hidden: boolean }) {
@@ -33,7 +39,7 @@ export function AppImprint({ hidden }: { hidden: boolean }) {
       <h3 id="app-imprint-title">KMMX Control Panel</h3>
       <dl class={styles.release} aria-label="Web app release">
         <div><dt>Version</dt><dd>{VERSION}</dd></div>
-        <div><dt>Build</dt><dd><time dateTime={__APP_BUILD_DATE__}>{__APP_BUILD_DATE__.replaceAll('-', '.')}</time></dd></div>
+        <div><dt>Build</dt><dd><time dateTime={__APP_BUILD_TIME__}>{BUILD_STAMP}</time></dd></div>
       </dl>
       <p class={styles.credits}>Kimmix ©2026</p>
     </footer>
