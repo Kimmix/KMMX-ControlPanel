@@ -1,5 +1,6 @@
 import { batch, computed, effect, signal } from '@preact/signals';
 import type { EyeName, MouthName } from '../assets/face-art';
+import type { LocalSensor } from '../device/localSensors';
 import type { Capabilities, Device, DeviceEvent, DeviceWrite, MicStatus, ReactionName, SettingValue } from '../device/types';
 import { buzz } from '../utils/haptics';
 import { connectionStatus, DISCONNECTED, type ConnectionState } from './connection';
@@ -110,6 +111,8 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
   const view = signal<ViewState>({ face: true, lipPage: false, reducedMotion: false, pageHidden: false });
   /** Demo "Fail next change" is armed. */
   const failNext = signal(false);
+  /** Demo: this device's own motion sensor or microphone stands in for the suit's. */
+  const localSensors = signal<Record<LocalSensor, boolean>>({ motion: false, mic: false });
   /** Demo "Offer an update": the panel's own refresh button, independent of any real PWA update. */
   const updateOffered = signal(false);
   let noticeId = 0;
@@ -238,6 +241,13 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
       case 'capabilities':
         capabilities.value = event.capabilities;
         break;
+      case 'local-sensors':
+        batch(() => {
+          // A live microphone plays straight away; the sample run goes back to paused.
+          if (event.sensors.mic !== localSensors.peek().mic) micPlaying.value = event.sensors.mic;
+          localSensors.value = event.sensors;
+        });
+        break;
     }
   }
   /** A real controller's read values replace the panel's (live values only; nothing here is saved). */
@@ -356,7 +366,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     lostCount, micStatus,
     connection, status, pairing, pairingStage,
     expression, settings, values, slots, reels, orientation, fps, lipMeter, notice, failNext, updateOffered,
-    capabilities, reaction, view, writeSource, lipFailed, lipStatusText,
+    capabilities, localSensors, reaction, view, writeSource, lipFailed, lipStatusText,
     micSamples, micLevel, micPlaying, scores, ranked, mouthShape,
 
     /** Start the simulated pairing run. False when a run is already going. */
@@ -514,6 +524,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     },
     loseConnection() { device.loseConnection(); },
     setCapability(name: keyof Capabilities, on: boolean) { device.setCapability(name, on); },
+    useLocalSensor(kind: LocalSensor, on: boolean) { device.useLocalSensor(kind, on); },
     offerUpdate() { updateOffered.value = true; },
 
     dismissNotice(id: number) {

@@ -1,4 +1,5 @@
 import type { FlatSettings } from '../state/defaults';
+import type { LocalSensor } from './localSensors';
 import type { RawValues } from './raw';
 
 // The typed boundary between the app and a KMMX controller. The simulator (demo mode) and the Web
@@ -77,14 +78,16 @@ export type DeviceEvent =
    */
   | { type: 'mic-sample'; level: number; shape?: number | null }
   /** Firmware features changed (demo control). */
-  | { type: 'capabilities'; capabilities: Capabilities };
+  | { type: 'capabilities'; capabilities: Capabilities }
+  /** Which of this device's own sensors stand in for the suit's (demo control). */
+  | { type: 'local-sensors'; sensors: Record<LocalSensor, boolean> };
 
 export type MicStatus = 'ok' | 'read-error' | 'init-error';
 
 export type DeviceListener = (event: DeviceEvent) => void;
 
 export interface Device {
-  /** The simulator: demo controls apply and nothing touches Bluetooth or a microphone. */
+  /** The simulator: demo controls apply and nothing touches Bluetooth (nor sensors, unless the demo asks for them). */
   readonly demo: boolean;
   readonly name: string;
   /** Web Bluetooth device id; known once paired. */
@@ -119,6 +122,11 @@ export interface Device {
   loseConnection(): void;
   /** Demo control: firmware with or without a feature. */
   setCapability(name: keyof Capabilities, on: boolean): void;
+  /**
+   * Demo control: read head orientation or the microphone from this phone or computer instead of the sample
+   * data. Call it from the click that asked: a local-sensors event follows, and a notice if the sensor fails.
+   */
+  useLocalSensor(kind: LocalSensor, on: boolean): void;
   subscribe(listener: DeviceListener): () => void;
   /** Stop every timer. */
   dispose(): void;

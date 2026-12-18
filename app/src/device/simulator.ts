@@ -1,4 +1,5 @@
 import { EXPRESSION_DEFAULTS, EYES, MOUTHS, ORIENTATION_SAMPLE, SETTINGS_DEFAULTS, type FlatSettings } from '../state/defaults';
+import { type LocalSensor, type MicSource, type MotionSource, startMic, startMotion } from './localSensors';
 import type { CharacteristicName } from './protocol';
 import { type RawSource, type RawValue } from './raw';
 import { planWrites, type Known } from './settingsCodec';
@@ -27,6 +28,8 @@ export const FPS_SAMPLE_MS = 250;
 export const LIP_METER_MS = 140;
 export const MIC_SAMPLE_MS = 80;
 export const MIC_SAMPLE_COUNT = 64;
+/** How often the local motion sensor's angles are sent while it stands in for the suit's. */
+export const MOTION_SAMPLE_MS = 50;
 
 type PairingRunStep = readonly [delay: number, percent: PairingPercent | 'log', message: string];
 
@@ -58,6 +61,8 @@ export interface SimulatorOptions {
   /** Randomness for telemetry; tests pass a fixed sequence. */
   random?: () => number;
   capabilities?: Partial<Capabilities>;
+  /** This device's own sensors (Simulate › motion sensor / microphone); tests pass fakes. */
+  sensors?: { motion: () => Promise<MotionSource>; mic: () => Promise<MicSource> };
 }
 
 export interface SimulatedDevice extends Device {
@@ -75,9 +80,12 @@ function orientationBytes(pitch: number, roll: number): Uint8Array {
   return new Uint8Array(view.buffer);
 }
 
+/** An angle difference folded back into −180…180°. */
+const wrap = (angle: number) => ((angle + 540) % 360) - 180;
+
 const FLAT_DEFAULTS: FlatSettings = { ...SETTINGS_DEFAULTS.display, ...SETTINGS_DEFAULTS.lip, ...SETTINGS_DEFAULTS.motion, ...SETTINGS_DEFAULTS.cooling };
 
-export function createSimulator({ random = Math.random, capabilities: initial }: SimulatorOptions = {}): SimulatedDevice {
+export function createSimulator({ random = Math.random, capabilities: initial, sensors = { motion: startMotion, mic: startMic } }: SimulatorOptions = {}): SimulatedDevice {
   const listeners = new Set<DeviceListener>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const streams = new Map<TelemetryStream, { mode: StreamMode; timer?: ReturnType<typeof setInterval>; read: boolean }>();
@@ -89,6 +97,14 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
   let failNext = false;
   let micIndex = MIC_SAMPLE_COUNT;
   const capabilities: Capabilities = { fan: true, faceSize: true, ...initial };
+  // This device's own sensors, when the demo uses them; `pending` names a start still waiting on a prompt (0: none).
+  let motion: MotionSource | undefined;
+  let mic: MicSource | undefined;
+  const pending: Record<LocalSensor, number> = { motion: 0, mic: 0 };
+  let sensorRuns = 0;
+  /** The motion sensor's angles at the last recenter (or when it was turned on). */
+  let level = { pitch: 0, roll: 0 };
+  let motionTimer: ReturnType<typeof setInterval> | undefined;
 
   // The simulated suit's characteristic bytes, encoded as the real adapter would write them, so
   // Bluetooth details decodes the same layouts in demo mode. It starts from the panel defaults and
@@ -145,14 +161,33 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
     emit({ type: 'fps', value: fpsLast });
   }
 
-  // Random levels stand in for the microphone, as in the mockup's tickMeter().
+  // Random levels stand in for the microphone, as in the mockup's tickMeter(); the local microphone's
+  // RMS when the demo uses it (speech reaches about 8000).
   function sampleLipMeter() {
-    const level = Math.round(20 + random() * 60);
+    const level = mic ? Math.min(100, Math.round(mic.read() / 80)) : Math.round(20 + random() * 60);
     const columns = Array.from({ length: 7 }, (_, i) =>
       Math.max(1, Math.min(9, Math.round(level / 100 * 9 * (1 - Math.abs(i - 3) / 5) + random() * 2.5))));
     emit({ type: 'lip-meter', level, columns });
   }
-  const sampleMic = () => emit({ type: 'mic-sample', level: speechLevel(micIndex++ * .08) });
+  const sampleMic = () => emit({ type: 'mic-sample', level: mic ? mic.read() : speechLevel(micIndex++ * .08) });
+
+  function sampleMotion() {
+    const angles = motion?.read();
+    if (!angles) return;
+    const sample = { pitch: angles.pitch - level.pitch, roll: wrap(angles.roll - level.roll) };
+    pose = orientationBytes(sample.pitch, sample.roll);
+    keep('orientation', pose, 'notify');
+    emit({ type: 'orientation', sample });
+  }
+  const startMotionTimer = () => {
+    clearInterval(motionTimer);
+    motionTimer = motion && linked ? setInterval(sampleMotion, MOTION_SAMPLE_MS) : undefined;
+  };
+  const sensorState = () => ({ motion: !!motion, mic: !!mic });
+  function stopSensor(kind: LocalSensor) {
+    if (kind === 'motion') { motion?.stop(); motion = undefined; startMotionTimer(); }
+    else { mic?.stop(); mic = undefined; }
+  }
   const SAMPLERS: Record<TelemetryStream, [ms: number, sample: () => void]> = {
     'lip-meter': [LIP_METER_MS, sampleLipMeter],
     'mic-sample': [MIC_SAMPLE_MS, sampleMic],
@@ -180,11 +215,13 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
     later(SETTINGS_READ_MS, () => emit({ type: 'settings-read' }));
     clearInterval(fpsTimer);
     fpsTimer = setInterval(sampleFps, FPS_SAMPLE_MS);
+    startMotionTimer();
   }
   function unlink(reason: 'disconnect' | 'restart' | 'lost') {
     linked = false;
     clearLater();
     clearInterval(fpsTimer);
+    startMotionTimer();
     stopStreams();
     raw.clear();
     emit({ type: 'disconnected', reason });
@@ -231,6 +268,7 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
     write(change) {
       // Recenter: the next reading is level, as the firmware's next sample is.
       if (change.setting === 'recenter') later(WRITE_MS, () => {
+        level = { ...motion?.read() ?? level };
         pose = orientationBytes(0, 0);
         keep('orientation', pose, 'notify');
         emit({ type: 'orientation', sample: { pitch: 0, roll: 0 } });
@@ -263,6 +301,33 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
       else if (linked) readAll();
       emit({ type: 'capabilities', capabilities: { ...capabilities } });
     },
+    useLocalSensor(kind, on) {
+      if (!on) {
+        pending[kind] = 0;
+        stopSensor(kind);
+        emit({ type: 'local-sensors', sensors: sensorState() });
+        return;
+      }
+      if ((kind === 'motion' ? motion : mic) || pending[kind]) return;
+      const run = pending[kind] = ++sensorRuns;
+      sensors[kind]().then(source => {
+        // Turned off (or disposed) while the prompt was open.
+        if (run !== pending[kind]) return source.stop();
+        pending[kind] = 0;
+        if (kind === 'mic') mic = source as MicSource;
+        else {
+          motion = source as MotionSource;
+          level = { ...motion.read() ?? { pitch: 0, roll: 0 } };
+          startMotionTimer();
+        }
+        emit({ type: 'local-sensors', sensors: sensorState() });
+      }, (error: unknown) => {
+        if (run !== pending[kind]) return;
+        pending[kind] = 0;
+        emit({ type: 'notice', message: error instanceof Error ? error.message : String(error) });
+        emit({ type: 'local-sensors', sensors: sensorState() });
+      });
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
@@ -271,6 +336,9 @@ export function createSimulator({ random = Math.random, capabilities: initial }:
       clearLater();
       clearTimeout(writeTimer);
       clearInterval(fpsTimer);
+      pending.motion = pending.mic = 0;
+      stopSensor('motion');
+      stopSensor('mic');
       stopStreams();
       listeners.clear();
     },

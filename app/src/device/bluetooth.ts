@@ -533,6 +533,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     failNextWrite() {},
     loseConnection() {},
     setCapability() {},
+    useLocalSensor() {},
 
     subscribe(listener) {
       listeners.add(listener);

@@ -244,6 +244,8 @@ Power switch toggles 0 ↔ last non-zero speed. Big readout `NN%`/Off; label "<P
 | Offer an update | Shows `#app-update`, closes `#info`. Independent of real PWA updates |
 | Fan fitted (on) | Off: hides Fan tile (remembers its visibility), Cooling category and Fan BLE row; active Cooling falls back to Display |
 | Face size support (on) | Off: hides Face size card and Face sizes BLE row; face draws at 100% |
+| Use my motion sensor (off) | Toggle. On: head orientation comes from this device's `deviceorientation` (phone held upright, screen towards you, back camera = gaze), every 50 ms, zeroed where it was turned on and at each Recenter. Asks for permission where the browser does (iOS). No reading within 1.5 s or denied: notice with the reason, stays off |
+| Use my microphone (off) | Toggle. On: the Lip sync page's readings and the Lip sync tile's meter come from this device's microphone (RMS in 16-bit sample units, capped at 10000; meter % = RMS / 80) and the readings start playing. Denied or missing: notice with the reason, stays off. Off: the sample run returns, paused |
 
 ## Animations
 

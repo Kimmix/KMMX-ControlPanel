@@ -18,6 +18,7 @@ export function DeviceDialogs({ infoRef }: { infoRef: Ref<HTMLDialogElement> }) 
   const { connected, connecting, restarting, writeError } = session.connection.value;
   const status = session.status.value.long;
   const { fan, faceSize } = session.capabilities.value;
+  const sensors = session.localSensors.value;
   const name = session.deviceName;
 
   const setInfo = (el: HTMLDialogElement | null) => {
@@ -59,7 +60,7 @@ export function DeviceDialogs({ infoRef }: { infoRef: Ref<HTMLDialogElement> }) 
           <div class={d.matrix} aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         </div>
         <p id="connection-note">{session.demo
-          ? 'This controller is simulated. The preview uses neither Bluetooth nor your microphone.'
+          ? 'This controller is simulated. The preview uses no Bluetooth, and your sensors only if you turn them on below.'
           : 'A real suit over Bluetooth. Lip sync listens through the suit’s own microphone.'}</p>
         <div class="flex items-center justify-between gap-3">
           {/* aria-disabled, not disabled, so focus can return to the button after the confirm closes. */}
@@ -77,6 +78,8 @@ export function DeviceDialogs({ infoRef }: { infoRef: Ref<HTMLDialogElement> }) 
             <Option class={d.small} onClick={offerUpdate}>Offer an update</Option>
             <Option class={d.small} aria-pressed={fan} onClick={() => session.setCapability('fan', !fan)}>Fan fitted</Option>
             <Option class={d.small} aria-pressed={faceSize} onClick={() => session.setCapability('faceSize', !faceSize)}>Face size support</Option>
+            <Option class={d.small} aria-pressed={sensors.motion} onClick={() => session.useLocalSensor('motion', !sensors.motion)}>Use my motion sensor</Option>
+            <Option class={d.small} aria-pressed={sensors.mic} onClick={() => session.useLocalSensor('mic', !sensors.mic)}>Use my microphone</Option>
           </div>
         </details>}
       </Dialog>

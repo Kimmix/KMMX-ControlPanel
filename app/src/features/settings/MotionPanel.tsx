@@ -51,7 +51,7 @@ export function MotionPanel({ visible }: { visible: boolean }) {
   return (
     <>
       <Card title="Head orientation">
-        <p>{session.demo ? 'Sample angles from the motion sensor.' : ready ? 'Live angles from the motion sensor.' : 'Head movement readings are unavailable.'}</p>
+        <p>{session.demo ? (session.localSensors.value.motion ? 'Live angles from this device’s motion sensor. Hold it upright, screen towards you.' : 'Sample angles from the motion sensor.') : ready ? 'Live angles from the motion sensor.' : 'Head movement readings are unavailable.'}</p>
         <Horizon pitch={pitch} roll={roll} />
         <Stats entries={[['Pitch', ready ? degrees(pitch) : '—', true], ['Roll', ready ? degrees(roll) : '—', true]]} />
         <Option class={s.option} onClick={session.recenter}>Recenter</Option>

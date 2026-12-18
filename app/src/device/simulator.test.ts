@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { bleRowViews } from './raw';
-import { CHARACTERISTIC_COUNT, CONNECT_MS, createSimulator, initialMicSamples, RESTART_MS, SETTINGS_READ_MS, speechLevel, WRITE_MS } from './simulator';
+import { headAngles } from './localSensors';
+import { CHARACTERISTIC_COUNT, CONNECT_MS, createSimulator, initialMicSamples, LIP_METER_MS, MOTION_SAMPLE_MS, RESTART_MS, SETTINGS_READ_MS, speechLevel, WRITE_MS } from './simulator';
 import type { Device, DeviceEvent } from './types';
 
 let device: Device;
@@ -200,5 +201,75 @@ describe('connection', () => {
     device.setCapability('fan', false);
     expect(events.map(({ event }) => event)).toEqual([{ type: 'capabilities', capabilities: { fan: false, faceSize: true } }]);
     expect(device.capabilities.fan).toBe(false);
+  });
+});
+
+describe('local sensors (demo)', () => {
+  function withSensors(angles: { pitch: number; roll: number }, rms: number, fail?: Error) {
+    const stopped: string[] = [];
+    const sim = createSimulator({
+      random: () => .5,
+      sensors: {
+        motion: () => (fail ? Promise.reject(fail) : Promise.resolve({ read: () => angles, stop: () => stopped.push('motion') })),
+        mic: () => Promise.resolve({ read: () => rms, stop: () => stopped.push('mic') }),
+      },
+    });
+    const seen: DeviceEvent[] = [];
+    sim.subscribe(event => seen.push(event));
+    sim.pair();
+    vi.advanceTimersByTime(5400);
+    seen.length = 0;
+    return { sim, seen, stopped };
+  }
+
+  test('the motion sensor streams angles relative to where it was turned on, and recenter re-levels them', async () => {
+    const angles = { pitch: 20, roll: 170 };
+    const { sim, seen } = withSensors(angles, 0);
+    sim.useLocalSensor('motion', true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen).toContainEqual({ type: 'local-sensors', sensors: { motion: true, mic: false } });
+    angles.pitch = 30; angles.roll = -170;
+    vi.advanceTimersByTime(MOTION_SAMPLE_MS);
+    expect(seen.filter(e => e.type === 'orientation').at(-1)).toEqual({ type: 'orientation', sample: { pitch: 10, roll: 20 } });
+    sim.write({ setting: 'recenter' });
+    vi.advanceTimersByTime(WRITE_MS + MOTION_SAMPLE_MS);
+    expect(seen.filter(e => e.type === 'orientation').at(-1)).toEqual({ type: 'orientation', sample: { pitch: 0, roll: 0 } });
+    sim.dispose();
+  });
+
+  test('the microphone feeds the sample stream and the lip meter, and turning it off stops it', async () => {
+    const { sim, seen, stopped } = withSensors({ pitch: 0, roll: 0 }, 4000);
+    sim.useLocalSensor('mic', true);
+    await vi.advanceTimersByTimeAsync(0);
+    sim.stream('mic-sample', 'live');
+    sim.stream('lip-meter', 'live');
+    vi.advanceTimersByTime(LIP_METER_MS);
+    expect(seen).toContainEqual({ type: 'mic-sample', level: 4000 });
+    expect(seen.find(e => e.type === 'lip-meter')).toMatchObject({ level: 50 });
+    sim.useLocalSensor('mic', false);
+    expect(stopped).toEqual(['mic']);
+    expect(seen.at(-1)).toEqual({ type: 'local-sensors', sensors: { motion: false, mic: false } });
+    sim.dispose();
+  });
+
+  test('a sensor that fails says why and stays off', async () => {
+    const { sim, seen } = withSensors({ pitch: 0, roll: 0 }, 0, new Error('This device has no motion sensor.'));
+    sim.useLocalSensor('motion', true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen).toEqual([
+      { type: 'notice', message: 'This device has no motion sensor.' },
+      { type: 'local-sensors', sensors: { motion: false, mic: false } },
+    ]);
+    sim.dispose();
+  });
+});
+
+describe('headAngles', () => {
+  const round = ({ pitch, roll }: { pitch: number; roll: number }) => ({ pitch: Math.round(pitch) || 0, roll: Math.round(roll) || 0 });
+  test('an upright phone is level; tipping the top away looks up; tilting right rolls right', () => {
+    expect(round(headAngles(90, 0))).toEqual({ pitch: 0, roll: 0 });
+    expect(round(headAngles(110, 0))).toEqual({ pitch: 20, roll: 0 });
+    expect(round(headAngles(70, 0))).toEqual({ pitch: -20, roll: 0 });
+    expect(round(headAngles(0, 90))).toEqual({ pitch: 0, roll: 90 });
   });
 });

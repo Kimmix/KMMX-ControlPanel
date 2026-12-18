@@ -181,6 +181,8 @@ export function LipPanel({ visible }: { visible: boolean }) {
   const ranked = session.ranked.value;
   const shape = session.mouthShape.value;
   const playing = session.micPlaying.value;
+  /** Demo only: the sample run, unless this device's own microphone stands in for the suit's. */
+  const sample = session.demo && !session.localSensors.value.mic;
   const [editing, setEditing] = useState(false);
   const off = !lip.lipEnabled;
   const open = level >= lip.gate;
@@ -232,11 +234,11 @@ export function LipPanel({ visible }: { visible: boolean }) {
       </Card>
 
       <Card title="Microphone level" reset={['gate']} source="lip-page" off={off}>
-        <p>{!connected ? 'Unavailable' : session.demo ? 'Sample readings · no microphone access' : 'Live readings from the suit’s microphone'}</p>
+        <p>{!connected ? 'Unavailable' : sample ? 'Sample readings · no microphone access' : session.demo ? 'Live readings from this device’s microphone' : 'Live readings from the suit’s microphone'}</p>
         <div class={s.micSample} hidden={!connected}>
           <div class={'flex items-center justify-between gap-3 ' + s.control}>
             <span>Level <SmoothReading value={level} decimals={session.demo ? 0 : 1} /></span>
-            <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{session.demo ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
+            <button type="button" class={s.play} onClick={() => session.setMicPlaying(!playing)}>{sample ? (playing ? 'Pause sample' : 'Play sample') : (playing ? 'Pause readings' : 'Resume readings')}</button>
           </div>
           <div class={s.meter} role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={Math.max(gauge, level)} aria-valuenow={level}
             aria-valuetext={level + ', noise gate ' + lip.gate + (open ? ', gate open' : ', gate closed')} data-open={String(open)}
