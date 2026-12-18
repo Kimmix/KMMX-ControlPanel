@@ -96,7 +96,7 @@ Vibration (only after user activation): light 30 on every button click; success 
 | Home (logo) | On Face: scroll to top (smooth unless reduced). In Settings: leave Settings |
 | Logo | KMMX dot wordmark (`--u` 2.8px; 104/45 ≤820; 91/45 ≤500; 2px condensed) + mark bitmap; red dot is the connection light (`pulse` 1.6 s) |
 | Device button | Bars (4 dot columns 3/5/7/9 tall), name + status slot (cell sized by longest status), FPS gauge; opens `#info` |
-| FPS gauge | Sample every 250 ms while connected; keep 120; graph the last 40 over 30–66 fps, line 1.6px accent; value "—" with no data. Target 60; dip chance .005/sample lasting 6–19 samples at 36–48 fps; smoothing ×.6. The reading renders at 14px, not `.gauge b`'s size: `#device b` outranks `.gauge b` in the mockup cascade, and the app keeps that |
+| FPS gauge | Sample every 250 ms while connected; keep 120; graph the last 40 over 30–66 fps, widened to fit readings outside it (6 fps margin, 36 fps span at least), line 1.6px accent; value "—" with no data. Target 60; dip chance .005/sample lasting 6–19 samples at 36–48 fps; smoothing ×.6. The reading renders at 14px, not `.gauge b`'s size: `#device b` outranks `.gauge b` in the mockup cascade, and the app keeps that |
 | Settings button | Toggles Settings; `aria-expanded` true = white |
 | Scroll | `condensed` when scrollY > 24 (min-height 64px, tagline + status hidden). Moving ≥6px down past 24 adds `:root.hd-hidden` (header clipped away); any ≥6px up reveals. Focus inside the header reveals it |
 

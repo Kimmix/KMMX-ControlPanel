@@ -93,7 +93,7 @@ function SignalBars() {
   );
 }
 
-/** FPS line over 30–66 fps for the last 40 samples, and the latest reading ("—" with no data). */
+/** FPS line for the last 40 samples over 30–66 fps, widened to fit readings outside it, and the latest reading ("—" with no data). */
 function FpsGauge({ fps }: { fps: ReadonlySignal<readonly number[]> }) {
   const history = fps.value;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -114,8 +114,10 @@ function FpsGauge({ fps }: { fps: ReadonlySignal<readonly number[]> }) {
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, w, h);
       if (!history.length) return;
-      const lo = 30, hi = 66, level = (fps: number) => Math.max(0, Math.min(1, (fps - lo) / (hi - lo)));
       const step = w / 39, recent = history.slice(-40), offset = w - (recent.length - 1) * step;
+      // 30–66 fps suits a 60 fps display; readings outside it widen the window (6 fps margin, 36 fps span at least) instead of pinning to the edge.
+      const hi = Math.max(66, Math.max(...recent) + 6), lo = Math.max(0, Math.min(hi - 36, Math.min(...recent) - 6));
+      const level = (fps: number) => (fps - lo) / (hi - lo);
       ctx.beginPath();
       recent.forEach((fps, i) => ctx.lineTo(offset + i * step, h - 2 - level(fps) * (h - 4)));
       ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
