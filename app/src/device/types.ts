@@ -1,4 +1,5 @@
 import type { FlatSettings } from '../state/defaults';
+import type { RawValues } from './raw';
 
 // The typed boundary between the app and a KMMX controller. The simulator (demo mode) and the Web
 // Bluetooth adapter (bluetooth.ts) implement it. Views never talk to a Device: they call actions in
@@ -90,6 +91,11 @@ export interface Device {
   readonly id: string;
   readonly firmwareCommit: string;
   readonly capabilities: Capabilities;
+  /**
+   * The bytes each characteristic last carried on this link (read, notified, or written by the panel), for
+   * Device information › Bluetooth details. Empty while disconnected. A fresh snapshot on every access.
+   */
+  readonly raw: RawValues;
   /** Start pairing. Progress arrives as pairing-step and pairing-log events, then connected. */
   pair(): void;
   /** Reconnect to the paired device: connecting, then connected and settings-read. */

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { CONNECT_MS, createSimulator, initialMicSamples, RESTART_MS, SETTINGS_READ_MS, speechLevel, WRITE_MS } from './simulator';
+import { bleRowViews } from './raw';
+import { CHARACTERISTIC_COUNT, CONNECT_MS, createSimulator, initialMicSamples, RESTART_MS, SETTINGS_READ_MS, speechLevel, WRITE_MS } from './simulator';
 import type { Device, DeviceEvent } from './types';
 
 let device: Device;
@@ -95,6 +96,31 @@ describe('writes', () => {
     expect(events).toEqual([]);
     vi.advanceTimersByTime(150);
     expect(events).toEqual([{ at: 750, event: { type: 'write-result', ok: true } }]);
+  });
+});
+
+describe('raw values (Bluetooth details)', () => {
+  test('a connected simulator holds the bytes of every readable characteristic it models', () => {
+    paired();
+    const rows = bleRowViews(device.raw);
+    expect(rows).toHaveLength(CHARACTERISTIC_COUNT);
+    expect(rows.find(row => row.name === 'displayFps')!.value).toMatch(/ of 60 fps$/);
+    expect(rows.find(row => row.name === 'firmwareCommit')!.value).toBe('a1b2c3d4e5f6-dirty');
+  });
+
+  test('accepted writes change the bytes; a failed one does not; capabilities hide their rows', () => {
+    paired();
+    device.write({ setting: 'config', changes: { cheek: 50 } });
+    vi.advanceTimersByTime(WRITE_MS);
+    expect(device.raw.get('cheekPanelBrightness')).toEqual({ bytes: Uint8Array.of(128), source: 'write' });
+    device.failNextWrite(true);
+    device.write({ setting: 'config', changes: { cheek: 10 } });
+    vi.advanceTimersByTime(WRITE_MS);
+    expect(device.raw.get('cheekPanelBrightness')!.bytes).toEqual(Uint8Array.of(128));
+    device.setCapability('fan', false);
+    expect(device.raw.has('fanSpeed')).toBe(false);
+    device.disconnect();
+    expect(device.raw.size).toBe(0);
   });
 });
 

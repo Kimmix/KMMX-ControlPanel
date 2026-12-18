@@ -4,6 +4,7 @@ import {
   decodeVisemeSettings, decodeVisemeStatus, HARDWARE_OPTIONAL, hex, modelName, REQUIRED, sameVisemeSettings, SERVICE_UUID, UUIDS,
   type CharacteristicName,
 } from './protocol';
+import { copyBytes, type RawSource, type RawValue } from './raw';
 import { decodeRead, planWrites, READ_ORDER, type WriteOp } from './settingsCodec';
 import type { Capabilities, Device, DeviceEvent, DeviceListener, DeviceWrite, MicStatus, StreamMode, TelemetryStream } from './types';
 import type { BtBluetooth, BtCharacteristic, BtDevice, BtServer } from './webBluetooth';
@@ -84,6 +85,12 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
   let lastMic: MicStatus = 'ok';
   const lastNotifyLog = new Map<CharacteristicName, number>();
+  /** The bytes each characteristic last carried on this link (Bluetooth details). */
+  const raw = new Map<CharacteristicName, RawValue>();
+  /** Keep bytes from `from`, unless the link it belongs to has since gone (teardown clears `chars`). */
+  const keep = (name: CharacteristicName, from: BtCharacteristic, data: DataView | Uint8Array, source: RawSource) => {
+    if (chars.get(name) === from) raw.set(name, { bytes: copyBytes(data), source });
+  };
   const info = { name: UNPAIRED_NAME, id: '', firmwareCommit: '—' };
   const capabilities: Capabilities = { fan: true, faceSize: true };
 
@@ -111,6 +118,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     if (!characteristic) return undefined;
     const value = await characteristic.readValue();
     log('read', name, hex(value));
+    keep(name, characteristic, value, 'read');
     return value;
   });
 
@@ -167,6 +175,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
       const value = (event.target as BtCharacteristic).value;
       if (!value) return;
       logNotify(name, value);
+      keep(name, characteristic, value, 'notify');
       try { handle(value); } catch (error) { log('notify', name, 'ignored:', (error as Error).message); }
     };
     // Listen before starting notifications and reading, so no packet is missed (src/core/orientation.js).
@@ -193,6 +202,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     for (const [name, listener] of notifyHandlers) chars.get(name)?.removeEventListener('characteristicvaluechanged', listener);
     notifyHandlers.clear();
     chars.clear();
+    raw.clear();
     clearTimeout(orientationTimer);
     pendingWrites = 0;
     queuedOps.clear();
@@ -285,19 +295,19 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
 
   async function readSettings() {
     const gen = generation;
-    const raw: Partial<Record<CharacteristicName, DataView>> = {};
+    const values: Partial<Record<CharacteristicName, DataView>> = {};
     for (const name of READ_ORDER) {
       if (!chars.has(name)) continue;
       try {
         const value = await readChar(name);
-        if (value) raw[name] = value;
+        if (value) values[name] = value;
       } catch (error) {
         if (error instanceof Disconnected) return;
         log('read', name, 'failed:', (error as Error).message);
       }
     }
     if (gen !== generation) return;
-    const result = decodeRead(raw);
+    const result = decodeRead(values);
     known = { ...known, ...result.values };
     if (capabilities.faceSize !== result.faceSizes) {
       capabilities.faceSize = result.faceSizes;
@@ -349,13 +359,20 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     if (!characteristic) throw new Error(op.name + ' is not supported by this firmware');
     log('write', op.name, hex(op.bytes));
     await characteristic.writeValue(op.bytes);
+    keep(op.name, characteristic, op.bytes, 'write');
     if (op.verify === 'visemeSettings') {
-      const actual = decodeVisemeSettings(await characteristic.readValue());
+      const readback = await characteristic.readValue();
+      keep(op.name, characteristic, readback, 'read');
+      const actual = decodeVisemeSettings(readback);
       const status = chars.get('visemeStatus');
-      const result = status ? decodeVisemeStatus(await status.readValue()).result : 0;
+      const statusValue = status && await status.readValue();
+      if (status && statusValue) keep('visemeStatus', status, statusValue, 'read');
+      const result = statusValue ? decodeVisemeStatus(statusValue).result : 0;
       if (!sameVisemeSettings(actual, decodeVisemeSettings(view(op.bytes))) || result === 1) throw new Error('Settings were not applied.');
     } else if (op.verify === 'visemeScales') {
-      const actual = decodeVisemeScales(await characteristic.readValue());
+      const readback = await characteristic.readValue();
+      keep(op.name, characteristic, readback, 'read');
+      const actual = decodeVisemeScales(readback);
       const expected = decodeVisemeScales(view(op.bytes));
       if (actual.some((value, i) => value !== expected[i])) throw new Error('Mouth shape sensitivity settings were not applied.');
     }
@@ -367,6 +384,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     get id() { return info.id; },
     get firmwareCommit() { return info.firmwareCommit; },
     get capabilities() { return { ...capabilities }; },
+    get raw() { return new Map(raw); },
 
     pair() {
       if (linking || linked) return;

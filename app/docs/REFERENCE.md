@@ -233,7 +233,7 @@ Power switch toggles 0 ↔ last non-zero speed. Big readout `NN%`/Off; label "<P
 - Stats: Device name `KMMX V4`, Connection (status text).
 - Device ID `kQ3x9FpZ7LmA2bWc1dE4gH==`: "—" until paired; last 6 chars uppercase, tap toggles full ("Tap to show the full ID" / "Tap to shorten"; before pairing "Connect once to read it").
 - Firmware commit `a1b2c3d4e5f6-dirty` while connected, else "—". Easter egg: 7 taps; from tap 3 shows "N taps to go" with dot progress; at 7 "Signed by the maker" and the maker note.
-- Bluetooth details (`<details>`, +/−): 25 characteristics (name, UUID, value; "—" offline). Fan speed hidden without fan, Face sizes without face-size support. Refresh (disabled offline) → "Values refreshed at <locale time>". Brightness-like values for cheek, thickness, speed are scaled ×2.55 (0–255); horn and display brightness are not.
+- Bluetooth details (`<details>`, +/−): every readable characteristic the suit has, as it last sent it (`src/device/raw.ts`): name, UUID (`· notify` for streamed ones), the value decoded in the firmware's units (cheek brightness and effect options 0–255 as sent, scores 0–255, FPS as measured of target, orientation status and angles, full viseme status, settings and scale factors) and the bytes in hex. A value the panel wrote and hasn't read back says "sent by the panel, Refresh reads it back". Bytes that don't fit the layout show "Unexpected N bytes". The list updates every 500 ms while open; offline it says "Connect to read the suit." Write-only commands (Reboot, Glitch trigger, Spin, Recenter) are not listed. Real V4 suit: 27 rows; demo: 25 (no viseme status or scores). Refresh (disabled offline) reads every setting again → "Values refreshed at <locale time>".
 
 ## Demo controls (`#info` › Simulate)
 

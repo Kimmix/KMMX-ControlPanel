@@ -351,6 +351,8 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
     get deviceName() { return info.value.name; },
     get deviceId() { return info.value.id; },
     get firmwareCommit() { return info.value.firmwareCommit; },
+    /** The bytes each characteristic last carried (Bluetooth details). Not reactive: a snapshot when called. */
+    rawValues: () => device.raw,
     lostCount, micStatus,
     connection, status, pairing, pairingStage,
     expression, settings, values, slots, reels, orientation, fps, lipMeter, notice, failNext, updateOffered,

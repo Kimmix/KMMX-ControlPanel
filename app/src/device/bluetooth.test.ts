@@ -3,6 +3,7 @@ import { createFakeBluetooth, type FakeBluetoothOptions } from '../../tests/supp
 import { createSession, type Session } from '../state/session';
 import { createBleDevice, ORIENTATION_STALE_MS, RESTART_WAIT_MS } from './bluetooth';
 import { UUIDS } from './protocol';
+import { bleRowViews } from './raw';
 import type { Device, DeviceEvent } from './types';
 
 // The Web Bluetooth adapter against a fake GATT server (tests/support/fakeBluetooth.ts), through the
@@ -213,6 +214,32 @@ describe('writes', () => {
     session.refresh();
     await settle();
     expect(session.settings.value.cooling.fan).toBe(20);
+  });
+});
+
+describe('raw values (Bluetooth details)', () => {
+  test('every readable characteristic keeps the bytes the suit sent; notifications replace them; a write is marked', async () => {
+    await paired();
+    const rows = () => bleRowViews(device.raw);
+    expect(rows()).toHaveLength(27);
+    const row = (label: string) => rows().find(r => r.label === label)!;
+    expect(row('Cheek panel brightness')).toMatchObject({ value: '128', bytes: '80', source: 'read' });
+    expect(row('Display FPS').value).toBe('58 of 60 fps');
+    expect(row('Viseme status').value).toMatch(/^v3 · gate closed · shape AH · opening 0\/60 · RMS 120 /);
+    fake.state.notify('visemeScores', [255, 51, 0, 0, 0]);
+    expect(row('Viseme scores')).toMatchObject({ value: 'AH 255 · EE 51 · OH 0 · OO 0 · TH 0', source: 'notify' });
+    session.changeSetting('horn', 25);
+    await settle();
+    expect(row('Horn brightness')).toMatchObject({ value: '25', source: 'write' });
+    session.refresh();
+    await settle();
+    expect(row('Horn brightness')).toMatchObject({ value: '25', source: 'read' });
+  });
+
+  test('the bytes go with the link', async () => {
+    await paired();
+    session.disconnect();
+    expect(device.raw.size).toBe(0);
   });
 });
 
