@@ -182,5 +182,5 @@ export function decodeRead(raw: Partial<Record<CharacteristicName, DataView>>): 
 /** Characteristics read for the settings: the root controller's order, with the grouped records in place of what they group. */
 export const READ_ORDER: readonly CharacteristicName[] = [
   'faceState', 'viseme', 'slotMachineEnable', 'lighting', 'displayEffect',
-  'motionEnableFlags', 'tapSensitivity', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
+  'motionEnableFlags', 'tapSensitivity', 'boopCalibration', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
 ];

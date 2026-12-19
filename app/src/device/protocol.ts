@@ -12,6 +12,8 @@ export const ADVERTISED_NAME = 'KMMX-Fursuit';
 
 /** Every characteristic the root controller discovers (src/config/ble-config.js). */
 export const UUIDS = {
+  boopTelemetry: 'edefd0f6-9848-48a3-bddf-e31a42a016f7',
+  boopCalibration: '63fd1f40-2748-4c99-9f24-5870b254bd01',
   viseme: '493d06f3-0fa0-4a90-88f1-ebaed0da9b80',
   reboot: 'e5f6a7b8-c9d0-4e5f-a0b1-2c3d4e5f6a7b',
   firmwareCommit: 'b9725d09-7546-4e0b-9b91-486e25012a02',
@@ -48,7 +50,7 @@ export const REQUIRED: readonly CharacteristicName[] = ['faceState', 'lighting',
 /** Required characteristics that only firmware 3.0 has: missing, they mean the firmware needs updating. */
 export const RECORD_NAMES: readonly CharacteristicName[] = ['faceState', 'lighting', 'displayEffect'];
 /** Optional characteristics whose absence is expected and not "outdated firmware" (src/core/ble.js). */
-export const HARDWARE_OPTIONAL: readonly CharacteristicName[] = ['fanSpeed', 'firmwareCommit'];
+export const HARDWARE_OPTIONAL: readonly CharacteristicName[] = ['fanSpeed', 'firmwareCommit', 'boopCalibration', 'boopTelemetry'];
 
 
 // ---- Plain values -------------------------------------------------------------------------------

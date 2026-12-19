@@ -9,6 +9,8 @@ import type { BtBluetooth, BtCharacteristic, BtDevice } from '../../src/device/w
 
 export interface FakeBluetoothOptions {
   /** V2 board: no fan, no face sizes, orientation reports unsupported. */
+  boop?: boolean;
+  boopTelemetry?: boolean;
   v2?: boolean;
   name?: string;
   id?: string;
@@ -60,6 +62,8 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
   const values: Record<string, number[]> = {
     // Face state: eye 2, mouth 3. Lighting: display 60, horn 40, cheek 50, #315BDC, #69EDFF.
     // Display effect: Gradient, #C0F4FF, #4276FF, thickness and speed 128, normal.
+    ...(options.boop ? { boopCalibration: [1, 1, 152, 0, 0, 0, 200, 50, 80, 0, 150, 0, 132, 3, 0, 0, 10, 0, 0, 0] } : {}),
+    ...(options.boopTelemetry ? { boopTelemetry: [1, 1, 152, 0, 0, 0] } : {}),
     faceState: [1, 2, 3], viseme: [1], lighting: [1, 60, 40, 50, 0x31, 0x5b, 0xdc, 0x69, 0xed, 0xff], reboot: [0],
     firmwareCommit: [...new TextEncoder().encode('0123456789ab')], slotMachineEnable: [0], slotMachineSpin: [0], orientationRecenter: [0],
     displayEffect: [1, 0, 0xc0, 0xf4, 0xff, 0x42, 0x76, 0xff, 128, 128, 0], glitchTrigger: [0], motionEnableFlags: [0x0f], tapSensitivity: [30], glitchIntensity: [60],
@@ -140,6 +144,7 @@ export function createFakeBluetooth(uuids: Record<string, string>, options: Fake
           if (state.ignoreNextWrite === name) { state.ignoreNextWrite = null; return; }
           if (validRecord[name]) { if (validRecord[name](bytes)) values[name] = bytes; }
           else if (name === 'visemeScales' && bytes.length === 1 && bytes[0] === 0xff) values[name] = [2, ...u16(350), ...u16(130), ...u16(150), ...u16(110), ...u16(100)];
+          else if (name === 'boopCalibration' && bytes[1] === 5) values[name] = [1, 1, 152, 0, 0, 0, ...bytes.slice(2), 0, 1, 10, 0, 1, 0];
           else if (name === 'reboot') setTimeout(() => state.drop(), 10);
           // Recenter: the suit's next orientation sample is level.
           else if (name === 'orientationRecenter') setTimeout(() => state.notify('orientation', [2, 2, 0, 0, 0, 0, 0, 0, 0, 0]), 0);

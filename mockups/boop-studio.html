@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boop calibration · Response curve</title>
+<link rel="stylesheet" href="../app/src/styles/tokens.css">
+<style>
+@font-face{font-family:Doto;src:url(fonts/doto/doto.ttf)}
+@font-face{font-family:"Space Grotesk";src:url(fonts/spacegrotesk/spacegrotesk.ttf)}
+@font-face{font-family:"Space Mono";src:url(fonts/spacemono/spacemono.ttf)}
+*{box-sizing:border-box}
+body{background:var(--base);color:white;color-scheme:dark;font:15px/1.35 var(--body);margin:0}
+main{margin:20px auto;max-width:836px;padding:24px;background:var(--tile);border-radius:var(--radius)}
+header,.row,footer,.metrics,.capture,.sim{display:flex;align-items:center;gap:14px}
+header,footer,.row{justify-content:space-between}
+h1,h2{font:900 27px var(--heading);margin:0}
+h2{font-size:21px;margin:20px 0 10px}
+small,.sim{font-size:13px;color:var(--soft)}
+header small:before,#state:before{content:"";display:inline-block;background:currentColor;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:2px}
+section{background:var(--card);border-radius:var(--inner);margin-top:16px;padding:18px 20px}
+.metrics>div{display:grid;gap:2px;min-width:122px}
+.metrics b{font:24px var(--mono)}
+#rawToggle{display:grid;gap:2px;min-width:122px;text-align:left;background:none;padding:0;font-weight:400;--trace:#80e1ef}
+#rawToggle[aria-pressed=true]:enabled,#rawToggle[aria-pressed=true]:enabled small{color:var(--trace)}
+#rawToggle:disabled{opacity:1}
+#rawToggle:enabled small:before,.metrics>div small:before{content:"";display:inline-block;width:14px;border-top:2px solid currentColor;vertical-align:4px;margin-right:6px}
+#rawToggle[aria-pressed=false] small:before{border-top-style:dotted}
+@media(max-width:680px){#rawToggle{min-width:0}}
+#state{margin-left:auto;color:var(--accent);font:900 24px var(--heading)}
+
+.plot{position:relative;margin:12px 0 4px;user-select:none;--tag:118px}
+#chart{height:264px;display:block;width:100%;cursor:crosshair}
+#chart [data-line],.handle{touch-action:none;cursor:ns-resize}
+.handle{position:absolute;right:0;width:var(--tag);height:32px;display:flex;align-items:center;justify-content:space-between;background:var(--tone);color:#101014;padding:0 8px;border-radius:9px;font:12px var(--mono)}
+.handle:before{content:"↕";font-size:16px}
+.handle[data-drag],.handle:focus-visible{outline:2px solid white;outline-offset:2px}
+.plot+small{display:block;margin-bottom:12px}
+@media(max-width:500px){.plot{--tag:100px}.handle{font-size:11px;padding:0 4px}}
+.sim{border-top:1px solid var(--line);padding-top:12px}
+button,input{color:inherit;font:inherit}
+button{cursor:pointer;background:var(--raised);border:none;border-radius:var(--inner);padding:13px 18px;font-weight:600}
+button:disabled{opacity:.42;cursor:default}
+button:enabled:hover{filter:brightness(1.25);box-shadow:inset 0 0 0 1px var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#save{background:white;color:var(--ink)}
+#reset{background:transparent;color:var(--soft)}
+input[type=number]{width:80px;text-align:right;border:1px solid #ffffff55;border-radius:var(--inner-sm);background:transparent;font:15px var(--mono);padding:7px}
+input[type=range]{margin:0;cursor:pointer;width:100%;min-width:0;accent-color:var(--accent)}
+.capture>div{background:var(--card);padding:14px;border-radius:var(--inner);flex:1}
+.capture button{width:100%;margin-top:10px}
+footer{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;gap:8px}
+footer div{margin-right:auto}
+#status{margin-bottom:3px}
+@media(max-width:680px){
+main{margin:8px;padding:15px}header,footer{flex-wrap:wrap;gap:8px}section{padding:12px}
+h1{font-size:23px}.metrics{gap:8px}.metrics>div{min-width:0}.metrics b,#state{font-size:17px}
+.capture{display:grid;gap:8px}.capture>div{display:flex;align-items:center;gap:10px;padding:10px}
+.capture .row{flex:1;gap:4px}.capture button{width:auto;margin:0}
+footer div{width:100%}button{padding:12px 8px;font-size:13px}footer button{flex:1}
+.sim{gap:6px;font-size:12px}.sim span{white-space:nowrap}
+}
+
+.playback{display:flex;align-items:center;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.playback button{font-size:13px;padding:8px 12px;border-radius:10px}
+.playback [aria-pressed=true]{background:white;color:var(--ink)}
+#play{margin-left:auto;color:var(--accent)}
+@media(max-width:400px){.playback button{padding:8px;font-size:12px}}
+</style>
+<main>
+<header><h1>Boop calibration</h1><small>VL6180X · Valid · 4 ms old</small></header>
+<section>
+<div class="playback"><button id="historyView" aria-pressed="true">Live · 8 s</button><button id="curveView" aria-pressed="false">Curve</button><button id="play">Ⅱ Pause simulation</button></div>
+<div class="metrics"><button id="rawToggle" aria-pressed="true" aria-label="Show raw distance trace" title="Toggle raw distance trace"><small>Raw distance</small><b id="raw"></b></button><div><small>Adjusted</small><b id="signal"></b></div><strong id="state"></strong></div>
+<div class="plot"><svg id="chart" role="img" aria-label="Adjusted response as distance decreases"></svg></div>
+<small>Drag a line or its label up or down. Move the distance slider to pause and test manually.</small>
+<label class="sim"><span>Simulate · Clear</span><input aria-label="Simulated distance" dir="rtl" type="range" min="0" max="249" value="31" id="sensor"><span>Touch</span></label>
+</section>
+<h2>Capture distances</h2>
+<div class="capture"></div>
+<footer><div><div id="status" role="status"></div><small>Apply until restart. Save to keep changes.</small></div>
+<button id="reset">Reset</button><button id="preview">Apply</button><button id="save">Save</button></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const names=['Empty visor','Nose touch','Release','Activation','Full boop']
+const tones=['#bcbcc3','var(--accent)','#fff']
+let saved=[122,85,80,150,900], applied=[...saved], draft=[...saved], active=true, dirty=false
+const number=i=>`<input type="number" aria-label="${names[i]}" id="n${i}" value="${draft[i]}">`
+$('.capture').innerHTML=[0,1].map(i=>`<div><label class="row">${names[i]} (mm) ${number(i)}</label><button data-capture="${i}">Capture ${i?'touch':'empty'} · 2 s</button></div>`).join('')
+function bounds(i){
+ const [e,t,r,a,f]=draft
+ return [[t+5,249],[0,e-5],[0,a-1],[r+1,f-1],[a+1,1022]][i]
+}
+function setValue(i,v){
+ const [lo,hi]=bounds(i)
+ if(Number.isFinite(v))draft[i]=Math.max(lo,Math.min(hi,Math.round(v)))
+ update()
+}
+names.slice(0,2).forEach((_,i)=>{
+ const n=$('#n'+i)
+ n.onchange=()=>setValue(i,n.valueAsNumber)
+ n.onblur=()=>n.value=draft[i]
+ n.onkeydown=e=>{if(e.key==='Enter')n.blur()}
+})
+function update(){
+ names.slice(0,2).forEach((_,i)=>{
+  const [lo,hi]=bounds(i),n=$('#n'+i)
+  Object.assign(n,{min:lo,max:hi,value:draft[i],title:`Allowed range ${lo} – ${hi}`})
+ })
+ const changed=draft.some((v,i)=>v!==applied[i])
+ $('#status').textContent=changed?'Apply changes before saving':dirty?'Applied · Unsaved':'✓ Calibrated · Saved'
+ $('#save').disabled=changed||!dirty
+ draw()
+}
+const chart=$('#chart'), plot=$('.plot')
+const handles=tones.map((tone,j)=>{
+ const b=document.createElement('button')
+ b.className='handle'
+ b.style.setProperty('--tone',tone)
+ b.dataset.line=j+2
+ b.setAttribute('role','slider')
+ b.setAttribute('aria-orientation','vertical')
+ b.setAttribute('aria-label',names[j+2])
+ b.onkeydown=e=>{
+  const i=j+2,[lo,hi]=bounds(i)
+  const delta={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10,Home:lo-draft[i],End:hi-draft[i]}[e.key]
+  if(delta!==undefined){e.preventDefault();setValue(i,draft[i]+delta)}
+ }
+ plot.append(b)
+ return b
+})
+const height=204, bottom=226, y=n=>bottom-height*n/1023
+const width=()=>chart.clientWidth-handles[0].offsetWidth-34
+let drag=null
+let live=true, running=!matchMedia('(prefers-reduced-motion: reduce)').matches
+const sensor=$('#sensor')
+const count=160
+let tick=0
+function sample(i){
+ const t=((i%200)+200)%200
+ // Clear visor, light contact, full press, release, then a quick tap.
+ const keys=[[0,132],[30,130],[42,108],[68,108],[78,81],[103,81],[119,132],[143,130],[155,96],[164,96],[176,131],[200,132]]
+ const j=keys.findIndex(([k])=>k>t)
+ const [a,u]=keys[j-1],[b,v]=keys[j]
+ const mix=(1-Math.cos(Math.PI*(t-a)/(b-a)))/2
+ return Math.round(u+(v-u)*mix+Math.sin(i*2.3)+0.7*Math.cos(i*1.2))
+}
+const samples=Array.from({length:count+1},(_,i)=>sample(i-count))
+sensor.value=samples[count]
+function playback(on){
+ running=on
+ $('#play').textContent=on?'Ⅱ Pause simulation':'▶ Play simulation'
+}
+playback(running)
+$('#play').onclick=()=>playback(!running)
+function showHistory(on){
+ live=on
+ $('#historyView').setAttribute('aria-pressed',on)
+ $('#curveView').setAttribute('aria-pressed',!on)
+ $('#rawToggle').disabled=!on
+ draw()
+}
+$('#historyView').onclick=()=>showHistory(true)
+$('#curveView').onclick=()=>showHistory(false)
+$('#rawToggle').onclick=()=>{
+ const button=$('#rawToggle')
+ button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')!=='true')
+ draw()
+}
+function record(value){
+ samples.shift()
+ samples.push(+value)
+ sensor.value=value
+ draw()
+}
+setInterval(()=>{
+ if(running&&!document.hidden)record(sample(++tick))
+},50)
+function draw(){
+ const [empty,touch,r,a,f]=draft, raw=+$('#sensor').value
+ const adjust=d=>Math.min(1023,Math.max(0,Math.round(1023*(empty-d)/(empty-touch))))
+ const v=adjust(raw)
+ active=v>=a||(active&&v>r)
+ $('#raw').textContent=raw+' mm'
+ $('#signal').textContent=v
+ $('#state').textContent=v>=f?'Full boop':active?'Active':'Released'
+ $('#state').style.color=active?'var(--accent)':'var(--soft)'
+ const w=width(),x=d=>10+w*(249-d)/249
+ const marker=live?w+10:x(raw)
+ const trace=scale=>samples.map((d,i)=>(i?"L":"M")+(10+w*i/count).toFixed(1)+" "+scale(d).toFixed(1)).join("")
+ const path=live?trace(d=>y(adjust(d))):`M10 226H${x(empty)}L${x(touch)} 22H${w+10}`
+ const showRaw=live&&$('#rawToggle').getAttribute('aria-pressed')==='true'
+ const rawY=mm=>226-204*mm/249
+ chart.setAttribute('aria-label',live?(showRaw?'Raw distance in millimeters and adjusted signal':'Adjusted signal')+' over eight seconds':'Adjusted response as distance decreases')
+ // Keep labels separated even when all thresholds are one unit apart.
+ const rows=[y(r),y(a),y(f)]
+ rows[1]=Math.min(rows[0]-38,rows[1])
+ rows[2]=Math.max(22,Math.min(rows[1]-38,rows[2]))
+ rows[1]=Math.max(rows[2]+38,rows[1])
+ rows[0]=Math.max(rows[1]+38,rows[0])
+ handles.forEach((b,j)=>{
+  const [lo,hi]=bounds(j+2)
+  b.style.top=rows[j]-16+'px'
+  b.innerHTML=`<span>${['Release','Activate','Full'][j]}</span><b>${draft[j+2]}</b>`
+  b.setAttribute('aria-valuenow',draft[j+2])
+  b.setAttribute('aria-valuemin',lo)
+  b.setAttribute('aria-valuemax',hi)
+ })
+ chart.innerHTML=`<defs><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ffffff29"/></pattern></defs>
+ <rect x="10" y="22" width="${w}" height="204" fill="url(#dots)"/>
+ <rect x="10" y="22" width="${w}" height="${y(a)-22}" fill="#ff446c12"/>
+ <rect x="10" y="22" width="${w}" height="${y(f)-22}" fill="#ff446c20"/>
+ <path d="${path}V226H10Z" fill="#ffffff0a"/>
+ ${[r,a,f].map((n,j)=>`<g stroke="${tones[j]}" fill="none"><path d="M10 ${y(n)}h${w}" stroke-width="${drag?.i===j+2?3:1.5}" stroke-dasharray="${['2 4','none','8 5'][j]}"/><path d="M${w+10} ${y(n)}l20 ${rows[j]-y(n)}h4"/></g>`).join('')}
+ ${showRaw?`<g id="rawTrace" fill="#80e1ef" font-size="11" pointer-events="none">
+ <path d="${trace(rawY)}" stroke="#80e1ef" stroke-width="2" fill="none"/>
+ <circle cx="${marker}" cy="${rawY(raw)}" r="4"/>
+ <text x="10" y="15">249 mm</text><text x="10" y="239">0 mm</text></g>`:''}
+ <path d="${path}" stroke="white" stroke-width="2.5" fill="none"/>
+ <path d="M${marker} 226V${y(v)}" stroke="var(--accent)" stroke-dasharray="3 3"/>
+ <circle cx="${marker}" cy="${y(v)}" r="10" fill="#ff446c55"/><circle cx="${marker}" cy="${y(v)}" r="5" fill="var(--accent)" stroke="white"/>
+ <g fill="#ccc" font-size="12"><text x="10" y="254">${live?"−8 s":"249 mm"}</text><text x="${w+10}" y="254" text-anchor="end">${live?"Now":"0 mm"}</text>${w>190?`<text x="${w/2+10}" y="254" text-anchor="middle">${live?"−4 s":"Distance →"}</text>`:''}</g>
+ ${[r,a,f].map((n,j)=>`<rect data-line="${j+2}" x="0" width="${w+12}" y="${y(n)-10}" height="20" fill="transparent"/>`).join('')}`
+}
+sensor.oninput=()=>{playback(false);record(sensor.value)}
+plot.onpointerdown=e=>{
+ if(drag||e.button!==0||$('#sensor').disabled)return
+ const target=e.target.closest('[data-line]')
+ const rect=chart.getBoundingClientRect()
+ if(!target){
+  if(live||e.clientX-rect.left>width()+10)return
+  playback(false)
+  $('#sensor').value=249*(1-(e.clientX-rect.left-10)/width())
+  record(sensor.value)
+  return
+ }
+ let i=+target.dataset.line
+ if(target.tagName==='rect'){
+  const distance=k=>Math.abs(y(draft[k])-(e.clientY-rect.top))
+  i=[2,3,4].sort((l,r)=>distance(l)-distance(r))[0]
+ }
+ plot.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,i,start:e.clientY,value:draft[i]}
+ handles[i-2].dataset.drag=''
+ draw()
+}
+plot.onpointermove=e=>{
+ if(drag?.id===e.pointerId)setValue(drag.i,drag.value+(drag.start-e.clientY)*1023/height)
+}
+plot.onlostpointercapture=e=>{
+ if(drag?.id!==e.pointerId)return
+ delete handles[drag.i-2].dataset.drag
+ drag=null
+ draw()
+}
+document.querySelectorAll('[data-capture]').forEach(b=>b.onclick=()=>{
+ playback(false)
+ const i=+b.dataset.capture,label=b.textContent
+ document.querySelectorAll('input,button').forEach(el=>el.disabled=true)
+ b.textContent='Hold still · 2 s'
+ setTimeout(()=>b.textContent='Hold still · 1 s',1000)
+ setTimeout(()=>{
+  const value=i?85:122
+  record(value)
+  b.textContent=label
+  document.querySelectorAll('input,button').forEach(el=>el.disabled=false)
+  $('#rawToggle').disabled=!live
+  const [lo,hi]=bounds(i)
+  if(value<lo||value>hi){
+   update()
+   $('#status').textContent='Capture rejected. Empty must exceed touch by at least 5 mm.'
+  }else setValue(i,value)
+ },2000)
+})
+$('#preview').onclick=()=>{applied=[...draft];dirty=true;update()}
+$('#save').onclick=()=>{saved=[...applied];dirty=false;update()}
+$('#reset').onclick=()=>{draft=[...saved];applied=[...saved];dirty=false;update()}
+showHistory(true)
+update()
+new ResizeObserver(draw).observe($('#chart'))
+</script>
+</html>

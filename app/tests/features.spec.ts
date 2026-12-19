@@ -442,3 +442,58 @@ test.describe('keyboard, sticky regions and touch', () => {
     await context.close();
   });
 });
+
+test('Boop calibration simulates distance and limits draggable thresholds in demo', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/?demo');
+  await connect(page);
+  await settingsButton(page).click();
+  await category(page, 'motion').click();
+  const motion = panel(page, 'motion');
+  const sensor = motion.getByLabel('Simulated distance');
+  await expect(motion.getByRole('button', { name: 'Live · 5 s' })).toBeVisible();
+  await expect(motion.getByRole('button', { name: 'Curve', exact: true })).toBeVisible();
+  await sensor.press('Home');
+  const raw = motion.getByRole('button', { name: 'Show raw distance trace' });
+  await expect(raw).toContainText('0 mm');
+  await expect(motion.getByText('249 mm')).toBeVisible();
+  await raw.click();
+  await expect(motion.getByText('249 mm')).toHaveCount(0);
+  await raw.click();
+  await motion.getByRole('button', { name: 'Curve', exact: true }).click();
+  await expect(raw).toBeDisabled();
+  await motion.getByRole('button', { name: 'Live · 5 s' }).click();
+  await expect(raw).toHaveAttribute('aria-pressed', 'true');
+  await expect(motion.getByRole('button', { name: 'Play simulation' })).toBeVisible();
+  const activation = motion.getByRole('slider', { name: 'Activation', exact: true });
+  await activation.hover();
+  await page.mouse.down();
+  await page.mouse.move(200, 1, { steps: 5 });
+  await page.mouse.up();
+  await expect(activation).toHaveAttribute('aria-valuenow', '899');
+  await motion.getByRole('button', { name: 'Apply', exact: true }).click();
+  await motion.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(motion.getByText('Calibrated · Saved')).toBeVisible();
+  await motion.getByRole('button', { name: 'Play simulation' }).click();
+  await expect(sensor).not.toHaveValue('0');
+});
+
+test('Boop auto calibration learns in demo and requires Apply before Save', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/?demo');
+  await connect(page);
+  await settingsButton(page).click();
+  await category(page, 'motion').click();
+  const motion = panel(page, 'motion');
+  await motion.getByRole('button', { name: 'Auto calibrate' }).click();
+  const play = motion.getByRole('button', { name: 'Play simulation' });
+  if (await play.isVisible()) await play.click();
+  await expect(motion.getByText('Test calibration')).toBeVisible({ timeout: 20000 });
+  await expect(motion.getByText('8 accepted · 2 ignored')).toBeVisible();
+  const save = motion.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await motion.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(motion.getByText('Calibrated · Saved')).toBeVisible();
+});

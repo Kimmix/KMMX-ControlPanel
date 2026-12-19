@@ -1,3 +1,5 @@
+import { createBoopDemo } from './boopDemo';
+import { BoopPanel } from './BoopPanel';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Option, optionGrid } from '../../components/ui/Option';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
@@ -15,6 +17,7 @@ const SHAKE_MS = 260;
 
 export function MotionPanel({ visible }: { visible: boolean }) {
   const session = useSession();
+  const [boopDemo] = useState(() => session.demo ? createBoopDemo() : null);
   const motion = session.settings.value.motion;
   const { pitch, roll, ready } = session.orientation.value;
   const [glitch, setGlitch] = useState<number | null>(null);
@@ -67,6 +70,10 @@ export function MotionPanel({ visible }: { visible: boolean }) {
         <SettingSlider id="tapSensitivity" />
         <p>Lower values respond to lighter taps.</p>
       </Card>
+
+      {visible && (boopDemo ? <BoopPanel {...boopDemo} /> : session.connection.value.connected && !session.connection.value.loading && session.boopCalibration
+        ? <BoopPanel access={session.boopCalibration} subscribe={session.boopTelemetry} />
+        : <Card title="Boop calibration"><p>Waiting for a connected suit…</p></Card>)}
 
       <Card title="Glitch" reset={['glitchIntensity', 'glitchStrength']}>
         <SettingSlider id="glitchIntensity" />

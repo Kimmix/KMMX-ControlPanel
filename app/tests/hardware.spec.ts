@@ -195,3 +195,97 @@ test('the demo link opens the simulator with its demo controls', async ({ page }
   await expect(page.getByRole('dialog', { name: 'KMMX V4' }).getByText('Simulate', { exact: true })).toBeVisible();
   expect(await calls(page)).toEqual([]);
 });
+
+for (const boop of [true, false]) {
+  test('Boop calibration ' + (boop ? 'keeps manual controls without polling older firmware' : 'explains missing firmware support'), async ({ page }) => {
+    await installFake(page, { boop });
+    await page.goto('/');
+    await pair(page);
+    await page.locator('header').getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.locator('[data-category="motion"]').click();
+    const motion = page.locator('#page-motion');
+    await expect(motion.getByText('Boop calibration')).toBeVisible();
+    if (boop) {
+      await expect(motion.getByRole('button', { name: 'Capture empty' })).toBeVisible();
+      await expect(motion.getByText(/Live telemetry unavailable/)).toBeVisible();
+      // Pairing and opening Motion both read settings. Neither should start a polling loop.
+      const reads = () => fakeState(page, s => s.reads.filter(name => name === 'boopCalibration').length);
+      const before = await reads();
+      await page.waitForTimeout(850);
+      expect(await reads()).toBe(before);
+      await expect(motion.getByLabel('Simulated distance')).toHaveCount(0);
+      await expect(motion.getByRole('button', { name: /^(Live · 5 s|Curve)$/ })).toHaveCount(0);
+      const release = motion.getByRole('slider', { name: 'Release', exact: true });
+      await release.press('End');
+      await expect(release).toHaveAttribute('aria-valuenow', '149');
+      await motion.getByRole('button', { name: 'Apply', exact: true }).click();
+      await expect(motion.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    } else {
+      await expect(motion.getByText(/Install firmware with VL6180X/)).toBeVisible();
+    }
+  });
+}
+
+test('Boop telemetry streams only in Motion without polling when packets stop', async ({ page }) => {
+  await installFake(page, { boop: true, boopTelemetry: true });
+  await page.goto('/');
+  await pair(page);
+  const listeners = () => fakeState(page, s => s.listenerCount('boopTelemetry'));
+  expect(await listeners()).toBe(0);
+  await page.locator('header').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('[data-category="motion"]').click();
+  const motion = page.locator('#page-motion');
+  await expect.poll(listeners).toBe(1);
+  const reads = () => fakeState(page, s => s.reads.filter(name => name === 'boopCalibration').length);
+  const before = await reads();
+  await page.evaluate(async () => {
+    const bt = (window as unknown as FakeWindow).__fakeBt;
+    for (let i = 0; i < 24; i++) {
+      bt.notify('boopTelemetry', [1, 1, 90 - i, 0, 100, 3]);
+      await new Promise(resolve => setTimeout(resolve, 1000 / 30));
+    }
+  });
+  await expect(motion.getByText('67 mm', { exact: true })).toBeVisible();
+  const raw = motion.getByRole('button', { name: 'Show raw distance trace' });
+  await expect(raw).toHaveAttribute('aria-pressed', 'true');
+  await expect(motion.getByLabel(/Last 5 seconds of adjusted signal and raw distance/)).toBeVisible();
+  await expect(motion.getByText('868', { exact: true })).toBeVisible();
+  expect(await reads()).toBe(before);
+  await expect(motion.getByText(/Live telemetry interrupted/)).toBeVisible();
+  expect(await reads()).toBe(before);
+  await notify(page, 'boopTelemetry', [1, 2, 255, 7, 0, 0]);
+  await expect(motion.getByText(/Range error 7/)).toBeVisible();
+  await page.locator('[data-category="display"]').click();
+  await expect.poll(listeners).toBe(0);
+});
+
+test('Boop auto calibration learns from raw packets only and Cancel preserves the draft', async ({ page }) => {
+  await installFake(page, { boop: true, boopTelemetry: true });
+  await page.goto('/');
+  await pair(page);
+  await page.locator('header').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('[data-category="motion"]').click();
+  const motion = page.locator('#page-motion');
+  await expect.poll(() => fakeState(page, s => s.listenerCount('boopTelemetry'))).toBe(1);
+  await motion.getByRole('button', { name: 'Auto calibrate' }).click();
+  await page.evaluate(async () => {
+    const bt = (window as unknown as FakeWindow).__fakeBt;
+    const feed = async (mm: number, count: number) => {
+      for (let i = 0; i < count; i++) {
+        bt.notify('boopTelemetry', [1, 1, mm, 0, 0, 0]);
+        await new Promise(resolve => setTimeout(resolve, 33));
+      }
+    };
+    await feed(120, 10);
+    for (const distance of [42, 41, 4, 42, 43, 42]) {
+      await feed(distance, 6);
+      await feed(120, 8);
+    }
+  });
+  await expect(motion.getByText('5 accepted · 1 ignored')).toBeVisible();
+  await motion.getByRole('button', { name: 'Finish early' }).click();
+  await expect(motion.getByText('Empty visor 120 mm · Nose touch 42 mm')).toBeVisible();
+  await motion.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(motion.getByLabel('Empty visor (mm)')).toHaveValue('200');
+  expect((await writes(page)).filter(([name]) => name === 'boopCalibration')).toHaveLength(0);
+});

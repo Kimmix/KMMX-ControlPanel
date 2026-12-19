@@ -24,9 +24,9 @@ describe('UUIDs', () => {
     expect(UUIDS.displayEffect).toBe('b9725d0c-7546-4e0b-9b91-486e25012a02');
     expect(UUIDS.lighting).toBe('b9725d0d-7546-4e0b-9b91-486e25012a02');
     expect(UUIDS.faceState).toBe('b9725d0e-7546-4e0b-9b91-486e25012a02');
-    // Firmware 3.0: 21 characteristics (the three grouped records replaced 13), all distinct, lower-case 128-bit UUIDs.
-    expect(CHARACTERISTICS).toHaveLength(21);
-    expect(new Set(Object.values(UUIDS)).size).toBe(21);
+    // Firmware 3.0: 21 characteristics plus optional boop calibration and telemetry, all distinct, lower-case 128-bit UUIDs.
+    expect(CHARACTERISTICS).toHaveLength(23);
+    expect(new Set(Object.values(UUIDS)).size).toBe(23);
     for (const removed of ['9fdfd124-966b-44f7-8331-778c4d1512fc', '49a36bb2-1c66-4e5c-8ff3-28e55a64beb3', 'b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e']) {
       expect(Object.values(UUIDS)).not.toContain(removed);
     }
@@ -283,7 +283,7 @@ describe('settings read', () => {
   test('reads twelve characteristics, the records where the root read their parts', () => {
     expect(READ_ORDER).toEqual([
       'faceState', 'viseme', 'slotMachineEnable', 'lighting', 'displayEffect',
-      'motionEnableFlags', 'tapSensitivity', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
+      'motionEnableFlags', 'tapSensitivity', 'boopCalibration', 'glitchIntensity', 'fanSpeed', 'faceSizes', 'visemeSettings', 'visemeScales',
     ]);
   });
 });

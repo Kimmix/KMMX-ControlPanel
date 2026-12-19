@@ -1,3 +1,4 @@
+import { decodeBoop, decodeBoopTelemetry } from './boop';
 import { EFFECTS, EYES, MOUTHS, RESPONSES, VISEMES } from '../state/defaults';
 import { hex, MOTION_BITS, UUIDS, type CharacteristicName } from './protocol';
 
@@ -47,6 +48,23 @@ const FORMATS: Partial<Record<CharacteristicName, Format>> = {
     return on.length ? capital(on.join(', ')) : 'None';
   },
   tapSensitivity: plain,
+  boopTelemetry: v => {
+    need(v, 6);
+    version(v, 1);
+    const { status, mm, error, proximity } = decodeBoopTelemetry(v);
+    if (!status) return 'No VL6180X detected';
+    return list([['Unavailable', mm + ' mm', 'Range error ' + error, 'Stale'][status] ?? 'Status ' + status, 'Proximity ' + proximity]);
+  },
+  boopCalibration: v => {
+    need(v, 20);
+    version(v, 1);
+    const { status, mm, error, proximity, settings, calibrated, dirty } = decodeBoop(v);
+    if (!status) return 'No VL6180X detected';
+    const reading = ['Unavailable', mm + ' mm', 'Range error ' + error, 'Stale'][status] ?? 'Status ' + status;
+    return list([reading, 'Proximity ' + proximity, 'Empty ' + settings.empty + ' mm', 'Touch ' + settings.touch + ' mm',
+      'Release ' + settings.release, 'Activation ' + settings.activation, 'Full ' + settings.full,
+      (calibrated ? 'Calibrated' : 'Factory') + (dirty ? ' (unsaved)' : '')]);
+  },
   glitchIntensity: plain,
   fanSpeed: plain,
   faceSizes: v => { need(v, 3); return list([0, 1, 2].map(i => v.getUint8(i))); },
@@ -109,6 +127,8 @@ export const BLE_ROWS: readonly (readonly [name: CharacteristicName, label: stri
   ['slotMachineEnable', 'Slot machine enable'],
   ['motionEnableFlags', 'Motion enable flags'],
   ['tapSensitivity', 'Tap sensitivity'],
+  ['boopCalibration', 'Boop calibration'],
+  ['boopTelemetry', 'Boop telemetry'],
   ['glitchIntensity', 'Glitch intensity'],
   ['fanSpeed', 'Fan speed'],
   ['faceSizes', 'Face sizes (eye, mouth, nose)'],
@@ -120,7 +140,7 @@ export const BLE_ROWS: readonly (readonly [name: CharacteristicName, label: stri
   ['visemeStatus', 'Viseme status (gate, shape, opening, RMS)'],
 ];
 
-const NOTIFYING: readonly CharacteristicName[] = ['displayFps', 'orientation', 'visemeScores', 'visemeStatus'];
+const NOTIFYING: readonly CharacteristicName[] = ['boopTelemetry', 'displayFps', 'orientation', 'visemeScores', 'visemeStatus'];
 
 export interface BleRowView {
   name: CharacteristicName;

@@ -356,7 +356,7 @@ export function createSession(device: Device & { micSamples?: readonly number[] 
 
   return {
     /** The simulator (demo mode): demo controls show, and nothing uses Bluetooth or a microphone. */
-    demo: device.demo,
+    demo: device.demo, boopCalibration: device.boopCalibration, boopTelemetry: device.boopTelemetry,
     /** Device name, id and firmware commit. A real suit reports them once paired; reading them in a view subscribes it. */
     get deviceName() { return info.value.name; },
     get deviceId() { return info.value.id; },

@@ -70,6 +70,6 @@ describe('Bluetooth details', () => {
   test('write-only commands are never listed', () => {
     const names = BLE_ROWS.map(([name]) => name);
     for (const name of ['reboot', 'glitchTrigger', 'slotMachineSpin', 'orientationRecenter'] as const) expect(names).not.toContain(name);
-    expect(names).toHaveLength(17);
+    expect(names).toHaveLength(19);
   });
 });

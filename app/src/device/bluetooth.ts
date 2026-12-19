@@ -1,3 +1,4 @@
+import { encodeBoop, decodeBoop, decodeBoopTelemetry, type BoopTelemetry } from './boop';
 import { createDebugLog, type DebugLog } from './debug';
 import {
   ADVERTISED_NAME, CHARACTERISTICS, decodeFirmwareCommit, decodeFps, decodeOrientation, decodeVisemeScales, decodeVisemeScores,
@@ -138,7 +139,13 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
 
   // ---- Notifications ------------------------------------------------------------------------------
 
+  const boopListeners = new Set<(sample: BoopTelemetry | undefined) => void>();
+
   const NOTIFY: Partial<Record<CharacteristicName, (value: DataView) => void>> = {
+    boopTelemetry: value => {
+      const sample = decodeBoopTelemetry(value);
+      for (const receive of boopListeners) receive(sample);
+    },
     displayFps: value => emit({ type: 'fps', value: decodeFps(value).fps }),
     orientation: value => {
       clearTimeout(orientationTimer);
@@ -183,11 +190,15 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     try {
       await enqueue(() => characteristic.startNotifications());
       log('notify', name, 'on');
+      if (name === 'boopTelemetry') return; // Notify only.
       const first = await readChar(name);
       if (first && gen === generation) handle(first);
     } catch (error) {
       if (error instanceof Disconnected) throw error;
       log('notify', name, 'unavailable:', (error as Error).message);
+      if (name === 'boopTelemetry' && notifyHandlers.get(name) === listener) {
+        for (const receive of [...boopListeners]) receive(undefined);
+      }
       if (name === 'visemeScores') emit({ type: 'viseme-scores', scores: null });
     }
   }
@@ -200,6 +211,7 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
     linked = false;
     for (const [name, listener] of notifyHandlers) chars.get(name)?.removeEventListener('characteristicvaluechanged', listener);
     notifyHandlers.clear();
+    boopListeners.clear();
     chars.clear();
     raw.clear();
     clearTimeout(orientationTimer);
@@ -473,6 +485,40 @@ export function createBleDevice({ bluetooth, log = createDebugLog(), now = () =>
         });
       };
       restartTimer = setTimeout(() => { expectDrop = false; retry(); }, RESTART_WAIT_MS);
+    },
+
+    boopTelemetry(receive) {
+      const name = 'boopTelemetry';
+      const characteristic = chars.get(name);
+      if (!characteristic) {
+        receive(undefined);
+        return () => {};
+      }
+      boopListeners.add(receive);
+      if (!notifyHandlers.has(name)) {
+        void subscribe(name, generation).catch(error => {
+          if (!(error instanceof Disconnected)) log('notify', name, (error as Error).message);
+        });
+      }
+      return () => {
+        if (!boopListeners.delete(receive) || boopListeners.size) return;
+        const listener = notifyHandlers.get(name);
+        if (listener) characteristic.removeEventListener('characteristicvaluechanged', listener);
+        notifyHandlers.delete(name);
+        void enqueue(async () => { await characteristic.stopNotifications?.(); })
+          .catch(error => log('notify', name, 'stop:', (error as Error).message));
+      };
+    },
+
+    boopCalibration(command) {
+      return enqueue(async () => {
+        const characteristic = chars.get('boopCalibration');
+        if (!characteristic) return undefined;
+        if (command !== undefined) await characteristic.writeValue(encodeBoop(command));
+        const value = await characteristic.readValue();
+        keep('boopCalibration', characteristic, value, 'read');
+        return decodeBoop(value);
+      });
     },
 
     write(change: DeviceWrite) {

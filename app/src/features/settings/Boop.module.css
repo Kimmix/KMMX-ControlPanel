@@ -1,0 +1,59 @@
+.panel { container-type: inline-size }
+.display, .capture > div { background: var(--card); border-radius: var(--inner); padding: 16px; min-width: 0 }
+.metrics, .tabs, .axis, .actions, .capture label, .sim { display: flex; align-items: center; gap: 12px }
+.metrics { gap: 24px; font-size: .83rem; color: var(--soft) }
+.metrics b { display: block; font: 1.45rem var(--mono); color: white }
+.graph { --raw: #80e1ef }
+.metrics button { text-align: left; opacity: 1 }
+.metrics button[aria-pressed=true], .metrics button[aria-pressed=true] b { color: var(--raw) }
+.metrics button:enabled::before, .metrics div::before { content: ""; display: inline-block; width: 12px; margin-right: 5px; vertical-align: 4px; border-top: 2px solid currentColor }
+.metrics button[aria-pressed=false]::before { border-top-style: dotted }
+.rawMax, .rawMin { position: absolute; left: 0; color: var(--raw); font-size: 11px; pointer-events: none }
+.rawMax { bottom: calc(100% + 3px) }
+.rawMin { top: 100% }
+.rawDot { position: absolute; left: 100%; width: 8px; height: 8px; transform: translate(-50%,-50%); background: var(--raw); border-radius: 50%; pointer-events: none }
+.metrics strong { margin-left: auto; font: 900 1.35rem var(--heading) }
+.metrics strong::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 2px; border-radius: 50%; background: currentColor }
+.active { color: var(--accent) }
+.graph { --rail: 134px }
+.tabs { margin-top: 14px; gap: 6px; flex-wrap: wrap }
+.tabs button, .capture button, .actions button { padding: 12px 16px; background: var(--raised); border-radius: var(--inner); font-weight: 600 }
+.tabs button { padding: 8px 10px; border-radius: var(--inner-sm); font-size: .8rem }
+.tabs button:nth-child(3) { margin-left: auto; color: var(--accent) }
+.tabs button[aria-pressed=true], .actions button:last-child { color: var(--ink); background: white }
+.plot { position: relative; height: 204px; margin: 26px var(--rail) 0 5px; user-select: none }
+.plot svg:first-child { width: 100%; height: 100%; overflow: visible; background: radial-gradient(#ffffff28 1px, transparent 1px) 0 0/10px 10px }
+.links { position: absolute; left: 100%; top: 0 }
+.hit, .handle { touch-action: none; cursor: ns-resize }
+.panel .handle { position: absolute; left: calc(100% + 18px); width: calc(var(--rail) - 18px); height: 34px; margin-top: -17px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px; color: var(--ink); border-radius: 9px; font: 12px var(--mono); touch-action: none }
+.dot { position: absolute; pointer-events: none; border-radius: 50%; width: 10px; height: 10px; transform: translate(-50%,-50%); background: var(--accent); border: 1px solid white; box-shadow: 0 0 0 5px #ff446c55 }
+.axis { justify-content: space-between; margin: 14px var(--rail) 10px 0; font-size: .75rem; color: var(--soft) }
+.sim { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; font-size: .85rem }
+.sim input { flex: 1; min-width: 0; accent-color: var(--accent) }
+.capture { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.capture label { justify-content: space-between }
+.capture input { border-radius: var(--inner-sm); border: 1px solid #ffffff55; text-align: right; width: 80px; padding: 7px; font: .95rem var(--mono) }
+.capture button { width: 100%; margin-top: 10px }
+.actions { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px }
+.actions > div { margin-right: auto }
+.actions button:first-of-type { background: transparent }
+@container (max-width: 540px) {
+  .metrics { gap: 10px; font-size: .75rem }
+  .metrics b, .metrics strong { font-size: 1rem }
+  .display { padding: 12px }
+  .graph { --rail: 117px }
+  .panel .handle { font-size: 11px; padding: 0 4px }
+  .tabs button { font-size: .75rem; padding: 8px 6px }
+  .capture { grid-template-columns: 1fr }
+  .capture > div { display: flex; align-items: center; gap: 8px; padding: 10px }
+  .capture label { flex: 1; font-size: .85rem }
+  .capture button { width: auto; margin: 0; font-size: .8rem; padding: 12px 8px }
+  .actions > div { width: 100% }
+  .actions button { flex: 1; padding: 12px 8px }
+}
+.panel .auto, .summary button { padding: 12px 16px; background: var(--raised); border-radius: var(--inner); font-weight: 600 }
+.panel .auto, .summary button:last-child { background: white; color: var(--ink) }
+.learning { padding: 16px; display: grid; gap: 12px; background: var(--card); border-radius: var(--inner) }
+.summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px }
+.summary span { font: .8rem var(--mono); color: var(--soft) }
+.learning progress { width: 100%; height: 8px; accent-color: #80e1ef }

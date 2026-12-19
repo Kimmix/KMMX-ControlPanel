@@ -419,3 +419,58 @@ describe('link', () => {
     expect(fake.state.connected()).toBe(false);
   });
 });
+
+test('optional visor calibration reads back the controller after a preview', async () => {
+  await paired({ boop: true });
+  const settings = { empty: 152, touch: 34, release: 80, activation: 150, full: 900 };
+  const row = () => bleRowViews(device.raw).find(r => r.name === 'boopCalibration');
+  expect(row()).toMatchObject({
+    label: 'Boop calibration', uuid: '63fd1f40-2748-4c99-9f24-5870b254bd01',
+    value: expect.stringContaining('152 mm · Proximity 0 · Empty 200 mm · Touch 50 mm'),
+  });
+  const preview = session.boopCalibration!(settings);
+  await settle();
+  expect(await preview).toMatchObject({ settings, calibrated: true, dirty: true });
+  expect(row()?.value).toContain('Calibrated (unsaved)');
+  expect(fake.state.writes).toEqual([['boopCalibration', '01 05 98 22 50 00 96 00 84 03']]);
+});
+
+test('boop telemetry is notify-only, scoped to listeners, and released on disconnect', async () => {
+  await paired({ boop: true, boopTelemetry: true });
+  const name = 'boopTelemetry';
+  const sample = [1, 1, 48, 0, 255, 3];
+  const receive = vi.fn();
+  expect(fake.state.listenerCount(name)).toBe(0);
+  const stop = session.boopTelemetry!(receive);
+  await settle();
+  expect(fake.state.reads).not.toContain(name);
+  fake.state.notify(name, sample.slice(1));
+  fake.state.notify(name, [2, ...sample.slice(1)]);
+  expect(receive).not.toHaveBeenCalled();
+  fake.state.notify(name, sample);
+  expect(receive).toHaveBeenCalledWith({ status: 1, mm: 48, error: 0, proximity: 1023 });
+  expect(bleRowViews(device.raw).find(r => r.name === name)).toMatchObject({
+    value: '48 mm · Proximity 1023', source: 'notify',
+    uuid: 'edefd0f6-9848-48a3-bddf-e31a42a016f7 · notify',
+  });
+  stop();
+  fake.state.notify(name, sample);
+  expect(receive).toHaveBeenCalledTimes(1);
+  session.boopTelemetry!(receive);
+  await settle();
+  expect(fake.state.listenerCount(name)).toBe(1);
+  fake.state.notify(name, sample);
+  expect(receive).toHaveBeenCalledTimes(2);
+  fake.state.drop();
+  expect(fake.state.listenerCount(name)).toBe(0);
+});
+
+test('legacy visor signals telemetry unavailable and keeps calibration readable', async () => {
+  await paired({ boop: true });
+  const receive = vi.fn();
+  session.boopTelemetry!(receive)();
+  expect(receive).toHaveBeenCalledWith(undefined);
+  const result = session.boopCalibration!();
+  await settle();
+  expect(await result).toMatchObject({ mm: 152 });
+});

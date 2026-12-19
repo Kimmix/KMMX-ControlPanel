@@ -87,6 +87,8 @@ export type MicStatus = 'ok' | 'read-error' | 'init-error';
 export type DeviceListener = (event: DeviceEvent) => void;
 
 export interface Device {
+  boopCalibration?: import('./boop').BoopAccess;
+  boopTelemetry?: import('./boop').SubscribeBoop;
   /** The simulator: demo controls apply and nothing touches Bluetooth (nor sensors, unless the demo asks for them). */
   readonly demo: boolean;
   readonly name: string;
