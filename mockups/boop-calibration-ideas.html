@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boop calibration ideas</title>
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root{
+    --ink:#0b0b0c;--base:#101014;--tile:#16161a;--card:#0b0b0e;--soft:#c6c6c6;--muted:#606060;
+    --accent:#ff446c;--accent-dark:#cb2040;--line:#ffffff20;--raised:#ffffff12;
+    --ok:#3ddc84;--warn:#ffc044;
+    --radius:28px;--inner:16px;--inner-sm:10px;
+    --heading:"Doto",sans-serif;--body:"Space Grotesk",Arial,sans-serif;--mono:"Space Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#fff;font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+  a{color:var(--soft)}
+  h1,h2,h3{font-family:var(--heading);font-weight:900;margin:0}
+  header.page{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
+  header.page h1{font-size:34px;letter-spacing:.02em}
+  header.page p{color:var(--soft);max-width:760px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+  .tabs button{font:600 14px var(--body);color:var(--soft);background:var(--raised);border:1px solid transparent;border-radius:999px;padding:9px 16px;cursor:pointer}
+  .tabs button[aria-selected=true]{background:#fff;color:#000}
+  .sim{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--base);border:1px solid var(--line);border-radius:var(--inner);padding:10px 14px;color:var(--soft);font-size:13px}
+  .sim b{font-family:var(--mono);color:#fff;font-weight:400;min-width:56px;display:inline-block}
+  .sim input[type=range]{flex:1;min-width:160px;accent-color:#fff}
+  .sim label{display:flex;align-items:center;gap:6px;cursor:pointer}
+
+  main{max-width:1180px;margin:0 auto;padding:10px 20px 60px;display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:28px;align-items:start}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .concept{display:none}.concept.on{display:contents}
+  aside.notes{position:sticky;top:16px;color:var(--soft)}
+  aside.notes h2{color:#fff;font-size:26px;margin-bottom:6px}
+  aside.notes .tag{display:inline-block;font:12px var(--mono);color:var(--accent);margin-bottom:6px}
+  aside.notes ul{padding-left:18px;margin:10px 0}
+  aside.notes li{margin:6px 0}
+  aside.notes .tradeoff{border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:13px;color:var(--muted)}
+
+  /* ---------- Card + shared controls (match the app) ---------- */
+  .card{background:var(--tile);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:14px}
+  .card > h2{font-size:24px;letter-spacing:.02em}
+  .tile{background:var(--card);border-radius:var(--inner);padding:14px 16px;position:relative;overflow:hidden}
+  .lbl{font-size:12px;color:var(--soft);display:block}
+  .big{font:400 26px var(--mono);display:block;margin-top:4px;white-space:nowrap}
+  .muted{color:var(--muted)}.soft{color:var(--soft)}
+  .small{font-size:13px}
+  .row{display:flex;gap:10px;align-items:center}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  button.opt{font:600 14px var(--body);color:#fff;background:var(--raised);border:0;border-radius:var(--inner);padding:13px 12px;cursor:pointer;position:relative;overflow:hidden;isolation:isolate}
+  button.opt:hover:not(:disabled){background:#ffffff1e}
+  button.opt:disabled{color:var(--muted);cursor:default}
+  button.opt.primary:not(:disabled){background:#fff;color:#000}
+  button.opt.ghost{background:transparent;border:1px solid var(--line)}
+  button.opt .k{font:12px var(--mono);color:var(--soft);display:block;font-weight:400;margin-top:2px}
+  button.opt.primary:not(:disabled) .k{color:#444}
+  /* capture progress fill */
+  button[data-cap]::before{content:"";position:absolute;inset:0;width:calc(var(--p,0)*100%);background:#ff446c55;z-index:-1;transition:width .05s linear}
+  button[data-cap].flash{box-shadow:inset 0 0 0 2px var(--ok)}
+  input.num{width:84px;background:var(--card);color:#fff;border:1px solid var(--line);border-radius:var(--inner-sm);padding:8px 10px;font:14px var(--mono);text-align:right}
+  input.num:focus{outline:2px solid #fff;outline-offset:1px}
+  .sensor{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #3ddc8425;animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.45}}
+  .invalid{color:var(--warn);font-size:13px;background:#ffc04412;border-radius:var(--inner-sm);padding:8px 12px}
+  .invalid[hidden]{display:none}
+
+  /* state chip */
+  .chip{display:inline-flex;align-items:center;gap:6px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:var(--raised);color:var(--soft)}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  [data-state=boop] .chip,.chip[data-s=boop]{background:#ff446c30;color:#ff8aa3}
+  [data-state=full] .chip,.chip[data-s=full]{background:var(--accent);color:#fff}
+
+  /* save pipeline (shared) */
+  .pipe{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:8px;padding:4px 2px}
+  .pnode{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:88px}
+  .pnode i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 12px var(--body);font-style:normal;color:#000}
+  .pnode span{font-size:13px;font-weight:600}
+  .pnode small{font-size:11px;color:var(--muted)}
+  .pnode.on i{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 0 0 4px #ff446c30}
+  .pnode.warn i{border-color:var(--warn);background:var(--warn)}
+  .pnode.done i{border-color:var(--ok);background:var(--ok)}
+  .pline{height:2px;background:var(--line);border-radius:2px}
+  .pline.fill{background:linear-gradient(90deg,var(--accent),var(--warn))}
+  .status{font-size:13px;color:var(--soft);display:flex;gap:8px;align-items:center}
+
+  /* ---------- A: Ruler & zones ---------- */
+  .readout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .readout .tile[data-statetile]{transition:background .2s}
+  [data-state=boop] .tile[data-statetile]{background:#ff446c22}
+  [data-state=full] .tile[data-statetile]{background:var(--accent)}
+  .minibar{height:4px;background:var(--raised);border-radius:4px;margin-top:10px;overflow:hidden}
+  .minibar i{display:block;height:100%;background:#fff;width:0}
+  .block{background:var(--card);border-radius:var(--inner);padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+  .blockhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .blockhead h3{font-size:18px}
+  .hint{font-size:12px;color:var(--muted)}
+  .track{position:relative;height:44px;border-radius:var(--inner-sm);background:var(--raised);margin:22px 8px 4px;touch-action:none}
+  .track .range{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ff446cbb,#ff446c18);border-radius:var(--inner-sm)}
+  .handle{position:absolute;top:-6px;bottom:-6px;width:0;cursor:ew-resize;z-index:2}
+  .handle::before{content:"";position:absolute;left:-2px;width:4px;top:0;bottom:0;background:#fff;border-radius:3px}
+  .handle::after{content:"";position:absolute;left:-11px;width:22px;bottom:-10px;height:12px;border-radius:6px;background:#fff;box-shadow:0 2px 8px #0008}
+  .handle span{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font:11px var(--mono);color:var(--soft);white-space:nowrap;text-align:center;line-height:1.2}
+  .handle span b{color:#fff;font-weight:400;font-size:13px}
+  .handle.below span{bottom:auto;top:calc(100% + 12px)}
+  .handle.drag::after,.handle:hover::after{background:var(--accent)}
+  .live{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px #ff446c40,0 0 18px #ff446c;z-index:1;pointer-events:none}
+  .live span{position:absolute;top:22px;left:50%;transform:translateX(-50%);font:11px var(--mono);color:var(--accent);white-space:nowrap}
+  .scale{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted);margin:14px 8px 0}
+  .zone{position:absolute;top:0;bottom:0}
+  .z-off{background:transparent}
+  .z-hyst{background:repeating-linear-gradient(135deg,#ffffff14 0 6px,transparent 6px 12px)}
+  .z-boop{background:#ff446c40}
+  .z-full{background:var(--accent);border-radius:0 var(--inner-sm) var(--inner-sm) 0}
+  .needle{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 10px #fff;pointer-events:none;z-index:1}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+  details.exact summary{cursor:pointer;color:var(--soft);font-size:13px;list-style:none}
+  details.exact summary::before{content:"▸ ";color:var(--muted)}
+  details.exact[open] summary::before{content:"▾ "}
+  .fields{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+  .fields label{font-size:11px;color:var(--soft);display:flex;flex-direction:column;gap:4px}
+  .fields input.num{width:100%}
+
+  /* ---------- B: Guided steps ---------- */
+  .steps{display:flex;flex-direction:column;gap:0;position:relative}
+  .step{display:grid;grid-template-columns:36px 1fr;gap:14px;position:relative;padding-bottom:18px}
+  .step:not(:last-child)::before{content:"";position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--line)}
+  .step.done:not(:last-child)::before{background:var(--ok)}
+  .snum{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--mono);background:var(--raised);color:var(--soft)}
+  .step.done .snum{background:var(--ok);color:#000}
+  .step.cur .snum{background:var(--accent);color:#fff;box-shadow:0 0 0 5px #ff446c30}
+  .sbody{background:var(--card);border-radius:var(--inner);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+  .sbody h3{font-size:17px}
+  .sbody p{margin:0;font-size:13px;color:var(--soft)}
+  .caprow{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center}
+  .illus{width:96px;height:72px;border-radius:var(--inner-sm);background:#ffffff08}
+  .ring{width:64px;height:64px;position:relative;cursor:pointer;border:0;background:none;padding:0;color:#fff}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:5}
+  .ring .bg{stroke:var(--raised)}
+  .ring .fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176}
+  .ring span{position:absolute;inset:0;display:grid;place-items:center;font:600 11px var(--body);text-align:center;line-height:1.1}
+  .ring:disabled{opacity:.4;cursor:default}
+  .capval{font:22px var(--mono)}
+  .capval small{font-size:12px;color:var(--muted);display:block;font-family:var(--body)}
+  .gaugewrap{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:center}
+  @media (max-width:560px){.gaugewrap{grid-template-columns:1fr}.caprow{grid-template-columns:72px 1fr auto}.illus{width:72px}}
+  .gauge{width:200px;height:170px}
+  .gauge text{font-family:var(--mono);fill:#fff}
+  .sl{display:grid;grid-template-columns:12px 1fr 64px;gap:8px;align-items:center;font-size:12px;color:var(--soft)}
+  .sl i{width:12px;height:12px;border-radius:3px}
+  .sl input[type=range]{width:100%;accent-color:var(--accent);grid-column:1/-1;margin:0}
+  .sl b{font:13px var(--mono);color:#fff;font-weight:400;text-align:right}
+
+  /* ---------- C: Side profile ---------- */
+  .scene{background:var(--card);border-radius:var(--inner);padding:6px;position:relative}
+  .scene svg{display:block;width:100%;height:auto;touch-action:none}
+  .scene text{font-family:var(--mono)}
+  .scene .bubble{transition:opacity .15s,transform .15s;transform-origin:70px 52px}
+  .cgrid{display:grid;grid-template-columns:70px 1fr;gap:16px}
+  .vmeter{position:relative;background:var(--card);border-radius:var(--inner);height:100%;min-height:220px;overflow:hidden}
+  .vmeter .vz{position:absolute;left:0;right:0}
+  .vmeter .vfill{position:absolute;left:10px;right:10px;bottom:10px;border-radius:8px;background:#fff;opacity:.9;transition:height .05s linear}
+  .vmeter .vt{position:absolute;left:0;right:0;height:0;border-top:2px dashed #ffffffaa}
+  .vmeter .vt span{position:absolute;right:4px;top:-14px;font:10px var(--mono);color:#fff}
+  .vmeter .vt[data-vt=release] span{top:2px}
+  .thr{display:flex;flex-direction:column;gap:10px}
+  .thrrow{background:var(--card);border-radius:var(--inner-sm);padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+  .thrrow .t{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .thrrow .t i{width:12px;height:12px;border-radius:3px}
+  .thrrow .d{font-size:12px;color:var(--muted);grid-column:1}
+  .thrrow input.num{grid-row:1/3;grid-column:2}
+
+  /* ---------- D: Live scope ---------- */
+  .scope{background:var(--card);border-radius:var(--inner);padding:12px;position:relative}
+  .scope canvas{display:block;width:100%;height:220px}
+  .scopehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .scopehead .vals{display:flex;gap:18px;font:13px var(--mono);color:var(--soft)}
+  .scopehead .vals b{color:#fff;font-weight:400;font-size:18px}
+  .steppers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stp{background:var(--card);border-radius:var(--inner-sm);padding:8px 8px 8px 12px;display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:6px}
+  .stp .n{font-size:13px;display:flex;align-items:center;gap:7px}
+  .stp .n i{width:10px;height:10px;border-radius:50%}
+  .stp .n small{display:block;color:var(--muted);font-size:11px}
+  .stp button{width:30px;height:30px;border-radius:8px;border:0;background:var(--raised);color:#fff;font:600 16px var(--body);cursor:pointer}
+  .stp input.num{width:62px;padding:6px 6px;text-align:center}
+  .stp.wide{grid-column:1/-1}
+  .footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--inner);padding:10px 10px 10px 16px}
+  .footer .acts{display:flex;gap:8px}
+  .footer .acts button.opt{padding:10px 14px}
+  .sdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+  .sdot.warn{background:var(--warn)}.sdot.on{background:var(--accent)}
+
+  .backlink{max-width:1180px;margin:0 auto;padding:0 20px 30px}
+</style>
+</head>
+<body>
+<header class="page">
+  <a href="index.html">← Design library</a>
+  <h1>Boop calibration</h1>
+  <p>Four redesigns of the VL6180X calibration card. Each card runs on a simulated sensor. The finger moves in and out on its own, or you can switch to manual and drag the distance. Everything is interactive: capture, drag markers, edit values, preview and save.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="A" aria-selected="true">A · Ruler &amp; zones</button>
+    <button role="tab" data-tab="B">B · Guided steps</button>
+    <button role="tab" data-tab="C">C · Side profile</button>
+    <button role="tab" data-tab="D">D · Live scope</button>
+  </div>
+  <div class="sim">
+    <span>Simulated sensor</span>
+    <label><input type="checkbox" id="auto" checked> Auto finger</label>
+    <input type="range" id="manual" min="0" max="200" value="140" disabled>
+    <span>Raw <b id="simmm">–</b></span>
+  </div>
+</header>
+
+<main>
+<!-- ================= A ================= -->
+<div class="concept on" data-concept="A">
+  <section class="card" data-root="A">
+    <h2>Boop calibration</h2>
+    <div class="readout">
+      <div class="tile"><span class="lbl">Raw</span><b class="big"><span data-raw>–</span> mm</b></div>
+      <div class="tile"><span class="lbl">Adjusted</span><b class="big" data-adj>–</b><div class="minibar"><i data-adjbar></i></div></div>
+      <div class="tile" data-statetile><span class="lbl">Suit reacts</span><b class="big" data-statetext>Idle</b></div>
+    </div>
+    <div class="sensor"><span class="dot"></span>VL6180X · Valid · <span data-age>4</span> ms old</div>
+
+    <div class="block">
+      <div class="blockhead"><h3>1 · Distance</h3><span class="hint">Drag a marker or capture it live</span></div>
+      <div class="track" data-track data-max="250">
+        <div class="range" data-drange></div>
+        <div class="handle" data-h="touch"><span>Touch<br><b data-v="touch"></b></span></div>
+        <div class="handle" data-h="empty"><span>Empty<br><b data-v="empty"></b></span></div>
+        <div class="live" data-dlive><span data-raw2></span></div>
+      </div>
+      <div class="scale"><span>0 mm · nose</span><span>125</span><span>250 mm · open air</span></div>
+      <div class="grid2">
+        <button class="opt" data-cap="empty">Capture empty<span class="k">visor clear · hold 2 s</span></button>
+        <button class="opt" data-cap="touch">Capture touch<span class="k">finger on nose · hold 2 s</span></button>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blockhead"><h3>2 · Response</h3><span class="hint">0 = empty visor · 1023 = touching</span></div>
+      <div class="track" data-track data-max="1023">
+        <div class="zone z-hyst" data-z="hyst"></div>
+        <div class="zone z-boop" data-z="boop"></div>
+        <div class="zone z-full" data-z="full"></div>
+        <div class="handle below" data-h="release"><span>Release<br><b data-v="release"></b></span></div>
+        <div class="handle" data-h="activation"><span>Activate<br><b data-v="activation"></b></span></div>
+        <div class="handle" data-h="full"><span>Full<br><b data-v="full"></b></span></div>
+        <div class="needle" data-needle></div>
+      </div>
+      <div class="legend" style="margin-top:36px">
+        <span><i style="background:repeating-linear-gradient(135deg,#ffffff40 0 3px,transparent 3px 6px)"></i>Hold zone: stays booped until below Release</span>
+        <span><i style="background:#ff446c60"></i>Boop</span>
+        <span><i style="background:var(--accent)"></i>Full boop</span>
+      </div>
+    </div>
+
+    <details class="exact">
+      <summary>Exact values</summary>
+      <div class="fields">
+        <label>Empty mm<input class="num" type="number" data-f="empty"></label>
+        <label>Touch mm<input class="num" type="number" data-f="touch"></label>
+        <label>Release<input class="num" type="number" data-f="release"></label>
+        <label>Activation<input class="num" type="number" data-f="activation"></label>
+        <label>Full<input class="num" type="number" data-f="full"></label>
+      </div>
+    </details>
+    <div class="invalid" data-invalid hidden></div>
+    <div data-pipe></div>
+  </section>
+  <aside class="notes">
+    <span class="tag">A · RULER &amp; ZONES</span>
+    <h2>Two ruled tracks</h2>
+    <p>The five numbers become markers on two bars. One shows physical distance and one shows the suit's response.</p>
+    <ul>
+      <li>The live dot and needle show the reading against the calibration as it updates.</li>
+      <li>Drag a marker to set a value. Exact numbers sit in a collapsed drawer.</li>
+      <li>Hatching marks the hold zone between Release and Activation.</li>
+      <li>A three-step strip shows the save flow: <i>Draft → On suit → Saved</i>.</li>
+      <li>Capture buttons fill as the 2-second hold runs.</li>
+    </ul>
+    <p class="tradeoff">Trade-off: the card is dense, and on narrow phones the three response handles can sit close together.</p>
+  </aside>
+</div>
+
+<!-- ================= B ================= -->
+<div class="concept" data-concept="B">
+  <section class="card" data-root="B">
+    <div class="row" style="justify-content:space-between"><h2>Boop calibration</h2><span class="chip" data-chip>Idle</span></div>
+    <div class="sensor"><span class="dot"></span>VL6180X · <span data-raw></span> mm · <span data-adj></span> adjusted</div>
+    <div class="steps">
+      <div class="step" data-step="empty">
+        <div class="snum">1</div>
+        <div class="sbody">
+          <h3>Clear the visor</h3>
+          <p>Keep everything away from the nose, then hold still.</p>
+          <div class="caprow">
+            <svg class="illus" viewBox="0 0 96 72" data-illus="empty"></svg>
+            <div class="capval"><span data-v="empty"></span> mm<small data-capnote="empty">Captured</small></div>
+            <button class="ring" data-cap="empty"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="28"/><circle class="fg" cx="32" cy="32" r="28"/></svg><span>Hold<br>2 s</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="step" data-step="touch">
+        <div class="snum">2</div>
+        <div class="sbody">
+          <h3>Finger on the nose</h3>
+          <p>Rest a finger where a boop lands, then hold still.</p>
+          <div class="caprow">
+            <svg class="illus" viewBox="0 0 96 72" data-illus="touch"></svg>
+            <div class="capval"><span data-v="touch"></span> mm<small data-capnote="touch">Captured</small></div>
+            <button class="ring" data-cap="touch"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="28"/><circle class="fg" cx="32" cy="32" r="28"/></svg><span>Hold<br>2 s</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="step" data-step="tune">
+        <div class="snum">3</div>
+        <div class="sbody">
+          <h3>Tune the response</h3>
+          <p>Boop now to test. The needle should cross <b style="color:#ff8aa3">Activate</b> on a light tap.</p>
+          <div class="gaugewrap">
+            <svg class="gauge" viewBox="0 0 200 170" data-gauge>
+              <path data-g="track" stroke="#ffffff12" stroke-width="16" fill="none" stroke-linecap="round"/>
+              <path data-g="hyst" stroke="#ffffff30" stroke-width="16" fill="none" stroke-dasharray="3 3"/>
+              <path data-g="boop" stroke="#ff446c70" stroke-width="16" fill="none"/>
+              <path data-g="full" stroke="#ff446c" stroke-width="16" fill="none"/>
+              <line data-g="needle" x1="100" y1="100" x2="100" y2="30" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="100" cy="100" r="6" fill="#fff"/>
+              <text x="100" y="140" text-anchor="middle" font-size="26" data-adj>0</text>
+              <text x="100" y="160" text-anchor="middle" font-size="10" fill="#c6c6c6" data-statetext style="fill:#c6c6c6">IDLE</text>
+            </svg>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div class="sl"><i style="background:#ffffff50"></i>Release<b data-v="release"></b><input type="range" min="0" max="1022" data-f="release"></div>
+              <div class="sl"><i style="background:#ff446c80"></i>Activate<b data-v="activation"></b><input type="range" min="0" max="1022" data-f="activation"></div>
+              <div class="sl"><i style="background:var(--accent)"></i>Full boop<b data-v="full"></b><input type="range" min="0" max="1022" data-f="full"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="step" data-step="save">
+        <div class="snum">4</div>
+        <div class="sbody">
+          <h3>Try it, then keep it</h3>
+          <div class="invalid" data-invalid hidden></div>
+          <div data-pipe></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="notes">
+    <span class="tag">B · GUIDED STEPS</span>
+    <h2>A numbered walkthrough</h2>
+    <p>The paragraph of instructions becomes four numbered steps, each with a small picture of what to do.</p>
+    <ul>
+      <li>Each capture is a hold-ring button that fills over 2 seconds, so you can see when it is safe to move.</li>
+      <li>Completed steps turn green and the connecting line fills in.</li>
+      <li>A gauge shows the three thresholds as arcs, with the live needle on top.</li>
+      <li>Raw mm values stay out of sight. Capture is the main way to set them.</li>
+    </ul>
+    <p class="tradeoff">Trade-off: the card is tall. Typing exact mm values needs an "Advanced" drawer, which this mockup leaves out.</p>
+  </aside>
+</div>
+
+<!-- ================= C ================= -->
+<div class="concept" data-concept="C">
+  <section class="card" data-root="C">
+    <div class="row" style="justify-content:space-between"><h2>Boop calibration</h2><span class="chip" data-chip>Idle</span></div>
+    <div class="scene">
+      <svg viewBox="0 0 560 210" data-scene>
+        <defs>
+          <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#ff446c" stop-opacity=".9"/><stop offset="1" stop-color="#ff446c" stop-opacity="0"/></linearGradient>
+          <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff14"/></pattern>
+        </defs>
+        <rect width="560" height="210" fill="url(#dots)"/>
+        <!-- empty→touch band -->
+        <rect data-c="band" y="30" height="150" fill="#ff446c10"/>
+        <polygon data-c="beam" points="118,102 118,118 550,160 550,60" fill="url(#beam)"/>
+        <!-- helmet -->
+        <path d="M-20 10 C60 4 108 40 116 96 L118 110 L116 124 C108 176 60 206 -20 200 Z" fill="#1d1d22" stroke="#ffffff30" stroke-width="2"/>
+        <path d="M70 70 q12 -10 22 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="116" cy="110" r="5" fill="#ff446c"/>
+        <text x="20" y="196" font-size="10" fill="#606060">VISOR</text>
+        <!-- markers -->
+        <g data-c="touch"><line y1="28" y2="182" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 4"/><rect x="-26" y="6" width="52" height="20" rx="6" fill="#fff"/><text y="20" text-anchor="middle" font-size="11" fill="#000" data-v="touch"></text><text y="196" text-anchor="middle" font-size="10" fill="#c6c6c6">TOUCH</text></g>
+        <g data-c="empty"><line y1="28" y2="182" stroke="#ffffff90" stroke-width="1.5" stroke-dasharray="4 4"/><rect x="-26" y="6" width="52" height="20" rx="6" fill="#ffffff30"/><text y="20" text-anchor="middle" font-size="11" fill="#fff" data-v="empty"></text><text y="196" text-anchor="middle" font-size="10" fill="#c6c6c6">EMPTY</text></g>
+        <!-- finger -->
+        <g data-c="finger">
+          <path d="M0 110 C0 96 8 92 20 92 L260 92 L260 128 L20 128 C8 128 0 124 0 110 Z" fill="#e8b7a0"/>
+          <path d="M6 104 C6 98 10 97 18 97 L30 97 L30 112 L18 112 C10 112 6 110 6 104 Z" fill="#f7d6c6"/>
+          <text x="0" y="150" text-anchor="middle" font-size="12" fill="#ff8aa3" data-raw></text>
+        </g>
+        <!-- bubble -->
+        <g class="bubble" data-c="bubble" opacity="0">
+          <rect x="136" y="34" width="86" height="30" rx="15" fill="#ff446c"/>
+          <path d="M146 60 L132 76 L160 62 Z" fill="#ff446c"/>
+          <text x="179" y="54" text-anchor="middle" font-size="14" fill="#fff" font-weight="700" data-c="btext">boop!</text>
+        </g>
+      </svg>
+    </div>
+    <div class="grid2">
+      <button class="opt" data-cap="empty">Capture empty<span class="k">pull finger away</span></button>
+      <button class="opt" data-cap="touch">Capture touch<span class="k">finger on nose</span></button>
+    </div>
+    <div class="cgrid">
+      <div class="vmeter" data-vmeter>
+        <div class="vz" data-vz="hyst" style="background:repeating-linear-gradient(135deg,#ffffff14 0 5px,transparent 5px 10px)"></div>
+        <div class="vz" data-vz="boop" style="background:#ff446c30"></div>
+        <div class="vz" data-vz="full" style="background:#ff446c80"></div>
+        <div class="vfill" data-vfill></div>
+        <div class="vt" data-vt="release"></div><div class="vt" data-vt="activation"></div><div class="vt" data-vt="full"></div>
+      </div>
+      <div class="thr">
+        <div class="thrrow"><span class="t"><i style="background:var(--accent)"></i>Full boop</span><span class="d">Strongest reaction, deep press</span><input class="num" type="number" data-f="full"></div>
+        <div class="thrrow"><span class="t"><i style="background:#ff446c70"></i>Activation</span><span class="d">Boop starts above this</span><input class="num" type="number" data-f="activation"></div>
+        <div class="thrrow"><span class="t"><i style="background:#ffffff40"></i>Release</span><span class="d">Boop ends below this</span><input class="num" type="number" data-f="release"></div>
+        <div class="row small muted" style="gap:14px;padding:0 4px">
+          <label class="row" style="gap:6px">Empty <input class="num" type="number" data-f="empty" style="width:64px"> mm</label>
+          <label class="row" style="gap:6px">Touch <input class="num" type="number" data-f="touch" style="width:64px"> mm</label>
+        </div>
+      </div>
+    </div>
+    <div class="invalid" data-invalid hidden></div>
+    <div data-pipe></div>
+  </section>
+  <aside class="notes">
+    <span class="tag">C · SIDE PROFILE</span>
+    <h2>Show the visor</h2>
+    <p>A side view of the visor sensor with a finger moving through its beam. Empty and Touch are dashed lines at their real distances.</p>
+    <ul>
+      <li>The beam gets brighter as the adjusted value climbs.</li>
+      <li>A "boop!" bubble appears when the suit would react, and gets louder at Full.</li>
+      <li>A vertical meter next to the thresholds shows where the reading sits.</li>
+      <li>Each threshold row has a one-line description of what it does.</li>
+    </ul>
+    <p class="tradeoff">Trade-off: this one is the most playful and fits the suit's character. The illustration takes up space on small screens.</p>
+  </aside>
+</div>
+
+<!-- ================= D ================= -->
+<div class="concept" data-concept="D">
+  <section class="card" data-root="D">
+    <div class="row" style="justify-content:space-between"><h2>Boop calibration</h2><span class="chip" data-chip>Idle</span></div>
+    <div class="scope">
+      <div class="scopehead">
+        <div class="vals"><span>RAW <b data-raw></b> mm</span><span>ADJ <b data-adj></b></span></div>
+        <span class="small muted">last 8 s · <span data-boops>0</span> boops</span>
+      </div>
+      <canvas data-canvas></canvas>
+    </div>
+    <div class="steppers">
+      <div class="stp"><span class="n"><i style="background:#fff"></i><span>Empty<small>mm, visor clear</small></span></span><button data-stepf="empty:-1">−</button><input class="num" type="number" data-f="empty"><button data-stepf="empty:1">+</button></div>
+      <div class="stp"><span class="n"><i style="background:#fff"></i><span>Touch<small>mm, finger on nose</small></span></span><button data-stepf="touch:-1">−</button><input class="num" type="number" data-f="touch"><button data-stepf="touch:1">+</button></div>
+      <button class="opt" data-cap="empty">Capture empty</button>
+      <button class="opt" data-cap="touch">Capture touch</button>
+      <div class="stp"><span class="n"><i style="background:#ffffff60"></i><span>Release<small>boop ends</small></span></span><button data-stepf="release:-10">−</button><input class="num" type="number" data-f="release"><button data-stepf="release:10">+</button></div>
+      <div class="stp"><span class="n"><i style="background:#ff446c90"></i><span>Activation<small>boop starts</small></span></span><button data-stepf="activation:-10">−</button><input class="num" type="number" data-f="activation"><button data-stepf="activation:10">+</button></div>
+      <div class="stp wide"><span class="n"><i style="background:var(--accent)"></i><span>Full boop<small>strongest reaction</small></span></span><button data-stepf="full:-10">−</button><input class="num" type="number" data-f="full"><button data-stepf="full:10">+</button></div>
+    </div>
+    <div class="invalid" data-invalid hidden></div>
+    <div class="footer">
+      <span class="status"><span class="sdot" data-sdot></span><span data-status></span></span>
+      <div class="acts">
+        <button class="opt ghost" data-act="reset">Reset</button>
+        <button class="opt" data-act="preview">Preview</button>
+        <button class="opt primary" data-act="save">Save</button>
+      </div>
+    </div>
+  </section>
+  <aside class="notes">
+    <span class="tag">D · LIVE SCOPE</span>
+    <h2>Oscilloscope</h2>
+    <p>A rolling 8-second graph of the adjusted value, with each threshold drawn as a labelled line across it. It uses the same language as the FPS graph.</p>
+    <ul>
+      <li>You can see how a real boop moves: whether it reaches Full, or bounces around Release.</li>
+      <li>The line turns pink while the suit is reacting, and boops are counted.</li>
+      <li>Steppers (±1 mm, ±10) are easier to hit on a phone than bare number fields.</li>
+      <li>Save state is reduced to a dot and a sentence in a footer action bar.</li>
+    </ul>
+    <p class="tradeoff">Trade-off: the most technical of the four. Best for tuning, less clear for a first-time calibration.</p>
+  </aside>
+</div>
+</main>
+<div class="backlink"><a href="index.html">← Design library</a></div>
+
+<script>
+const FIELDS = ['empty', 'touch', 'release', 'activation', 'full'];
+const S = {
+  mm: 140, prox: 0, state: 'idle', auto: true, manual: 140, cap: null, hist: [], flash: null,
+  draft: { empty: 122, touch: 85, release: 80, activation: 150, full: 900 },
+};
+S.preview = { ...S.draft }; S.saved = { ...S.draft };
+let active = 'A';
+
+const valid = b => Object.values(b).every(Number.isInteger) && b.empty <= 249 && b.touch >= 0 && b.touch + 5 <= b.empty &&
+  b.release >= 0 && b.release < b.activation && b.activation < b.full && b.full <= 1022;
+const changedCount = () => FIELDS.filter(k => S.draft[k] !== S.preview[k]).length;
+const dirty = () => FIELDS.some(k => S.preview[k] !== S.saved[k]);
+function limits(f) {
+  const d = S.draft;
+  return { touch: [0, d.empty - 5], empty: [d.touch + 5, 249], release: [0, d.activation - 1],
+    activation: [d.release + 1, d.full - 1], full: [d.activation + 1, 1022] }[f];
+}
+function setField(f, v) { const [a, b] = limits(f); S.draft[f] = Math.round(Math.min(b, Math.max(a, v))); }
+function proximity(mm, d) {
+  if (!(d.empty > d.touch)) return 0;
+  return Math.round(Math.min(1023, Math.max(0, (d.empty - mm) / (d.empty - d.touch) * 1023)));
+}
+
+/* finger path, 10 s loop: away, light boop, full boop, away */
+const KEYS = [[0, 150], [2, 150], [3, 104], [4.6, 104], [5.3, 72], [6.6, 72], [7.6, 150], [10, 150]];
+function path(t) {
+  for (let i = 1; i < KEYS.length; i++) if (t <= KEYS[i][0]) {
+    const [t0, a] = KEYS[i - 1], [t1, b] = KEYS[i], u = (t - t0) / (t1 - t0), s = u * u * (3 - 2 * u);
+    return a + (b - a) * s;
+  }
+  return KEYS[0][1];
+}
+
+/* ---------- shared markup ---------- */
+const pipeHTML = `
+  <div class="pipe">
+    <div class="pnode" data-pn="draft"><i>1</i><span>Draft</span><small data-pnsub>No changes</small></div>
+    <div class="pline" data-pl="1"></div>
+    <div class="pnode" data-pn="suit"><i>2</i><span>On suit</span><small>until restart</small></div>
+    <div class="pline" data-pl="2"></div>
+    <div class="pnode" data-pn="saved"><i>✓</i><span>Saved</span><small>survives restart</small></div>
+  </div>
+  <div class="status" style="justify-content:center"><span data-status></span></div>
+  <div class="grid3">
+    <button class="opt" data-act="preview">Preview<span class="k">send to suit</span></button>
+    <button class="opt primary" data-act="save">Save<span class="k">keep after restart</span></button>
+    <button class="opt ghost" data-act="reset">Reset<span class="k">back to saved</span></button>
+  </div>`;
+document.querySelectorAll('[data-pipe]').forEach(el => el.innerHTML = pipeHTML);
+
+function helmetSVG(finger) {
+  return `<path d="M-6 6 C26 4 44 18 48 36 L48 40 C44 58 26 70 -6 68 Z" fill="#1d1d22" stroke="#ffffff30"/>
+  <circle cx="48" cy="37" r="2.5" fill="#ff446c"/>
+  <path d="M50 35 L94 22 L94 52 Z" fill="#ff446c" opacity="${finger ? .5 : .15}"/>
+  ${finger ? '<path d="M52 37 C52 32 55 31 60 31 L100 31 L100 43 L60 43 C55 43 52 42 52 37Z" fill="#e8b7a0"/>' : ''}`;
+}
+document.querySelector('[data-illus=empty]').innerHTML = helmetSVG(false);
+document.querySelector('[data-illus=touch]').innerHTML = helmetSVG(true);
+
+/* ---------- events ---------- */
+function showTab(k) {
+  if (!LIVE[k]) return;
+  active = k;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === k));
+  document.querySelectorAll('[data-concept]').forEach(x => x.classList.toggle('on', x.dataset.concept === k));
+  history.replaceState(null, '', '#' + k);
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab);
+});
+const autoBox = document.getElementById('auto'), manual = document.getElementById('manual');
+autoBox.onchange = () => { S.auto = autoBox.checked; manual.disabled = S.auto; manual.value = Math.round(S.mm); S.manual = S.mm; };
+manual.oninput = () => S.manual = +manual.value;
+
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  if (e.target.type === 'range') setField(f, +e.target.value);
+  else S.draft[f] = e.target.valueAsNumber;
+});
+document.addEventListener('click', e => {
+  const cap = e.target.closest('[data-cap]');
+  if (cap && !S.cap) S.cap = { field: cap.dataset.cap, start: performance.now(), samples: [], p: 0 };
+  const act = e.target.closest('[data-act]');
+  if (act && !act.disabled) {
+    const a = act.dataset.act;
+    if (a === 'preview') S.preview = { ...S.draft };
+    if (a === 'save') S.saved = { ...S.preview };
+    if (a === 'reset') { S.preview = { ...S.saved }; S.draft = { ...S.saved }; }
+  }
+  const st = e.target.closest('[data-stepf]');
+  if (st) { const [f, d] = st.dataset.stepf.split(':'); setField(f, (S.draft[f] || 0) + +d); }
+});
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-h]'); if (!h) return;
+  const track = h.closest('[data-track]'), max = +track.dataset.max, f = h.dataset.h;
+  h.setPointerCapture(e.pointerId); h.classList.add('drag'); e.preventDefault();
+  const move = ev => { const r = track.getBoundingClientRect(); setField(f, (ev.clientX - r.left) / r.width * max); };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.classList.remove('drag'); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+});
+
+/* ---------- shared live update ---------- */
+const STATE_TXT = { idle: 'Idle', boop: 'Boop', full: 'Full boop' };
+function invalidText(d) {
+  if (valid(d)) return '';
+  const out = [];
+  if (!FIELDS.every(k => Number.isInteger(d[k]))) out.push('Use whole numbers.');
+  if (!(d.touch + 5 <= d.empty)) out.push('Empty must be at least 5 mm farther than Touch.');
+  if (!(d.release < d.activation && d.activation < d.full)) out.push('Keep Release < Activation < Full.');
+  if (d.empty > 249 || d.full > 1022 || d.touch < 0 || d.release < 0) out.push('Out of range (mm 0–249, response 0–1022).');
+  return out.join(' ');
+}
+function common(root, now) {
+  const d = S.draft, n = changedCount(), dt = dirty(), ok = valid(d);
+  root.dataset.state = S.state;
+  root.querySelectorAll('[data-raw]').forEach(el => el.textContent = S.mm);
+  root.querySelectorAll('[data-adj]').forEach(el => el.textContent = S.prox);
+  root.querySelectorAll('[data-statetext]').forEach(el => el.textContent = el.tagName === 'text' ? STATE_TXT[S.state].toUpperCase() : STATE_TXT[S.state]);
+  root.querySelectorAll('[data-chip]').forEach(el => { el.textContent = STATE_TXT[S.state]; el.dataset.s = S.state; });
+  root.querySelectorAll('[data-age]').forEach(el => el.textContent = 3 + (now / 211 | 0) % 6);
+  root.querySelectorAll('[data-v]').forEach(el => el.textContent = Number.isNaN(d[el.dataset.v]) ? '–' : d[el.dataset.v]);
+  root.querySelectorAll('[data-f]').forEach(el => {
+    if (el === document.activeElement && el.type === 'number') return;
+    const v = Number.isNaN(d[el.dataset.f]) ? '' : String(d[el.dataset.f]);
+    if (el.value !== v) el.value = v;
+  });
+  root.querySelectorAll('[data-cap]').forEach(el => {
+    const mine = S.cap && S.cap.field === el.dataset.cap;
+    el.style.setProperty('--p', mine ? S.cap.p : 0);
+    el.disabled = !!S.cap && !mine;
+    el.classList.toggle('flash', !!S.flash && S.flash.field === el.dataset.cap && now < S.flash.until);
+    const fg = el.querySelector('.fg'); if (fg) fg.style.strokeDashoffset = 176 * (1 - (mine ? S.cap.p : 0));
+  });
+  const inv = root.querySelector('[data-invalid]');
+  if (inv) { const t = invalidText(d); inv.hidden = !t; inv.textContent = t; }
+  root.querySelectorAll('[data-act=preview]').forEach(b => b.disabled = !n || !ok || !!S.cap);
+  root.querySelectorAll('[data-act=save]').forEach(b => b.disabled = !!n || !dt);
+  root.querySelectorAll('[data-act=reset]').forEach(b => b.disabled = !n && !dt);
+  const status = S.cap ? (S.cap.field === 'empty' ? 'Keep the visor clear…' : 'Hold your finger on the nose…')
+    : n ? `${n} change${n > 1 ? 's' : ''} not on the suit yet. Preview to try ${n > 1 ? 'them' : 'it'}.`
+    : dt ? 'Suit is running an unsaved preview.' : 'Calibrated · Saved';
+  root.querySelectorAll('[data-status]').forEach(el => el.textContent = status);
+  root.querySelectorAll('[data-sdot]').forEach(el => el.className = 'sdot' + (n ? ' on' : dt ? ' warn' : ''));
+  const pn = k => root.querySelector(`[data-pn=${k}]`);
+  if (pn('draft')) {
+    pn('draft').className = 'pnode' + (n ? ' on' : ' done');
+    pn('suit').className = 'pnode' + (n ? '' : dt ? ' warn' : ' done');
+    pn('saved').className = 'pnode' + (!n && !dt ? ' done' : '');
+    root.querySelector('[data-pnsub]').textContent = n ? `${n} edit${n > 1 ? 's' : ''}` : 'No changes';
+    root.querySelector('[data-pl="1"]').className = 'pline' + (n ? '' : ' fill');
+    root.querySelector('[data-pl="2"]').className = 'pline' + (!n && !dt ? ' fill' : '');
+  }
+}
+const pct = (v, max) => Math.max(0, Math.min(100, v / max * 100)) + '%';
+
+/* ---------- per-concept live ---------- */
+const LIVE = {
+  A(root) {
+    const d = S.draft;
+    root.querySelector('[data-h=touch]').style.left = pct(d.touch, 250);
+    root.querySelector('[data-h=empty]').style.left = pct(d.empty, 250);
+    const r = root.querySelector('[data-drange]'); r.style.left = pct(d.touch, 250); r.style.width = pct(d.empty - d.touch, 250);
+    root.querySelector('[data-dlive]').style.left = pct(S.mm, 250);
+    root.querySelector('[data-raw2]').textContent = S.mm + ' mm';
+    const z = (k, a, b) => { const el = root.querySelector(`[data-z=${k}]`); el.style.left = pct(a, 1023); el.style.width = pct(b - a, 1023); };
+    z('hyst', d.release, d.activation); z('boop', d.activation, d.full); z('full', d.full, 1023);
+    for (const k of ['release', 'activation', 'full']) root.querySelector(`[data-h=${k}]`).style.left = pct(d[k], 1023);
+    root.querySelector('[data-needle]').style.left = pct(S.prox, 1023);
+    root.querySelector('[data-adjbar]').style.width = pct(S.prox, 1023);
+  },
+  B(root) {
+    const d = S.draft;
+    const steps = { empty: !(S.cap && S.cap.field === 'empty'), touch: !(S.cap && S.cap.field === 'touch'), tune: valid(d), save: !changedCount() && !dirty() };
+    let cur = null;
+    for (const [k, done] of Object.entries(steps)) {
+      const el = root.querySelector(`[data-step=${k}]`);
+      const isCur = !cur && !done; if (isCur) cur = k;
+      el.className = 'step' + (isCur ? ' cur' : done ? ' done' : '');
+      el.querySelector('.snum').textContent = done && !isCur ? '✓' : ({ empty: 1, touch: 2, tune: 3, save: 4 })[k];
+    }
+    for (const f of ['empty', 'touch']) root.querySelector(`[data-capnote=${f}]`).textContent =
+      S.cap && S.cap.field === f ? 'Measuring… ' + Math.round(S.cap.p * 100) + '%' : 'Captured · tap ring to redo';
+    const a = v => (-120 + Math.min(1023, Math.max(0, v)) / 1023 * 240) * Math.PI / 180;
+    const pt = (r, ang) => [100 + r * Math.sin(ang), 100 - r * Math.cos(ang)];
+    const arc = (v0, v1, r = 70) => {
+      if (!(v1 > v0)) return '';
+      const [x0, y0] = pt(r, a(v0)), [x1, y1] = pt(r, a(v1));
+      return `M${x0} ${y0} A${r} ${r} 0 ${a(v1) - a(v0) > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;
+    };
+    const g = k => root.querySelector(`[data-g=${k}]`);
+    g('track').setAttribute('d', arc(0, 1023)); g('hyst').setAttribute('d', arc(d.release, d.activation));
+    g('boop').setAttribute('d', arc(d.activation, d.full)); g('full').setAttribute('d', arc(d.full, 1023));
+    const [nx, ny] = pt(62, a(S.prox)); g('needle').setAttribute('x2', nx); g('needle').setAttribute('y2', ny);
+  },
+  C(root) {
+    const d = S.draft, X = mm => 118 + Math.max(0, Math.min(250, mm)) * 1.7;
+    root.querySelector('[data-c=finger]').setAttribute('transform', `translate(${X(S.mm)},0)`);
+    root.querySelector('[data-c=touch]').setAttribute('transform', `translate(${X(d.touch)},0)`);
+    root.querySelector('[data-c=empty]').setAttribute('transform', `translate(${X(d.empty)},0)`);
+    const band = root.querySelector('[data-c=band]'); band.setAttribute('x', X(d.touch)); band.setAttribute('width', Math.max(0, X(d.empty) - X(d.touch)));
+    root.querySelector('[data-c=beam]').setAttribute('opacity', .15 + S.prox / 1023 * .85);
+    const bub = root.querySelector('[data-c=bubble]');
+    bub.setAttribute('opacity', S.state === 'idle' ? 0 : 1);
+    bub.style.transform = S.state === 'full' ? 'scale(1.15)' : 'scale(1)';
+    root.querySelector('[data-c=btext]').textContent = S.state === 'full' ? 'BOOP!!' : 'boop!';
+    const H = v => pct(v, 1023);
+    const vz = (k, a, b) => { const el = root.querySelector(`[data-vz=${k}]`); el.style.bottom = H(a); el.style.height = H(b - a); };
+    vz('hyst', d.release, d.activation); vz('boop', d.activation, d.full); vz('full', d.full, 1023);
+    for (const k of ['release', 'activation', 'full']) {
+      const el = root.querySelector(`[data-vt=${k}]`); el.style.bottom = H(d[k]);
+      el.innerHTML = `<span>${d[k]}</span>`;
+    }
+    const vf = root.querySelector('[data-vfill]'); vf.style.height = `calc(${H(S.prox)} - 20px * ${S.prox / 1023})`;
+    vf.style.background = S.state === 'idle' ? '#fff' : 'var(--accent)';
+  },
+  D(root, now) {
+    const c = root.querySelector('[data-canvas]'), dpr = devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const d = S.draft, padR = 116, pw = w - padR, Y = v => h - 6 - Math.max(0, Math.min(1023, v)) / 1023 * (h - 12);
+    const band = (a, b, col) => { g.fillStyle = col; g.fillRect(0, Y(b), pw, Y(a) - Y(b)); };
+    band(d.activation, d.full, '#ff446c18'); band(d.full, 1023, '#ff446c38');
+    g.save(); g.beginPath(); g.rect(0, Y(d.activation), pw, Y(d.release) - Y(d.activation)); g.clip();
+    g.strokeStyle = '#ffffff12'; for (let x = -h; x < pw; x += 8) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); } g.restore();
+    g.font = '11px "Space Mono", monospace'; g.textBaseline = 'middle';
+    for (const [k, label, col] of [['release', 'RELEASE', '#ffffff90'], ['activation', 'ACTIVATE', '#ff8aa3'], ['full', 'FULL', '#ff446c']]) {
+      g.strokeStyle = col; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, Y(d[k])); g.lineTo(pw, Y(d[k])); g.stroke(); g.setLineDash([]);
+      const ly = Y(d[k]) + (k === 'release' ? 9 : -9);
+      g.fillStyle = col; g.fillText(label, pw + 8, ly); g.fillStyle = '#fff'; g.fillText(d[k], pw + 8 + g.measureText(label + ' ').width, ly);
+    }
+    const X = t => pw - (now - t) / 8000 * pw;
+    g.lineWidth = 2.5; g.lineJoin = 'round';
+    for (let i = 1; i < S.hist.length; i++) {
+      const p = S.hist[i - 1], q = S.hist[i];
+      g.strokeStyle = q.s === 'idle' ? '#ffffff' : q.s === 'full' ? '#ff446c' : '#ff8aa3';
+      g.beginPath(); g.moveTo(X(p.t), Y(p.p)); g.lineTo(X(q.t), Y(q.p)); g.stroke();
+    }
+    g.lineWidth = 1;
+    const last = S.hist[S.hist.length - 1];
+    if (last) { g.fillStyle = '#fff'; g.beginPath(); g.arc(X(last.t), Y(last.p), 4, 0, 7); g.fill(); }
+    let boops = 0; for (let i = 1; i < S.hist.length; i++) if (S.hist[i - 1].s === 'idle' && S.hist[i].s !== 'idle') boops++;
+    root.querySelector('[data-boops]').textContent = boops;
+  },
+};
+
+/* ---------- loop ---------- */
+const t0 = performance.now(); let lastHist = 0;
+const simmm = document.getElementById('simmm');
+function frame(now) {
+  const t = (now - t0) / 1000;
+  const target = S.cap ? (S.cap.field === 'empty' ? 124 : 84) : S.auto ? path(t % 10) : S.manual;
+  S.mm = Math.max(0, Math.round(target + (Math.random() - .5) * 2.4));
+  if (S.auto && !S.cap) manual.value = S.mm;
+  if (S.cap) {
+    S.cap.samples.push(S.mm); S.cap.p = Math.min(1, (now - S.cap.start) / 2000);
+    if (S.cap.p >= 1) {
+      const s = S.cap.samples.sort((a, b) => a - b);
+      S.draft[S.cap.field] = s[s.length >> 1];
+      S.flash = { field: S.cap.field, until: now + 1200 }; S.cap = null;
+    }
+  }
+  S.prox = proximity(S.mm, S.draft);
+  const d = S.draft;
+  if (S.state === 'idle') { if (S.prox >= d.activation) S.state = S.prox >= d.full ? 'full' : 'boop'; }
+  else if (S.prox < d.release) S.state = 'idle';
+  else S.state = S.prox >= d.full ? 'full' : 'boop';
+  if (now - lastHist > 33) {
+    S.hist.push({ t: now, p: S.prox, s: S.state }); lastHist = now;
+    while (S.hist.length && S.hist[0].t < now - 8200) S.hist.shift();
+  }
+  simmm.textContent = S.mm + ' mm';
+  const root = document.querySelector(`[data-root=${active}]`);
+  common(root, now); LIVE[active](root, now);
+  requestAnimationFrame(frame);
+}
+showTab(location.hash.slice(1) || 'A');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

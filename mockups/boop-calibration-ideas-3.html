@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boop calibration ideas 03</title>
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  /* App tokens (app/src/styles/tokens.css) */
+  :root{
+    color-scheme:dark;
+    --paper:#fff;--ink:#0b0b0c;--base:#101014;--tile:#16161a;--card:#0b0b0e;--soft:#c6c6c6;--muted:#606060;
+    --accent:#ff446c;--accent-dark:#cb2040;--line:#ffffff20;--raised:#ffffff12;
+    --radius:28px;--inner:16px;--inner-sm:10px;
+    --heading:"Doto",sans-serif;--body:"Space Grotesk",Arial,sans-serif;--mono:"Space Mono",Consolas,monospace;
+  }
+  @media (max-width:500px){:root{--radius:23px}}
+  *{box-sizing:border-box}
+  html{font:16px/1.35 var(--body);background:var(--base);color:var(--paper);-webkit-tap-highlight-color:transparent}
+  body{margin:0;padding:0 max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
+  @media (max-width:500px){body{padding-inline:14px}}
+  h1,h2,h3{font-family:var(--heading);font-weight:900;margin:0}
+  p{margin:0}
+  a{color:var(--soft)}
+  button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+  button{border:0;padding:0;background:none;transition:background .18s,color .18s,transform .15s,filter .18s}
+  button:enabled:active{transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  @media (hover:hover){button:enabled:hover{filter:brightness(1.24)}}
+
+  /* ---------- study chrome (not part of the design) ---------- */
+  .study{max-width:825px;margin:0 auto;padding:22px 0 10px;color:var(--soft);font-size:14px}
+  .study .links{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+  .study h1{color:#fff;font-size:28px;margin:12px 0 6px}
+  .sim{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;border:1px dashed #ffffff30;border-radius:var(--inner);padding:10px 14px;font-size:13px}
+  .sim b{font:400 13px var(--mono);color:#fff;min-width:52px;display:inline-block}
+  .sim input[type=range]{flex:1;min-width:140px;accent-color:#fff}
+  .sim label{display:flex;align-items:center;gap:6px}
+  .notes{max-width:825px;margin:34px auto 0;color:var(--soft);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+  .notes h2{color:#fff;font-size:22px;margin-bottom:8px}
+  .notes li{margin:5px 0}
+
+  /* ---------- settings page frame (Settings.module.css) ---------- */
+  .content{max-width:825px;margin:18px auto 0;display:grid;gap:14px}
+  .crumb{font:12px var(--body);letter-spacing:.11em;text-transform:uppercase;color:var(--soft)}
+  .pagetitle{font-size:clamp(32px,3vw,42px);letter-spacing:-.015em;line-height:1.15;margin:2px 0 6px}
+  .surface{background:var(--tile);border-radius:var(--radius)}
+  .card{padding:clamp(16px,3vw,26px);display:grid;gap:12px;min-width:0}
+  .card h3{font-size:24px;letter-spacing:.01em}
+  .card p,.note{color:var(--soft);font-size:.875rem}
+  .cardHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .actions{display:flex;gap:8px}
+  .actions button{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--raised)}
+  .icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .control{min-height:44px}
+
+  /* stats tiles (.stats) */
+  .stats{display:flex;gap:9px;flex-wrap:wrap;margin:0}
+  .stats>div{background:var(--base);border-radius:14px;padding:12px 16px;flex:1 1 0;min-width:96px}
+  .stats dt{color:var(--soft);font-size:.8rem}
+  .stats dd{margin:6px 0 0;font:24px var(--mono);white-space:nowrap}
+  .stats dd small{font-size:.8rem;color:var(--soft);margin-left:4px}
+  .stats [data-s=boop] dd{color:#fff}
+  .stats [data-s=full]{background:var(--accent);color:var(--ink)}
+  .stats [data-s=full] dt{color:var(--ink)}
+
+  /* app slider bar: white fill, label and value inside, inverted over the fill */
+  .slider{position:relative;isolation:isolate;border-radius:var(--inner-sm)}
+  .slider .row{position:absolute;inset:0 14px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.85rem;color:#fff;mix-blend-mode:difference;pointer-events:none}
+  .slider output{font:.85rem var(--mono)}
+  .slider input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:36px;margin:0;border-radius:var(--inner-sm);touch-action:pan-y;
+    background:linear-gradient(to right,var(--paper) var(--lit,0%),#ffffff1a var(--lit,0%))}
+  .slider input::-webkit-slider-runnable-track{height:36px;background:transparent}
+  .slider input::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:36px;border:0;background:transparent}
+  .slider input::-moz-range-track{height:36px;background:transparent}
+  .slider input::-moz-range-thumb{width:1px;height:36px;border:0;background:transparent}
+  .slider .icon{position:absolute;left:14px;top:50%;z-index:1;translate:0 -50%;color:#fff;mix-blend-mode:difference;pointer-events:none}
+  .slider:has(>.icon) .row{left:42px}
+
+  /* wide raised button (Recenter, Trigger glitch) */
+  .wide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:var(--inner);background:var(--raised);font-size:.95rem;position:relative;overflow:hidden;isolation:isolate;width:100%}
+  .wide.primary{background:var(--paper);color:var(--ink)}
+  .wide[data-cap]::before{content:"";position:absolute;inset:0;width:calc(var(--p,0)*100%);background:var(--accent);z-index:-1}
+  .wide[data-cap].busy{color:var(--ink)}
+  .wide .icon{width:18px;height:18px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .group{display:grid;gap:8px}
+  .group + .group{margin-top:6px}
+  .grouplabel{font:12px var(--body);letter-spacing:.11em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between;gap:10px}
+  .grouplabel span{letter-spacing:0;text-transform:none;color:var(--muted)}
+  .flash{box-shadow:inset 0 0 0 2px var(--paper)}
+
+  /* ---------- the boop history: same instrument as the microphone history ---------- */
+  .history{position:relative;background:var(--card);border-radius:var(--inner);height:260px;touch-action:none;user-select:none;cursor:ns-resize;overflow:hidden}
+  .history canvas{position:absolute;inset:0;width:100%;height:100%}
+  .history .scale{position:absolute;top:12px;right:26px;font:13px var(--mono);color:#77777f;pointer-events:none}
+  .mark{position:absolute;right:0;height:0;width:100%;pointer-events:none}
+  .mark .tri{position:absolute;right:6px;top:-12px;width:24px;height:24px;pointer-events:auto;cursor:ns-resize;outline:none;border-radius:6px}
+  .mark .tri::before{content:"";position:absolute;right:4px;top:5px;width:12px;height:14px;background:var(--c);clip-path:polygon(0 50%,100% 0,100% 100%)}
+  .mark .tri:focus-visible{outline:3px solid var(--accent);outline-offset:0}
+  .mark .lbl{position:absolute;right:30px;bottom:4px;background:var(--card);padding:1px 6px;border-radius:5px;font:11px var(--mono);letter-spacing:.06em;color:var(--c);white-space:nowrap;text-transform:uppercase}
+  .mark .lbl b{font-weight:400;color:#fff;margin-left:6px}
+  .mark.below .lbl{bottom:auto;top:4px}
+  .mark.hot .lbl{text-decoration:underline;text-underline-offset:3px}
+  .mark[data-k=release]{--c:#9a9aa3}
+  .mark[data-k=activation]{--c:var(--paper)}
+  .mark[data-k=full]{--c:var(--accent)}
+
+  .statusline{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:12px 16px;border-radius:var(--inner);background:var(--card);color:var(--soft);font-size:.9rem;text-align:center}
+  .steps{display:flex;gap:5px}
+  .steps i{width:7px;height:7px;border-radius:50%;background:#56565e}
+  .steps i.on{background:var(--paper)}
+  .steps i.pink{background:var(--accent)}
+  .warn{color:#ffc044;font-size:.875rem}
+  .warn[hidden]{display:none}
+  @media (max-width:500px){.stats dd{font-size:20px}.history{height:220px}}
+  @media (prefers-reduced-motion:reduce){button:enabled:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="study">
+  <div class="links"><a href="index.html">← Design library</a><a href="boop-calibration-ideas-2.html">Revision 2</a><a href="boop-calibration-ideas.html">Revision 1</a></div>
+  <h1>Boop calibration 03</h1>
+  <p>Concept D in the app's own style. The history is the same dot-matrix instrument as the microphone history on Lip sync, and the threshold lines drag like the noise gate. Below the dashed line is the study's simulator, which isn't part of the design.</p>
+  <div class="sim">
+    <span>Simulator</span>
+    <label><input type="checkbox" id="auto" checked> Auto finger</label>
+    <input type="range" id="manual" min="0" max="200" value="140" disabled aria-label="Simulated finger distance">
+    <span>Raw <b id="simmm">–</b></span>
+  </div>
+</header>
+
+<main class="content">
+  <div>
+    <div class="crumb">Settings /</div>
+    <h2 class="pagetitle">Motion &amp; gestures</h2>
+  </div>
+
+  <section class="surface card" id="boop">
+    <div class="cardHead">
+      <h3>Boop calibration</h3>
+      <span class="actions">
+        <button type="button" data-act="reset" aria-label="Reset boop calibration to saved">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>
+        </button>
+      </span>
+    </div>
+    <p>VL6180X · <span data-sensor>Valid</span> · <span data-age>4</span> ms old · Simulated readings</p>
+
+    <div class="history" data-track aria-label="Boop history and thresholds">
+      <canvas></canvas>
+      <span class="scale">1023</span>
+      <div class="mark" data-k="full"><span class="lbl">Full<b data-v="full"></b></span><span class="tri" tabindex="0" role="slider" aria-label="Full boop threshold" aria-valuemin="0" aria-valuemax="1022"></span></div>
+      <div class="mark" data-k="activation"><span class="lbl">Activate<b data-v="activation"></b></span><span class="tri" tabindex="0" role="slider" aria-label="Activation threshold" aria-valuemin="0" aria-valuemax="1022"></span></div>
+      <div class="mark below" data-k="release"><span class="lbl">Release<b data-v="release"></b></span><span class="tri" tabindex="0" role="slider" aria-label="Release threshold" aria-valuemin="0" aria-valuemax="1022"></span></div>
+    </div>
+    <p>Drag a line to set when a boop starts, ends and goes full. White dots show a boop, pink dots a full boop.</p>
+
+    <dl class="stats">
+      <div><dt>Distance</dt><dd><span data-raw>–</span><small>mm</small></dd></div>
+      <div><dt>Adjusted</dt><dd data-adj>–</dd></div>
+      <div data-statetile><dt>Suit</dt><dd data-statetext>Idle</dd></div>
+    </dl>
+
+    <div class="group">
+      <div class="grouplabel">Distances<span>Capture holds for 2 s</span></div>
+      <div class="slider">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+        <div class="row"><label for="empty">Empty visor</label><output data-out="empty"></output></div>
+        <input id="empty" type="range" min="0" max="249" data-f="empty">
+      </div>
+      <div class="slider">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v10M8 9l4 4 4-4M5 20h14"/></svg>
+        <div class="row"><label for="touch">Nose touch</label><output data-out="touch"></output></div>
+        <input id="touch" type="range" min="0" max="249" data-f="touch">
+      </div>
+      <div class="pair">
+        <button type="button" class="wide" data-cap="empty">Capture empty</button>
+        <button type="button" class="wide" data-cap="touch">Capture touch</button>
+      </div>
+    </div>
+
+    <p class="warn" data-invalid hidden></p>
+    <div class="statusline" role="status"><span class="steps" aria-hidden="true"><i data-step="1"></i><i data-step="2"></i><i data-step="3"></i></span><span data-status></span></div>
+    <div class="pair">
+      <button type="button" class="wide" data-act="preview">Preview</button>
+      <button type="button" class="wide primary" data-act="save">Save to suit</button>
+    </div>
+    <p>Preview changes the suit until it restarts. Save keeps it.</p>
+  </section>
+</main>
+
+<section class="notes">
+  <h2>What changed from revision 2</h2>
+  <ul>
+    <li>The scope uses the microphone history's dot-matrix columns: grey dots at rest, white while booped, pink at full boop. The oldest columns fade on the left.</li>
+    <li>Threshold lines are solid, with the noise gate's triangle at the right edge and a small mono label. Each line is drawn in the colour the dots turn when they cross it. Drag anywhere near a line, or tab to a triangle and use the arrow keys (Shift for ×10).</li>
+    <li>The three readout tiles match Lip sync's Minimum / Average / Maximum tiles. The Suit tile turns pink at a full boop.</li>
+    <li>Empty visor and Nose touch use the app's white-fill slider bar. The capture buttons fill pink during the 2-second hold.</li>
+    <li>Reset is the round icon in the card head, as on other cards. The status sits in an inset panel like Glitch's Ready box. Its three dots read Draft → On suit → Saved.</li>
+    <li>The Doto heading, Space Grotesk text, Space Mono numbers, 28px card and 16px inset radii all come from the app's tokens.</li>
+  </ul>
+</section>
+
+<script>
+const FIELDS = ['empty', 'touch', 'release', 'activation', 'full'];
+const THR = ['release', 'activation', 'full'];
+const S = {
+  mm: 140, prox: 0, edge: 0, state: 'idle', auto: true, manual: 140, cap: null, cols: [], flash: null, drag: null, geo: null,
+  draft: { empty: 122, touch: 85, release: 80, activation: 150, full: 900 },
+};
+S.preview = { ...S.draft }; S.saved = { ...S.draft };
+const card = document.getElementById('boop');
+
+const valid = b => Object.values(b).every(Number.isInteger) && b.empty <= 249 && b.touch >= 0 && b.touch + 5 <= b.empty &&
+  b.release >= 0 && b.release < b.activation && b.activation < b.full && b.full <= 1022;
+const changedCount = () => FIELDS.filter(k => S.draft[k] !== S.preview[k]).length;
+const dirty = () => FIELDS.some(k => S.preview[k] !== S.saved[k]);
+function limits(f) {
+  const d = S.draft;
+  return { touch: [0, d.empty - 5], empty: [d.touch + 5, 249], release: [0, d.activation - 1],
+    activation: [d.release + 1, d.full - 1], full: [d.activation + 1, 1022] }[f];
+}
+function setField(f, v) { const [a, b] = limits(f); S.draft[f] = Math.round(Math.min(b, Math.max(a, v))); }
+const proximity = (mm, d) => d.empty > d.touch ? Math.round(Math.min(1023, Math.max(0, (d.empty - mm) / (d.empty - d.touch) * 1023))) : 0;
+
+const KEYS = [[0, 150], [2, 150], [3, 104], [4.6, 104], [5.3, 72], [6.6, 72], [7.6, 150], [10, 150]];
+function path(t) {
+  for (let i = 1; i < KEYS.length; i++) if (t <= KEYS[i][0]) {
+    const [t0, a] = KEYS[i - 1], [t1, b] = KEYS[i], u = (t - t0) / (t1 - t0);
+    return a + (b - a) * u * u * (3 - 2 * u);
+  }
+  return KEYS[0][1];
+}
+
+/* ---------- events ---------- */
+const autoBox = document.getElementById('auto'), manual = document.getElementById('manual');
+autoBox.onchange = () => { S.auto = autoBox.checked; manual.disabled = S.auto; S.manual = S.mm; manual.value = S.mm; };
+manual.oninput = () => S.manual = +manual.value;
+
+card.addEventListener('input', e => { const f = e.target.dataset.f; if (f) setField(f, +e.target.value); });
+card.addEventListener('click', e => {
+  const cap = e.target.closest('[data-cap]');
+  if (cap && !S.cap) S.cap = { field: cap.dataset.cap, start: performance.now(), samples: [], p: 0 };
+  const act = e.target.closest('[data-act]');
+  if (act && !act.disabled) {
+    const a = act.dataset.act;
+    if (a === 'preview') S.preview = { ...S.draft };
+    if (a === 'save') S.saved = { ...S.preview };
+    if (a === 'reset') { S.preview = { ...S.saved }; S.draft = { ...S.saved }; }
+  }
+});
+card.addEventListener('keydown', e => {
+  const m = e.target.closest('.mark'); if (!m) return;
+  const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+  if (dir) { const k = m.dataset.k; setField(k, S.draft[k] + dir * (e.shiftKey ? 10 : 1)); e.preventDefault(); }
+});
+
+/* Drag on the history: grab the nearest line (or its triangle) and move it up and down, like the noise gate. */
+const track = card.querySelector('.history');
+const valueAt = ev => { const r = track.getBoundingClientRect(), g = S.geo; return (g.yb - (ev.clientY - r.top)) / g.span * 1023; };
+function nearest(ev) {
+  const r = track.getBoundingClientRect(), y = ev.clientY - r.top;
+  let best = null, dist = 18;
+  for (const k of THR) { const dd = Math.abs(y - S.geo.Y(S.draft[k])); if (dd < dist) { dist = dd; best = k; } }
+  return best;
+}
+track.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0 || !S.geo) return;
+  const m = e.target.closest('.mark');
+  const k = m ? m.dataset.k : nearest(e); if (!k) return;
+  try { track.setPointerCapture(e.pointerId); } catch {}
+  e.preventDefault();
+  card.querySelector(`.mark[data-k=${k}] .tri`).focus({ preventScroll: true });
+  const offset = m ? S.draft[k] - valueAt(e) : 0;
+  if (!m) setField(k, valueAt(e));
+  S.drag = k;
+  const move = ev => setField(k, valueAt(ev) + offset);
+  const up = () => { track.removeEventListener('pointermove', move); track.removeEventListener('pointerup', up); track.removeEventListener('pointercancel', up); S.drag = null; };
+  track.addEventListener('pointermove', move); track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
+});
+track.addEventListener('pointermove', e => { if (!S.drag && S.geo) track.style.cursor = nearest(e) ? 'ns-resize' : 'default'; });
+
+/* ---------- drawing ---------- */
+const STATE_TXT = { idle: 'Idle', boop: 'Boop', full: 'Full boop' };
+const DOT = { idle: '#56565e', boop: '#ffffff', full: '#ff446c' };
+const GAP = 10, COL_MS = 140;
+function drawHistory(now) {
+  const c = track.querySelector('canvas'), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const yb = h - 14, rows = Math.floor((h - 44) / GAP), span = rows * GAP, edgeX = w - 40;
+  const Y = v => yb - Math.max(0, Math.min(1023, v)) / 1023 * span;
+  S.geo = { yb, span, Y };
+  const fadeA = w * .05, fadeB = w * .17;
+  const column = (x, v, s) => {
+    if (x < 4) return;
+    g.globalAlpha = Math.max(0, Math.min(1, (x - fadeA) / (fadeB - fadeA)));
+    g.fillStyle = DOT[s];
+    const n = Math.floor(Math.max(0, Math.min(1023, v)) / 1023 * rows) + 1;
+    for (let j = 0; j < n; j++) { g.beginPath(); g.arc(x, yb - j * GAP, 2.6, 0, 7); g.fill(); }
+  };
+  // Baseline dots everywhere, as on the microphone history.
+  for (let x = edgeX; x > 4; x -= GAP) column(x, 0, 'idle');
+  for (const col of S.cols) column(edgeX - GAP - (now - col.t) / COL_MS * GAP, col.p, col.s);
+  column(edgeX, S.edge, S.state);
+  g.globalAlpha = 1;
+  for (const k of THR) {
+    const y = Math.round(Y(S.draft[k])) + .5;
+    g.strokeStyle = getComputedStyle(card.querySelector(`.mark[data-k=${k}]`)).getPropertyValue('--c').trim() || '#fff';
+    g.lineWidth = S.drag === k ? 3 : 2;
+    g.beginPath(); g.moveTo(w * .05, y); g.lineTo(w - 32, y); g.stroke();
+    const m = card.querySelector(`.mark[data-k=${k}]`);
+    m.style.top = y + 'px';
+    m.classList.toggle('hot', S.drag === k);
+  }
+}
+
+function render(now) {
+  const d = S.draft, n = changedCount(), dt = dirty(), ok = valid(d);
+  card.querySelectorAll('[data-raw]').forEach(el => el.textContent = S.mm);
+  card.querySelector('[data-adj]').textContent = S.prox;
+  card.querySelector('[data-statetext]').textContent = STATE_TXT[S.state];
+  card.querySelector('[data-statetile]').dataset.s = S.state;
+  card.querySelector('[data-age]').textContent = 3 + (now / 211 | 0) % 6;
+  card.querySelectorAll('[data-v]').forEach(el => el.textContent = d[el.dataset.v]);
+  card.querySelectorAll('.mark').forEach(m => m.querySelector('.tri').setAttribute('aria-valuenow', d[m.dataset.k]));
+  card.querySelectorAll('[data-f]').forEach(el => {
+    const v = String(d[el.dataset.f]);
+    if (el.value !== v) el.value = v;
+    el.style.setProperty('--lit', d[el.dataset.f] / 249 * 100 + '%');
+    el.closest('.slider').classList.toggle('flash', !!S.flash && S.flash.field === el.dataset.f && now < S.flash.until);
+  });
+  card.querySelectorAll('[data-out]').forEach(el => el.textContent = d[el.dataset.out] + ' mm');
+  card.querySelectorAll('[data-cap]').forEach(el => {
+    const mine = S.cap && S.cap.field === el.dataset.cap;
+    el.style.setProperty('--p', mine ? S.cap.p : 0);
+    el.classList.toggle('busy', !!mine && S.cap.p > .5);
+    el.disabled = !!S.cap && !mine;
+    el.textContent = mine ? (el.dataset.cap === 'empty' ? 'Keep the visor clear…' : 'Hold your finger on the nose…')
+      : el.dataset.cap === 'empty' ? 'Capture empty' : 'Capture touch';
+  });
+  const inv = card.querySelector('[data-invalid]');
+  inv.hidden = ok; inv.textContent = ok ? '' : 'Keep Empty at least 5 mm farther than Touch, and Release < Activate < Full.';
+  card.querySelector('[data-act=preview]').disabled = !n || !ok || !!S.cap;
+  card.querySelector('[data-act=save]').disabled = !!n || !dt;
+  card.querySelector('[data-act=reset]').disabled = !n && !dt;
+  card.querySelector('[data-status]').textContent = S.cap ? 'Measuring… ' + Math.round(S.cap.p * 100) + '%'
+    : n ? `${n} change${n > 1 ? 's' : ''} not on the suit yet. Preview to try ${n > 1 ? 'them' : 'it'}.`
+    : dt ? 'The suit is running an unsaved preview.' : 'Calibrated · Saved';
+  // Three dots: draft (pink while edits wait), on suit, saved.
+  const dots = card.querySelectorAll('[data-step]');
+  dots[0].className = n ? 'pink' : 'on';
+  dots[1].className = n ? '' : 'on';
+  dots[2].className = !n && !dt ? 'on' : '';
+  drawHistory(now);
+}
+
+/* ---------- simulation loop ---------- */
+const t0 = performance.now(); let lastCol = t0, last = t0;
+const simmm = document.getElementById('simmm');
+function frame(now) {
+  const t = (now - t0) / 1000;
+  const target = S.cap ? (S.cap.field === 'empty' ? 124 : 84) : S.auto ? path(t % 10) : S.manual;
+  S.mm = Math.max(0, Math.round(target + (Math.random() - .5) * 2.4));
+  if (S.auto && !S.cap) manual.value = S.mm;
+  if (S.cap) {
+    S.cap.samples.push(S.mm); S.cap.p = Math.min(1, (now - S.cap.start) / 2000);
+    if (S.cap.p >= 1) {
+      const s = S.cap.samples.sort((a, b) => a - b);
+      const f = S.cap.field; S.cap = null;
+      S.draft[f] = s[s.length >> 1];
+      S.flash = { field: f, until: now + 1200 };
+    }
+  }
+  const d = S.draft;
+  S.prox = proximity(S.mm, d);
+  S.edge += (S.prox - S.edge) * Math.min(1, (now - last) / 90); last = now;
+  if (S.state === 'idle') { if (S.prox >= d.activation) S.state = S.prox >= d.full ? 'full' : 'boop'; }
+  else if (S.prox < d.release) S.state = 'idle';
+  else S.state = S.prox >= d.full ? 'full' : 'boop';
+  while (now - lastCol >= COL_MS) { lastCol += COL_MS; S.cols.push({ t: lastCol, p: S.prox, s: S.state }); }
+  S.cols = S.cols.filter(c => now - c.t < 120 * COL_MS);
+  simmm.textContent = S.mm + ' mm';
+  render(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

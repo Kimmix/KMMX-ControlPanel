@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boop calibration ideas 02</title>
+<style>
+  @font-face{font-family:"Doto";src:url("fonts/doto/doto.ttf") format("truetype");font-weight:100 900;font-display:swap}
+  @font-face{font-family:"Space Grotesk";src:url("fonts/spacegrotesk/spacegrotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url("fonts/spacemono/spacemono.ttf") format("truetype");font-weight:400;font-display:swap}
+  :root{
+    --ink:#0b0b0c;--base:#101014;--tile:#16161a;--card:#0b0b0e;--soft:#c6c6c6;--muted:#606060;
+    --accent:#ff446c;--accent-dark:#cb2040;--line:#ffffff20;--raised:#ffffff12;
+    --ok:#3ddc84;--warn:#ffc044;
+    --radius:28px;--inner:16px;--inner-sm:10px;
+    --heading:"Doto",sans-serif;--body:"Space Grotesk",Arial,sans-serif;--mono:"Space Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#fff;font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+  a{color:var(--soft)}
+  h1,h2,h3{font-family:var(--heading);font-weight:900;margin:0}
+  header.page{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
+  header.page h1{font-size:34px;letter-spacing:.02em}
+  header.page p{color:var(--soft);max-width:760px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px;align-items:center}
+  .tabs button{font:600 14px var(--body);color:var(--soft);background:var(--raised);border:1px solid transparent;border-radius:999px;padding:9px 16px;cursor:pointer}
+  .tabs button[aria-selected=true]{background:#fff;color:#000}
+  .tabs a{font-size:13px;margin-left:8px}
+  .sim{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--base);border:1px solid var(--line);border-radius:var(--inner);padding:10px 14px;color:var(--soft);font-size:13px}
+  .sim b{font-family:var(--mono);color:#fff;font-weight:400;min-width:56px;display:inline-block}
+  .sim input[type=range]{flex:1;min-width:160px;accent-color:#fff}
+  .sim label{display:flex;align-items:center;gap:6px;cursor:pointer}
+
+  main{max-width:1180px;margin:0 auto;padding:10px 20px 60px;display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:28px;align-items:start}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .concept{display:none}.concept.on{display:contents}
+  aside.notes{position:sticky;top:16px;color:var(--soft)}
+  aside.notes h2{color:#fff;font-size:26px;margin-bottom:6px}
+  aside.notes h3{color:#fff;font:600 14px var(--body);margin:16px 0 4px}
+  aside.notes .tag{display:inline-block;font:12px var(--mono);color:var(--accent);margin-bottom:6px}
+  aside.notes ul{padding-left:18px;margin:6px 0}
+  aside.notes li{margin:5px 0}
+  aside.notes .tradeoff{border-top:1px solid var(--line);padding-top:10px;margin-top:14px;font-size:13px;color:var(--muted)}
+
+  /* ---------- card + shared controls ---------- */
+  .card{background:var(--tile);border-radius:var(--radius);padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+  .card h2{font-size:24px;letter-spacing:.02em}
+  .cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .tile{background:var(--card);border-radius:var(--inner);padding:14px 16px;position:relative;overflow:hidden;min-width:0}
+  .lbl{font-size:12px;color:var(--soft);display:block}
+  .big{font:400 26px var(--mono);display:block;margin-top:4px;white-space:nowrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button.opt{font:600 14px var(--body);color:#fff;background:var(--raised);border:0;border-radius:var(--inner);padding:13px 12px;cursor:pointer;position:relative;overflow:hidden;isolation:isolate}
+  button.opt:hover:not(:disabled){background:#ffffff1e}
+  button.opt:disabled{color:var(--muted);cursor:default}
+  button.opt.primary:not(:disabled){background:#fff;color:#000}
+  button.opt.ghost{background:transparent;border:1px solid var(--line)}
+  button.opt .k{font:12px var(--mono);color:var(--soft);display:block;font-weight:400;margin-top:2px}
+  button.opt.primary:not(:disabled) .k{color:#444}
+  button[data-cap]::before{content:"";position:absolute;inset:0;width:calc(var(--p,0)*100%);background:#ff446c66;z-index:-1}
+  input.num{width:84px;background:var(--card);color:#fff;border:1px solid var(--line);border-radius:var(--inner-sm);padding:8px 10px;font:14px var(--mono);text-align:right}
+  input.num:focus,input.bare:focus{outline:2px solid #fff;outline-offset:1px}
+  input.bare{background:transparent;border:0;border-bottom:1px dashed #ffffff40;color:#fff;font:400 26px var(--mono);width:3.2ch;padding:0;border-radius:0;-moz-appearance:textfield}
+  input.bare::-webkit-inner-spin-button,input.bare::-webkit-outer-spin-button{-webkit-appearance:none}
+  input.bare:hover{border-bottom-color:#fff}
+  .sensor{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #3ddc8425;animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.45}}
+  .invalid{color:var(--warn);font-size:13px;background:#ffc04412;border-radius:var(--inner-sm);padding:8px 12px}
+  .invalid[hidden]{display:none}
+  .hint{font-size:12px;color:var(--muted)}
+  .chip{display:inline-flex;align-items:center;gap:6px;font:12px var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:var(--raised);color:var(--soft)}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .chip[data-s=boop]{background:#ff446c30;color:#ff8aa3}
+  .chip[data-s=full]{background:var(--accent);color:#fff}
+
+  /* calibration end tiles (shared by A and D) */
+  .end{background:var(--card);border-radius:var(--inner);padding:12px 14px;display:flex;flex-direction:column;gap:8px;position:relative;min-width:0}
+  .end.flash{box-shadow:inset 0 0 0 2px var(--ok)}
+  .end .endval{display:flex;align-items:baseline;gap:6px;font:14px var(--mono);color:var(--soft)}
+  .end .sub{font-size:12px;color:var(--muted)}
+  .end button.opt{padding:10px 12px;font-size:13px}
+  .end.right{text-align:right}
+  .end.right .endval{justify-content:flex-end}
+  .end.right input.bare{text-align:right}
+
+  /* save pipeline */
+  .pipe{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:8px;padding:4px 2px}
+  .pnode{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:88px}
+  .pnode i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:700 12px var(--body);font-style:normal;color:#000}
+  .pnode span{font-size:13px;font-weight:600}
+  .pnode small{font-size:11px;color:var(--muted)}
+  .pnode.on i{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 0 0 4px #ff446c30}
+  .pnode.warn i{border-color:var(--warn);background:var(--warn)}
+  .pnode.done i{border-color:var(--ok);background:var(--ok)}
+  .pline{height:2px;background:var(--line);border-radius:2px}
+  .pline.fill{background:linear-gradient(90deg,var(--accent),var(--warn))}
+  .status{font-size:13px;color:var(--soft);display:flex;gap:8px;align-items:center}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+  /* ---------- A: single bar ---------- */
+  .readout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .readout .tile[data-statetile]{transition:background .2s}
+  [data-state=boop] .tile[data-statetile]{background:#ff446c22}
+  [data-state=full] .tile[data-statetile]{background:var(--accent)}
+  .block{background:var(--card);border-radius:var(--inner);padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+  .blockhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .blockhead h3{font-size:18px}
+  .bar{position:relative;height:56px;border-radius:var(--inner-sm);background:var(--raised);margin:62px 10px 14px;touch-action:none}
+  .zone{position:absolute;top:0;bottom:0}
+  .z-hyst{background:repeating-linear-gradient(135deg,#ffffff18 0 6px,transparent 6px 12px)}
+  .z-boop{background:#ff446c40}
+  .z-full{background:var(--accent);border-radius:0 var(--inner-sm) var(--inner-sm) 0}
+  .bar .cap{position:absolute;top:0;bottom:0;width:4px;background:#fff;opacity:.6}
+  .handle{position:absolute;top:-6px;bottom:-6px;width:0;cursor:ew-resize;z-index:2;outline:none}
+  .handle::before{content:"";position:absolute;left:-2px;width:4px;top:0;bottom:0;background:#fff;border-radius:3px}
+  .handle::after{content:"";position:absolute;left:-12px;width:24px;bottom:-12px;height:14px;border-radius:7px;background:#fff;box-shadow:0 2px 8px #0008}
+  .handle > span{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);font:11px var(--mono);color:#000;background:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap;text-align:center;line-height:1.3}
+  .handle > span::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:#fff}
+  .handle.hi > span{bottom:calc(100% + 32px)}
+  .handle.hi > span::after{display:none}
+  .handle.hi > span::before{content:"";position:absolute;left:50%;top:100%;width:1px;height:26px;background:#ffffffaa}
+  .handle > span b{font-weight:400}
+  .handle:hover::after,.handle:focus-visible::after,.handle.drag::after{background:var(--accent)}
+  .handle:focus-visible > span{outline:2px solid var(--accent)}
+  .needle{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 12px #fff;pointer-events:none;z-index:1}
+  .finger{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px #ffffff30,0 0 16px #fff;pointer-events:none;z-index:1;transition:background .15s}
+  [data-state=boop] .finger,[data-state=full] .finger{background:var(--accent);box-shadow:0 0 0 6px #ff446c50,0 0 22px var(--accent)}
+  .finger.out{opacity:.35}
+  .ends{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ends .end{background:#ffffff08}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft)}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+  details.exact summary{cursor:pointer;color:var(--soft);font-size:13px;list-style:none}
+  details.exact summary::before{content:"▸ ";color:var(--muted)}
+  details.exact[open] summary::before{content:"▾ "}
+  .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .fields label{font-size:11px;color:var(--soft);display:flex;flex-direction:column;gap:4px}
+  .fields input.num{width:100%}
+
+  /* ---------- D: scope ---------- */
+  .scope{background:var(--card);border-radius:var(--inner);padding:12px;display:flex;flex-direction:column;gap:8px}
+  .scopehead{display:flex;justify-content:space-between;align-items:center}
+  .scopehead .vals{display:flex;gap:18px;font:13px var(--mono);color:var(--soft)}
+  .scopehead .vals b{color:#fff;font-weight:400;font-size:18px}
+  .plot{position:relative;height:240px;touch-action:none}
+  .plot canvas{position:absolute;inset:0;width:100%;height:100%}
+  .grip{position:absolute;right:0;width:104px;display:flex;justify-content:space-between;align-items:center;gap:6px;font:11px var(--mono);padding:4px 8px;border-radius:7px;cursor:ns-resize;user-select:none;outline:none;transform:translateY(-100%);margin-top:-3px}
+  .grip.below{transform:none;margin-top:3px}
+  .grip::before{content:"⇕";opacity:.6}
+  .grip b{font-weight:400;margin-right:auto}
+  .grip[data-h=release]{background:#3a3a40;color:#fff}
+  .grip[data-h=activation]{background:#ff8aa3;color:#000}
+  .grip[data-h=full]{background:var(--accent);color:#fff}
+  .grip:hover,.grip.drag,.grip:focus-visible{box-shadow:0 0 0 2px #fff}
+  .footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:var(--inner);padding:10px 10px 10px 16px}
+  .footer .acts{display:flex;gap:8px}
+  .footer .acts button.opt{padding:10px 14px}
+  .sdot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+  .sdot.warn{background:var(--warn)}.sdot.on{background:var(--accent)}
+
+  @media (max-width:520px){
+    .card{padding:16px}
+    .readout{grid-template-columns:1fr 1fr}.readout .tile[data-statetile]{grid-column:1/-1}
+    .pnode{min-width:0}.grid3{grid-template-columns:1fr 1fr}.grid3 button:last-child{grid-column:1/-1}
+  }
+  .backlink{max-width:1180px;margin:0 auto;padding:0 20px 30px}
+</style>
+</head>
+<body>
+<header class="page">
+  <a href="index.html">← Design library</a>
+  <h1>Boop calibration 02</h1>
+  <p>Revision 2 keeps the two ideas you picked. A now uses one bar for everything. In D you drag the lines on the graph instead of using steppers. Both cards run on a simulated sensor: the finger moves on its own, or untick Auto finger and drag the distance yourself.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="A" aria-selected="true">A · Single bar</button>
+    <button role="tab" data-tab="D">D · Live scope</button>
+    <a href="boop-calibration-ideas.html">Revision 1 (A–D) ↗</a>
+  </div>
+  <div class="sim">
+    <span>Simulated sensor</span>
+    <label><input type="checkbox" id="auto" checked> Auto finger</label>
+    <input type="range" id="manual" min="0" max="200" value="140" disabled>
+    <span>Raw <b id="simmm">–</b></span>
+  </div>
+</header>
+
+<main>
+<!-- ================= A ================= -->
+<div class="concept on" data-concept="A">
+  <section class="card" data-root="A">
+    <div class="cardhead"><h2>Boop calibration</h2><span class="chip" data-chip>Idle</span></div>
+    <div class="readout">
+      <div class="tile"><span class="lbl">Raw</span><b class="big"><span data-raw>–</span> mm</b></div>
+      <div class="tile"><span class="lbl">Adjusted</span><b class="big" data-adj>–</b></div>
+      <div class="tile" data-statetile><span class="lbl">Suit reacts</span><b class="big" data-statetext>Idle</b></div>
+    </div>
+    <div class="sensor"><span class="dot"></span>VL6180X · Valid · <span data-age>4</span> ms old</div>
+
+    <div class="block">
+      <div class="blockhead"><h3>Boop range</h3><span class="hint">Drag a marker · arrow keys nudge</span></div>
+      <div class="bar" data-track>
+        <div class="zone z-hyst" data-z="hyst"></div>
+        <div class="zone z-boop" data-z="boop"></div>
+        <div class="zone z-full" data-z="full"></div>
+        <div class="handle hi" data-h="release" tabindex="0" role="slider" aria-label="Release"><span>Release <b data-v="release"></b></span></div>
+        <div class="handle" data-h="activation" tabindex="0" role="slider" aria-label="Activation"><span>Activate <b data-v="activation"></b></span></div>
+        <div class="handle hi" data-h="full" tabindex="0" role="slider" aria-label="Full boop"><span>Full <b data-v="full"></b></span></div>
+        <div class="finger" data-finger></div>
+      </div>
+      <div class="ends">
+        <div class="end" data-end="empty">
+          <span class="lbl">◀ Empty visor · 0</span>
+          <div class="endval"><input class="bare" type="number" data-f="empty" aria-label="Empty visor mm">mm</div>
+          <button class="opt" data-cap="empty">Capture empty</button>
+          <span class="sub">Visor clear, hold 2 s</span>
+        </div>
+        <div class="end right" data-end="touch">
+          <span class="lbl">Nose touch · 1023 ▶</span>
+          <div class="endval"><input class="bare" type="number" data-f="touch" aria-label="Nose touch mm">mm</div>
+          <button class="opt" data-cap="touch">Capture touch</button>
+          <span class="sub">Finger on nose, hold 2 s</span>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:repeating-linear-gradient(135deg,#ffffff50 0 3px,transparent 3px 6px)"></i>Hold: a boop lasts until it drops below Release</span>
+        <span><i style="background:#ff446c60"></i>Boop</span>
+        <span><i style="background:var(--accent)"></i>Full boop</span>
+      </div>
+    </div>
+
+    <details class="exact">
+      <summary>Type exact values</summary>
+      <div class="fields">
+        <label>Release<input class="num" type="number" data-f="release"></label>
+        <label>Activation<input class="num" type="number" data-f="activation"></label>
+        <label>Full<input class="num" type="number" data-f="full"></label>
+      </div>
+    </details>
+    <div class="invalid" data-invalid hidden></div>
+    <div data-pipe></div>
+  </section>
+  <aside class="notes">
+    <span class="tag">A · SINGLE BAR</span>
+    <h2>One bar, end to end</h2>
+    <p>The bar runs from the empty visor at the left to a nose touch at the right. So the two distances are the ends of the bar, and the three thresholds are markers inside it.</p>
+    <h3>Changed from revision 1</h3>
+    <ul>
+      <li>The two bars are now one. The mm ruler is gone: you set Empty and Touch at the bar's ends, by capture or by typing the mm value.</li>
+      <li>The dot is your finger. It turns pink while the suit reacts and fades out when the finger is past either end.</li>
+      <li>Release and Full tags sit one row higher than Activate, so they never overlap.</li>
+      <li>Markers take focus, and arrow keys nudge them (Shift for ×10).</li>
+      <li>The exact-value drawer now holds only the three thresholds.</li>
+    </ul>
+    <p class="tradeoff">The capture that fills the button is the slowest part. On the suit, the ends could also snap to the live reading with a long press.</p>
+  </aside>
+</div>
+
+<!-- ================= D ================= -->
+<div class="concept" data-concept="D">
+  <section class="card" data-root="D">
+    <div class="cardhead"><h2>Boop calibration</h2><span class="chip" data-chip>Idle</span></div>
+    <div class="scope">
+      <div class="scopehead">
+        <div class="vals"><span>RAW <b data-raw></b> mm</span><span>ADJ <b data-adj></b></span></div>
+        <span class="hint">last 8 s · <span data-boops>0</span> boops</span>
+      </div>
+      <div class="plot" data-track data-axis="y">
+        <canvas data-canvas></canvas>
+        <div class="grip" data-h="full" tabindex="0" role="slider" aria-label="Full boop"><b>FULL</b><span data-v="full"></span></div>
+        <div class="grip" data-h="activation" tabindex="0" role="slider" aria-label="Activation"><b>ACTIVATE</b><span data-v="activation"></span></div>
+        <div class="grip below" data-h="release" tabindex="0" role="slider" aria-label="Release"><b>RELEASE</b><span data-v="release"></span></div>
+      </div>
+      <span class="hint">Drag a line or its tag up and down. Boop to see where your touches land.</span>
+    </div>
+    <div class="grid2">
+      <div class="end" data-end="empty">
+        <span class="lbl">Empty visor</span>
+        <div class="endval"><input class="bare" type="number" data-f="empty" aria-label="Empty visor mm">mm</div>
+        <button class="opt" data-cap="empty">Capture empty</button>
+      </div>
+      <div class="end" data-end="touch">
+        <span class="lbl">Nose touch</span>
+        <div class="endval"><input class="bare" type="number" data-f="touch" aria-label="Nose touch mm">mm</div>
+        <button class="opt" data-cap="touch">Capture touch</button>
+      </div>
+    </div>
+    <div class="invalid" data-invalid hidden></div>
+    <div class="footer">
+      <span class="status"><span class="sdot" data-sdot></span><span data-status></span></span>
+      <div class="acts">
+        <button class="opt ghost" data-act="reset">Reset</button>
+        <button class="opt" data-act="preview">Preview</button>
+        <button class="opt primary" data-act="save">Save</button>
+      </div>
+    </div>
+  </section>
+  <aside class="notes">
+    <span class="tag">D · LIVE SCOPE</span>
+    <h2>Drag the lines</h2>
+    <p>Every number on the card is now set either on the graph or by a capture. There are no small fields to aim at.</p>
+    <h3>Changed from revision 1</h3>
+    <ul>
+      <li>The seven stepper rows are gone. Grab a threshold line anywhere on the graph, or by its coloured tag, and drag it up or down.</li>
+      <li>The tag for the line you're dragging gets a white ring. Tags take focus and arrow keys nudge them (Shift for ×10).</li>
+      <li>Empty and Touch are two capture tiles. Tap the mm value to type one.</li>
+      <li>The Release tag sits under its line and Activate above, so they don't collide when they're close.</li>
+    </ul>
+    <p class="tradeoff">The graph is the input, so it needs to be tall enough to drag accurately: 240 px here, about 4 units per pixel.</p>
+  </aside>
+</div>
+</main>
+<div class="backlink"><a href="index.html">← Design library</a></div>
+
+<script>
+const FIELDS = ['empty', 'touch', 'release', 'activation', 'full'];
+const THR = ['release', 'activation', 'full'];
+const S = {
+  mm: 140, prox: 0, state: 'idle', auto: true, manual: 140, cap: null, hist: [], flash: null, drag: null,
+  draft: { empty: 122, touch: 85, release: 80, activation: 150, full: 900 },
+};
+S.preview = { ...S.draft }; S.saved = { ...S.draft };
+let active = 'A';
+
+const valid = b => Object.values(b).every(Number.isInteger) && b.empty <= 249 && b.touch >= 0 && b.touch + 5 <= b.empty &&
+  b.release >= 0 && b.release < b.activation && b.activation < b.full && b.full <= 1022;
+const changedCount = () => FIELDS.filter(k => S.draft[k] !== S.preview[k]).length;
+const dirty = () => FIELDS.some(k => S.preview[k] !== S.saved[k]);
+function limits(f) {
+  const d = S.draft;
+  return { touch: [0, d.empty - 5], empty: [d.touch + 5, 249], release: [0, d.activation - 1],
+    activation: [d.release + 1, d.full - 1], full: [d.activation + 1, 1022] }[f];
+}
+function setField(f, v) { const [a, b] = limits(f); S.draft[f] = Math.round(Math.min(b, Math.max(a, v))); }
+function proximity(mm, d) {
+  if (!(d.empty > d.touch)) return 0;
+  return Math.round(Math.min(1023, Math.max(0, (d.empty - mm) / (d.empty - d.touch) * 1023)));
+}
+
+/* finger path, 10 s loop: away, light boop, full boop, away */
+const KEYS = [[0, 150], [2, 150], [3, 104], [4.6, 104], [5.3, 72], [6.6, 72], [7.6, 150], [10, 150]];
+function path(t) {
+  for (let i = 1; i < KEYS.length; i++) if (t <= KEYS[i][0]) {
+    const [t0, a] = KEYS[i - 1], [t1, b] = KEYS[i], u = (t - t0) / (t1 - t0), s = u * u * (3 - 2 * u);
+    return a + (b - a) * s;
+  }
+  return KEYS[0][1];
+}
+
+document.querySelectorAll('[data-pipe]').forEach(el => el.innerHTML = `
+  <div class="pipe">
+    <div class="pnode" data-pn="draft"><i>1</i><span>Draft</span><small data-pnsub>No changes</small></div>
+    <div class="pline" data-pl="1"></div>
+    <div class="pnode" data-pn="suit"><i>2</i><span>On suit</span><small>until restart</small></div>
+    <div class="pline" data-pl="2"></div>
+    <div class="pnode" data-pn="saved"><i>✓</i><span>Saved</span><small>survives restart</small></div>
+  </div>
+  <div class="status" style="justify-content:center"><span data-status></span></div>
+  <div class="grid3">
+    <button class="opt" data-act="preview">Preview<span class="k">send to suit</span></button>
+    <button class="opt primary" data-act="save">Save<span class="k">keep after restart</span></button>
+    <button class="opt ghost" data-act="reset">Reset<span class="k">back to saved</span></button>
+  </div>`);
+
+/* ---------- events ---------- */
+function showTab(k) {
+  if (!LIVE[k]) return;
+  active = k;
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === k));
+  document.querySelectorAll('[data-concept]').forEach(x => x.classList.toggle('on', x.dataset.concept === k));
+  history.replaceState(null, '', '#' + k);
+}
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab);
+});
+const autoBox = document.getElementById('auto'), manual = document.getElementById('manual');
+autoBox.onchange = () => { S.auto = autoBox.checked; manual.disabled = S.auto; manual.value = Math.round(S.mm); S.manual = S.mm; };
+manual.oninput = () => S.manual = +manual.value;
+
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f; if (f) S.draft[f] = e.target.valueAsNumber;
+});
+document.addEventListener('click', e => {
+  const cap = e.target.closest('[data-cap]');
+  if (cap && !S.cap) S.cap = { field: cap.dataset.cap, start: performance.now(), samples: [], p: 0 };
+  const act = e.target.closest('[data-act]');
+  if (act && !act.disabled) {
+    const a = act.dataset.act;
+    if (a === 'preview') S.preview = { ...S.draft };
+    if (a === 'save') S.saved = { ...S.preview };
+    if (a === 'reset') { S.preview = { ...S.saved }; S.draft = { ...S.saved }; }
+  }
+});
+document.addEventListener('keydown', e => {
+  const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return;
+  const step = e.shiftKey ? 10 : 1, f = h.dataset.h;
+  const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (dir) { setField(f, S.draft[f] + dir * step); e.preventDefault(); }
+});
+
+/* Dragging. A: handles move along x. D: lines move along y, grabbed by tag or anywhere near the line. */
+function valueAt(track, ev) {
+  const r = track.getBoundingClientRect();
+  return track.dataset.axis === 'y' ? (r.bottom - 6 - ev.clientY) / (r.height - 12) * 1023 : (ev.clientX - r.left) / r.width * 1023;
+}
+function nearest(track, ev) {
+  const r = track.getBoundingClientRect(), y = track.dataset.axis === 'y';
+  let best = null, dist = y ? 14 : 18;
+  for (const k of THR) {
+    const p = y ? r.bottom - 6 - S.draft[k] / 1023 * (r.height - 12) : r.left + S.draft[k] / 1023 * r.width;
+    const dd = Math.abs((y ? ev.clientY : ev.clientX) - p);
+    if (dd < dist) { dist = dd; best = k; }
+  }
+  return best;
+}
+document.addEventListener('pointerdown', e => {
+  const track = e.target.closest('[data-track]'); if (!track) return;
+  const h = e.target.closest('[data-h]');
+  const f = h ? h.dataset.h : nearest(track, e); if (!f) return;
+  const el = h || track, grip = track.querySelector(`[data-h=${f}]`);
+  try { el.setPointerCapture(e.pointerId); } catch {}
+  e.preventDefault();
+  if (h) h.focus();
+  const start = S.draft[f], v0 = valueAt(track, e);
+  if (!h) setField(f, v0);               // grabbing the line itself snaps it to the pointer
+  S.drag = f; grip.classList.add('drag');
+  const base = h ? start - v0 : 0;
+  const move = ev => setField(f, valueAt(track, ev) + base);
+  const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); grip.classList.remove('drag'); S.drag = null; };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
+document.addEventListener('pointermove', e => {
+  const track = e.target.closest && e.target.closest('[data-track][data-axis=y]');
+  if (track && !S.drag) track.style.cursor = nearest(track, e) ? 'ns-resize' : 'default';
+});
+
+/* ---------- shared live update ---------- */
+const STATE_TXT = { idle: 'Idle', boop: 'Boop', full: 'Full boop' };
+function invalidText(d) {
+  if (valid(d)) return '';
+  const out = [];
+  if (!FIELDS.every(k => Number.isInteger(d[k]))) out.push('Use whole numbers.');
+  if (!(d.touch + 5 <= d.empty)) out.push('Empty must be at least 5 mm farther than Touch.');
+  if (!(d.release < d.activation && d.activation < d.full)) out.push('Keep Release < Activation < Full.');
+  if (d.empty > 249 || d.full > 1022 || d.touch < 0 || d.release < 0) out.push('Out of range (mm 0–249, response 0–1022).');
+  return out.join(' ');
+}
+function common(root, now) {
+  const d = S.draft, n = changedCount(), dt = dirty(), ok = valid(d);
+  root.dataset.state = S.state;
+  root.querySelectorAll('[data-raw]').forEach(el => el.textContent = S.mm);
+  root.querySelectorAll('[data-adj]').forEach(el => el.textContent = S.prox);
+  root.querySelectorAll('[data-statetext]').forEach(el => el.textContent = STATE_TXT[S.state]);
+  root.querySelectorAll('[data-chip]').forEach(el => { el.textContent = STATE_TXT[S.state]; el.dataset.s = S.state; });
+  root.querySelectorAll('[data-age]').forEach(el => el.textContent = 3 + (now / 211 | 0) % 6);
+  root.querySelectorAll('[data-v]').forEach(el => el.textContent = Number.isNaN(d[el.dataset.v]) ? '–' : d[el.dataset.v]);
+  root.querySelectorAll('[data-h]').forEach(el => el.setAttribute('aria-valuenow', d[el.dataset.h]));
+  root.querySelectorAll('[data-f]').forEach(el => {
+    if (el === document.activeElement) return;
+    const v = Number.isNaN(d[el.dataset.f]) ? '' : String(d[el.dataset.f]);
+    if (el.value !== v) el.value = v;
+  });
+  root.querySelectorAll('[data-cap]').forEach(el => {
+    const mine = S.cap && S.cap.field === el.dataset.cap;
+    el.style.setProperty('--p', mine ? S.cap.p : 0);
+    el.disabled = !!S.cap && !mine;
+    if (mine) el.firstChild.textContent = el.dataset.cap === 'empty' ? 'Keep clear… ' : 'Hold still… ';
+    else el.firstChild.textContent = el.dataset.cap === 'empty' ? 'Capture empty' : 'Capture touch';
+  });
+  root.querySelectorAll('[data-end]').forEach(el =>
+    el.classList.toggle('flash', !!S.flash && S.flash.field === el.dataset.end && now < S.flash.until));
+  const inv = root.querySelector('[data-invalid]');
+  if (inv) { const t = invalidText(d); inv.hidden = !t; inv.textContent = t; }
+  root.querySelectorAll('[data-act=preview]').forEach(b => b.disabled = !n || !ok || !!S.cap);
+  root.querySelectorAll('[data-act=save]').forEach(b => b.disabled = !!n || !dt);
+  root.querySelectorAll('[data-act=reset]').forEach(b => b.disabled = !n && !dt);
+  const status = S.cap ? (S.cap.field === 'empty' ? 'Keep the visor clear…' : 'Hold your finger on the nose…')
+    : n ? `${n} change${n > 1 ? 's' : ''} not on the suit yet. Preview to try ${n > 1 ? 'them' : 'it'}.`
+    : dt ? 'Suit is running an unsaved preview.' : 'Calibrated · Saved';
+  root.querySelectorAll('[data-status]').forEach(el => el.textContent = status);
+  root.querySelectorAll('[data-sdot]').forEach(el => el.className = 'sdot' + (n ? ' on' : dt ? ' warn' : ''));
+  const pn = k => root.querySelector(`[data-pn=${k}]`);
+  if (pn('draft')) {
+    pn('draft').className = 'pnode' + (n ? ' on' : ' done');
+    pn('suit').className = 'pnode' + (n ? '' : dt ? ' warn' : ' done');
+    pn('saved').className = 'pnode' + (!n && !dt ? ' done' : '');
+    root.querySelector('[data-pnsub]').textContent = n ? `${n} edit${n > 1 ? 's' : ''}` : 'No changes';
+    root.querySelector('[data-pl="1"]').className = 'pline' + (n ? '' : ' fill');
+    root.querySelector('[data-pl="2"]').className = 'pline' + (!n && !dt ? ' fill' : '');
+  }
+}
+const pct = v => Math.max(0, Math.min(100, v / 1023 * 100)) + '%';
+
+const LIVE = {
+  A(root) {
+    const d = S.draft;
+    const z = (k, a, b) => { const el = root.querySelector(`[data-z=${k}]`); el.style.left = pct(a); el.style.width = pct(b - a); };
+    z('hyst', d.release, d.activation); z('boop', d.activation, d.full); z('full', d.full, 1023);
+    for (const k of THR) root.querySelector(`[data-h=${k}]`).style.left = pct(d[k]);
+    const fg = root.querySelector('[data-finger]');
+    fg.style.left = pct(S.prox);
+    fg.classList.toggle('out', S.mm > d.empty || S.mm < d.touch);
+  },
+  D(root, now) {
+    const plot = root.querySelector('.plot'), c = plot.querySelector('canvas'), dpr = devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const d = S.draft, pw = w - 112, Y = v => h - 6 - Math.max(0, Math.min(1023, v)) / 1023 * (h - 12);
+    const band = (a, b, col) => { g.fillStyle = col; g.fillRect(0, Y(b), pw, Y(a) - Y(b)); };
+    band(d.activation, d.full, '#ff446c18'); band(d.full, 1023, '#ff446c38');
+    g.save(); g.beginPath(); g.rect(0, Y(d.activation), pw, Y(d.release) - Y(d.activation)); g.clip();
+    g.strokeStyle = '#ffffff12'; for (let x = -h; x < pw; x += 8) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); } g.restore();
+    for (const [k, col] of [['release', '#ffffff90'], ['activation', '#ff8aa3'], ['full', '#ff446c']]) {
+      const hot = S.drag === k;
+      g.strokeStyle = hot ? '#fff' : col; g.lineWidth = hot ? 2 : 1; g.setLineDash(hot ? [] : [4, 4]);
+      g.beginPath(); g.moveTo(0, Y(d[k])); g.lineTo(w, Y(d[k])); g.stroke();
+      root.querySelector(`.grip[data-h=${k}]`).style.top = Y(d[k]) + 'px';
+    }
+    g.setLineDash([]);
+    const X = t => pw - (now - t) / 8000 * pw;
+    g.lineWidth = 2.5; g.lineJoin = 'round';
+    for (let i = 1; i < S.hist.length; i++) {
+      const p = S.hist[i - 1], q = S.hist[i];
+      g.strokeStyle = q.s === 'idle' ? '#ffffff' : q.s === 'full' ? '#ff446c' : '#ff8aa3';
+      g.beginPath(); g.moveTo(X(p.t), Y(p.p)); g.lineTo(X(q.t), Y(q.p)); g.stroke();
+    }
+    g.lineWidth = 1;
+    const last = S.hist[S.hist.length - 1];
+    if (last) { g.fillStyle = '#fff'; g.beginPath(); g.arc(X(last.t), Y(last.p), 4, 0, 7); g.fill(); }
+    let boops = 0; for (let i = 1; i < S.hist.length; i++) if (S.hist[i - 1].s === 'idle' && S.hist[i].s !== 'idle') boops++;
+    root.querySelector('[data-boops]').textContent = boops;
+  },
+};
+
+/* ---------- loop ---------- */
+const t0 = performance.now(); let lastHist = 0;
+const simmm = document.getElementById('simmm');
+function frame(now) {
+  const t = (now - t0) / 1000;
+  const target = S.cap ? (S.cap.field === 'empty' ? 124 : 84) : S.auto ? path(t % 10) : S.manual;
+  S.mm = Math.max(0, Math.round(target + (Math.random() - .5) * 2.4));
+  if (S.auto && !S.cap) manual.value = S.mm;
+  if (S.cap) {
+    S.cap.samples.push(S.mm); S.cap.p = Math.min(1, (now - S.cap.start) / 2000);
+    if (S.cap.p >= 1) {
+      const s = S.cap.samples.sort((a, b) => a - b);
+      S.draft[S.cap.field] = s[s.length >> 1];
+      S.flash = { field: S.cap.field, until: now + 1200 }; S.cap = null;
+    }
+  }
+  S.prox = proximity(S.mm, S.draft);
+  const d = S.draft;
+  if (S.state === 'idle') { if (S.prox >= d.activation) S.state = S.prox >= d.full ? 'full' : 'boop'; }
+  else if (S.prox < d.release) S.state = 'idle';
+  else S.state = S.prox >= d.full ? 'full' : 'boop';
+  if (now - lastHist > 33) {
+    S.hist.push({ t: now, p: S.prox, s: S.state }); lastHist = now;
+    while (S.hist.length && S.hist[0].t < now - 8200) S.hist.shift();
+  }
+  simmm.textContent = S.mm + ' mm';
+  const root = document.querySelector(`[data-root=${active}]`);
+  common(root, now); LIVE[active](root, now);
+  requestAnimationFrame(frame);
+}
+showTab(location.hash.slice(1) || 'A');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

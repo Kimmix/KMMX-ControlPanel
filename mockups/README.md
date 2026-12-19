@@ -18,6 +18,8 @@ The [Display & colors layouts study](display-layout-ideas.html) compares the cur
 
 The [Half-face preview study](half-face-preview-ideas.html) compares three side-view treatments of the photographed helmet, with dot-matrix renders for the visor, horn and cheek panel.
 
+The [Boop calibration](boop-calibration-ideas.html) study compares four redesigns of the VL6180X calibration card on a simulated sensor: ruler and zones, guided steps, a side profile of the visor and a live scope. [Revision 2](boop-calibration-ideas-2.html) keeps two of them. One reduces the ruler to a single bar, and the other sets thresholds by dragging lines on the scope. [Revision 3](boop-calibration-ideas-3.html) restyles the scope in the app's own components. The history uses the same dot-matrix columns as the microphone history, its threshold lines drag like the noise gate, and the distances use the white-fill slider bar.
+
 The [Author easter egg study](author-easter-egg-ideas.html) hides a hello from Kimmix on the **Device information** page. It compares three ways to find it: tap **Build** seven times, press and hold the **Made by** row so Kimmix climbs into view, or tap that row to light Kimmix up dot by dot like the visor.
 
 The [Header ideas 02](header-ideas-2.html) study starts from the main mockup header and tests how much live state it should carry: an FPS gauge on the device button, a status rail of labeled readouts and a pinned Fan chip. Reactions such as Glitch stay out of the header. Every concept sticks and condenses to 64px when its preview scrolls. Shared controls set the width, connection and fan for every concept.
